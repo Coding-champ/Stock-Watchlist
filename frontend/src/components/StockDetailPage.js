@@ -16,6 +16,22 @@ import API_BASE from '../config';
 import { useBenchmarkComparison, inferDefaultBenchmark, BENCHMARK_PERIODS } from '../hooks/useBenchmarkComparison';
 import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
+function formatFundamentalQuarter(fundamental) {
+  const period = fundamental?.period ? String(fundamental.period) : '';
+  const periodMatch = period.match(/(?:FY)?(\d{4})Q([1-4])/i);
+  if (periodMatch) return `Q${periodMatch[2]} ${periodMatch[1]}`;
+
+  if (fundamental?.period_end_date) {
+    const periodEndDate = new Date(fundamental.period_end_date);
+    if (!Number.isNaN(periodEndDate.getTime())) {
+      const quarter = Math.floor(periodEndDate.getUTCMonth() / 3) + 1;
+      return `Q${quarter} ${periodEndDate.getUTCFullYear()}`;
+    }
+  }
+
+  return null;
+}
+
 function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvestmentCheck }) {
   const [chartLatestVwap, setChartLatestVwap] = useState(null);
   const { alerts, loadAlerts, toggleAlert, deleteAlert } = useAlerts(stock.id);
@@ -33,6 +49,9 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
   const [benchmarkPeriod, setBenchmarkPeriod] = useState('1y');
   const [showAddToWatchlistModal, setShowAddToWatchlistModal] = useState(false);
   const [bookmarkedTicker, setBookmarkedTicker] = useState(null);
+  const fundamentalQuarter = formatFundamentalQuarter(latestFundamentals);
+  const earningsGrowth = latestFundamentals?.earnings_growth ?? extendedData?.financial_ratios?.earnings_growth ?? extendedData?.earnings_growth;
+  const revenueGrowth = latestFundamentals?.revenue_growth ?? extendedData?.financial_ratios?.revenue_growth ?? extendedData?.revenue_growth;
   const { data: benchmarkData, isLoading: benchmarkLoading, error: benchmarkError } = useBenchmarkComparison(
     stock.id,
     benchmarkSymbol,
@@ -628,20 +647,20 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                       {formatPrice(extendedData?.price_data?.fifty_two_week_low, stock)}
                     </div>
                     <div className="detail-item">
-                      <strong>50-Tage SMA</strong>
-                      {formatPrice(extendedData?.price_data?.fifty_day_average, stock)}
-                    </div>
-                    <div className="detail-item">
-                      <strong>200-Tage SMA</strong>
-                      {formatPrice(extendedData?.price_data?.two_hundred_day_average, stock)}
-                    </div>
-                    <div className="detail-item">
                       <strong>All-Time High</strong>
                       {formatPrice(extendedData?.price_data?.all_time_high, stock)}
                     </div>
                     <div className="detail-item">
                       <strong>All-Time Low</strong>
                       {formatPrice(extendedData?.price_data?.all_time_low, stock)}
+                    </div>
+                    <div className="detail-item">
+                      <strong>50-Tage SMA</strong>
+                      {formatPrice(extendedData?.price_data?.fifty_day_average, stock)}
+                    </div>
+                    <div className="detail-item">
+                      <strong>200-Tage SMA</strong>
+                      {formatPrice(extendedData?.price_data?.two_hundred_day_average, stock)}
                     </div>
                   </div>
                 </div>
@@ -684,11 +703,13 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                     </div>
                     <div className="detail-item">
                       <strong>Gewinnwachstum</strong>
-                      {formatPercentFromDecimal(latestFundamentals?.earnings_growth ?? extendedData?.financial_ratios?.earnings_growth ?? extendedData?.earnings_growth)}
+                      {formatPercentFromDecimal(earningsGrowth)}
+                      {earningsGrowth != null && fundamentalQuarter && ` (${fundamentalQuarter})`}
                     </div>
                     <div className="detail-item">
                       <strong>Umsatzwachstum</strong>
-                      {formatPercentFromDecimal(latestFundamentals?.revenue_growth ?? extendedData?.financial_ratios?.revenue_growth ?? extendedData?.revenue_growth)}
+                      {formatPercentFromDecimal(revenueGrowth)}
+                      {revenueGrowth != null && fundamentalQuarter && ` (${fundamentalQuarter})`}
                     </div>
                   </div>
                 </div>
