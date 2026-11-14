@@ -42,7 +42,7 @@ class ChartDataService:
 
         if use_cache:
             try:
-                cached_data = get_cached_chart_data(ticker, period, interval)
+                cached_data = get_cached_chart_data(ticker, period, interval, include_earnings)
                 if cached_data:
                     self._logger.debug(f"Using cached chart data for {ticker} ({period}/{interval})")
                     return cached_data
@@ -70,7 +70,14 @@ class ChartDataService:
         if use_cache:
             ttl = 1800 if interval in ["1m", "5m", "15m", "30m"] else 3600
             try:
-                cache_chart_data(ticker, period, interval, chart_data, ttl=ttl)
+                cache_chart_data(
+                    ticker,
+                    period,
+                    interval,
+                    chart_data,
+                    ttl=ttl,
+                    include_earnings=include_earnings
+                )
             except Exception as exc:
                 self._logger.warning(f"Failed to cache chart data: {exc}")
 

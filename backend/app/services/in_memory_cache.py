@@ -31,8 +31,8 @@ cache_service = SimpleCache()
 
 # Chart/Indicator/Comparison cache helpers
 
-def get_chart_cache_key(ticker: str, period: str, interval: str) -> str:
-    return f"chart:{ticker}:{period}:{interval}"
+def get_chart_cache_key(ticker: str, period: str, interval: str, include_earnings: bool = False) -> str:
+    return f"chart:{ticker}:{period}:{interval}:earnings={int(include_earnings)}"
 
 def get_indicators_cache_key(ticker: str, period: str, indicators: str) -> str:
     return f"indicators:{ticker}:{period}:{indicators}"
@@ -41,12 +41,24 @@ def get_comparison_cache_key(tickers: list, period: str) -> str:
     tickers_str = ",".join(sorted(tickers))
     return f"comparison:{tickers_str}:{period}"
 
-def cache_chart_data(ticker: str, period: str, interval: str, data: Any, ttl: int = 1800):
-    cache_key = get_chart_cache_key(ticker, period, interval)
+def cache_chart_data(
+    ticker: str,
+    period: str,
+    interval: str,
+    data: Any,
+    ttl: int = 1800,
+    include_earnings: bool = False
+):
+    cache_key = get_chart_cache_key(ticker, period, interval, include_earnings)
     cache_service.set(cache_key, data, ttl=ttl)
 
-def get_cached_chart_data(ticker: str, period: str, interval: str) -> Optional[Any]:
-    cache_key = get_chart_cache_key(ticker, period, interval)
+def get_cached_chart_data(
+    ticker: str,
+    period: str,
+    interval: str,
+    include_earnings: bool = False
+) -> Optional[Any]:
+    cache_key = get_chart_cache_key(ticker, period, interval, include_earnings)
     return cache_service.get(cache_key)
 
 def cache_indicators(ticker: str, period: str, indicators: list, data: Any, ttl: int = 1800):

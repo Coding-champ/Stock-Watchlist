@@ -241,15 +241,24 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
 
   // Sync hook results into existing local state (incremental migration)
   const previousChartPayloadRef = useRef(null);
+  const previousChartRangeRef = useRef(`${period}:${customStartDate}:${customEndDate}`);
+  const pendingChartRangeRef = useRef(null);
   useEffect(() => {
     // Only set chartData on initial load or period change, NOT on every chartPayload update
     // This prevents infinite loops where indicators update chartData → triggers this effect → resets chartData
-    const isInitialOrPeriodChange = !previousChartPayloadRef.current || 
-                                     previousChartPayloadRef.current.loading !== chartPayload.loading;
+    const chartRangeKey = `${period}:${customStartDate}:${customEndDate}`;
+    const isRangeChange = previousChartRangeRef.current !== chartRangeKey;
+    if (isRangeChange && chartPayload.loading) {
+      pendingChartRangeRef.current = chartRangeKey;
+    }
+    const isInitialLoad = !previousChartPayloadRef.current;
+    const isLoadedRangeChange = pendingChartRangeRef.current === chartRangeKey && !chartPayload.loading;
     
-    if (chartPayload.chartData && isInitialOrPeriodChange && !chartPayload.loading) {
+    if (chartPayload.chartData && !chartPayload.loading && (isInitialLoad || isLoadedRangeChange)) {
       setChartData(chartPayload.chartData);
       previousChartPayloadRef.current = chartPayload;
+      previousChartRangeRef.current = chartRangeKey;
+      pendingChartRangeRef.current = null;
     }
     
     if (chartPayload.xAxisTicks) setXAxisTicks(chartPayload.xAxisTicks);
@@ -260,7 +269,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
     setFibonacciData(chartPayload.fibonacciData || null);
     setSupportResistanceData(chartPayload.supportResistanceData || null);
     setDivergenceData(chartPayload.divergenceData || null);
-  }, [chartPayload]);
+  }, [chartPayload, period, customStartDate, customEndDate]);
 
   // Use hooks for rendering analysis overlays
   const divergenceMarkers = useDivergenceMarkers({ 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
 import { mergeIndicators, transformChartPayload, ensureVwap, ensureVolumeMovingAverages, computeSharedTicks } from '../../utils/chart/dataTransforms';
 import { useApi } from '../../hooks/useApi';
 
@@ -25,8 +25,12 @@ export function useChartData({
   const [supportResistanceData, setSupportResistanceData] = useState(null);
   const [divergenceData, setDivergenceData] = useState(null);
   const [seedIndicators, setSeedIndicators] = useState({});
+  const requestIdRef = useRef(0);
 
   const refetch = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
+    const isCurrentRequest = () => requestId === requestIdRef.current;
+
     setLoading(true);
     setError(null);
     try {
@@ -41,6 +45,7 @@ export function useChartData({
         endpoint += `&period=${period}`;
       }
       const chartJson = await fetchApi(endpoint, { staleTime: 60000 });
+      if (!isCurrentRequest()) return;
 
       // Initial indicators (SMA only for lean payload)
       const initialIndicatorsList = ['sma_50', 'sma_200'];
@@ -57,6 +62,8 @@ export function useChartData({
       } catch (_) {
         indicatorsJson = null;
       }
+
+      if (!isCurrentRequest()) return;
 
       const chartIndicators = chartJson?.indicators || {};
       const fetchedIndicators = indicatorsJson?.indicators || {};
@@ -93,6 +100,7 @@ export function useChartData({
       // Calculated metrics (fibonacci/support/crossovers)
       try {
         const crossoverJson = await fetchApi(`/stock-data/${assetId}/calculated-metrics`, { staleTime: 60000 });
+        if (!isCurrentRequest()) return;
         const cross = crossoverJson?.metrics?.basic_indicators?.sma_crossovers;
         setCrossoverData(cross && cross.all_crossovers ? cross : null);
         setFibonacciData(crossoverJson?.metrics?.basic_indicators?.fibonacci_levels || null);
@@ -106,6 +114,7 @@ export function useChartData({
       // Divergence analysis
       try {
         const divergenceJson = await fetchApi(`/stock-data/${assetId}/divergence-analysis`, { staleTime: 60000 });
+        if (!isCurrentRequest()) return;
         if (divergenceJson?.rsi_divergence || divergenceJson?.macd_divergence) {
           setDivergenceData(divergenceJson);
         } else {
@@ -115,9 +124,9 @@ export function useChartData({
         setDivergenceData(null);
       }
     } catch (err) {
-      setError(err.message || 'Chart fetch failed');
+      if (isCurrentRequest()) setError(err.message || 'Chart fetch failed');
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) setLoading(false);
     }
   }, [assetId, period, customStartDate, customEndDate, onLatestVwap, fetchApi]);
 

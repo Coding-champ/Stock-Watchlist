@@ -65,8 +65,9 @@ export function useChartEvents({
     }
     try {
       const endpoint = buildEndpoint();
-      if (lastRequestPayloadRef.current === endpoint) return; // Prevent duplicate identical request post debounce
-      lastRequestPayloadRef.current = endpoint;
+      const requestKey = `${endpoint}|dividends=${showDividends}|splits=${showSplits}|earnings=${showEarnings}`;
+      if (lastRequestPayloadRef.current === requestKey) return; // Prevent duplicate identical request post debounce
+      lastRequestPayloadRef.current = requestKey;
       
       const json = await fetchApi(endpoint, { staleTime: 30000 });
       
