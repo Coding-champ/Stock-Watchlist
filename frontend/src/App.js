@@ -17,6 +17,7 @@ import PortfolioView from './components/portfolio/PortfolioView';
 import InvestmentCheckView from './components/investment-check/InvestmentCheckView';
 import AdminView from './components/AdminView';
 import PerformanceGallery from './components/PerformanceGallery';
+import WatchlistExpiryNotifications from './components/WatchlistExpiryNotifications';
 
 import API_BASE from './config';
 import { useQueryClient } from '@tanstack/react-query';
@@ -230,6 +231,7 @@ function App() {
           </div>
         </div>
       )}
+      <WatchlistExpiryNotifications onResolved={loadWatchlists} />
       <div className="container">
         <AppHeader
           isSettingsOpen={isSettingsOpen}

@@ -45,6 +45,8 @@ class Watchlist(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, unique=True, nullable=False)
     description = Column(String, nullable=True)
+    expiry_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    expiry_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -96,12 +98,37 @@ class StockInWatchlist(Base):
     currency = Column(String, nullable=True)  # e.g., "EUR", "USD"
     observation_reasons = Column(JSON, nullable=False, default=list)
     observation_notes = Column(Text, nullable=True)
+    expiry_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    expiry_date = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relationships
     watchlist = relationship("Watchlist", back_populates="stock_watchlist_entries")
     stock = relationship("Stock", back_populates="watchlist_entries")
+
+
+class WatchlistExpiryNotification(Base):
+    """Persisted decision requested when a stock or watchlist reaches its expiry date."""
+    __tablename__ = "watchlist_expiry_notifications"
+    __table_args__ = (
+        Index("idx_expiry_notification_status", "status"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    target_type = Column(String, nullable=False)  # stock or watchlist
+    watchlist_id = Column(Integer, ForeignKey("watchlists.id", ondelete="SET NULL"), nullable=True)
+    stock_watchlist_id = Column(Integer, ForeignKey("stocks_in_watchlist.id", ondelete="SET NULL"), nullable=True)
+    stock_id = Column(Integer, ForeignKey("stocks.id", ondelete="SET NULL"), nullable=True)
+    due_at = Column(DateTime, nullable=False)
+    status = Column(String, nullable=False, default="pending", server_default="pending")
+    resolved_action = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    resolved_at = Column(DateTime, nullable=True)
+
+    watchlist = relationship("Watchlist")
+    stock_watchlist = relationship("StockInWatchlist")
+    stock = relationship("Stock")
 
 
 # v1: genau ein implizites Depot in der UI. Die Tabelle erlaubt später mehrere Portfolios

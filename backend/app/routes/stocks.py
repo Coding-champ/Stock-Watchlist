@@ -981,6 +981,8 @@ def create_stock(
         observation_notes=observation_notes,
         exchange=stock.exchange if hasattr(stock, 'exchange') else None,
         currency=stock.currency if hasattr(stock, 'currency') else None,
+        expiry_enabled=stock.expiry_enabled,
+        expiry_date=stock.expiry_date,
         load_historical=load_historical,
         load_fundamentals=load_fundamentals
     )
@@ -1005,6 +1007,8 @@ def create_stock(
     created_stock.observation_notes = watchlist_entry.observation_notes
     created_stock.exchange = watchlist_entry.exchange
     created_stock.currency = watchlist_entry.currency
+    created_stock.expiry_enabled = watchlist_entry.expiry_enabled
+    created_stock.expiry_date = watchlist_entry.expiry_date
     
     # Get latest stock data from new tables
     created_stock.latest_data = _get_latest_stock_data(db, created_stock.id)
@@ -1031,7 +1035,10 @@ def update_stock(
     watchlist_data = {}
     
     master_fields = ['name', 'isin', 'wkn', 'country', 'industry', 'sector', 'business_summary']
-    watchlist_fields = ['observation_reasons', 'observation_notes', 'exchange', 'currency', 'position']
+    watchlist_fields = [
+        'observation_reasons', 'observation_notes', 'exchange', 'currency',
+        'position', 'expiry_enabled', 'expiry_date'
+    ]
     
     for field, value in update_data.items():
         if field in master_fields:
@@ -1245,6 +1252,8 @@ def add_stock_by_ticker(
         watchlist_id=stock_data.watchlist_id,
         observation_reasons=observation_reasons,
         observation_notes=observation_notes,
+        expiry_enabled=stock_data.expiry_enabled,
+        expiry_date=stock_data.expiry_date,
         load_historical=load_historical,
         load_fundamentals=load_fundamentals
     )
@@ -1269,6 +1278,8 @@ def add_stock_by_ticker(
     created_stock.observation_notes = watchlist_entry.observation_notes
     created_stock.exchange = watchlist_entry.exchange
     created_stock.currency = watchlist_entry.currency
+    created_stock.expiry_enabled = watchlist_entry.expiry_enabled
+    created_stock.expiry_date = watchlist_entry.expiry_date
     
     # Get latest stock data from new tables
     created_stock.latest_data = _get_latest_stock_data(db, created_stock.id)
@@ -1379,6 +1390,8 @@ def bulk_add_stocks(
                 watchlist_id=payload.watchlist_id,
                 observation_reasons=[],
                 observation_notes=None,
+                expiry_enabled=payload.expiry_enabled,
+                expiry_date=payload.expiry_date,
                 load_historical=load_historical,
                 load_fundamentals=load_fundamentals
             )
@@ -1405,6 +1418,8 @@ def bulk_add_stocks(
             created_stock.observation_notes = watchlist_entry.observation_notes
             created_stock.exchange = watchlist_entry.exchange
             created_stock.currency = watchlist_entry.currency
+            created_stock.expiry_enabled = watchlist_entry.expiry_enabled
+            created_stock.expiry_date = watchlist_entry.expiry_date
             
             # Get latest stock data
             created_stock.latest_data = _get_latest_stock_data(db, created_stock.id)
@@ -1509,6 +1524,8 @@ def search_stocks_in_database(
             stock.observation_notes = watchlist_entry.observation_notes
             stock.exchange = watchlist_entry.exchange
             stock.currency = watchlist_entry.currency
+            stock.expiry_enabled = watchlist_entry.expiry_enabled
+            stock.expiry_date = watchlist_entry.expiry_date
     
     return stocks
 

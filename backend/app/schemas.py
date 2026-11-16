@@ -62,6 +62,8 @@ class ThemePalette(BaseModel):
 class WatchlistBase(BaseModel):
     name: str
     description: Optional[str] = None
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
 
 
 class WatchlistCreate(WatchlistBase):
@@ -102,6 +104,8 @@ class StockCreate(StockBase):
     observation_notes: Optional[str] = None
     exchange: Optional[str] = None
     currency: Optional[str] = None
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
 
 
 class StockCreateByTicker(BaseModel):
@@ -110,6 +114,8 @@ class StockCreateByTicker(BaseModel):
     watchlist_id: int
     observation_reasons: List[str] = Field(default_factory=list)
     observation_notes: Optional[str] = None
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
 
 
 class StockUpdate(BaseModel):
@@ -128,6 +134,8 @@ class StockUpdate(BaseModel):
     exchange: Optional[str] = None
     currency: Optional[str] = None
     position: Optional[int] = None
+    expiry_enabled: Optional[bool] = None
+    expiry_date: Optional[datetime] = None
 
 
 class StockMove(BaseModel):
@@ -151,6 +159,8 @@ class StockInWatchlistBase(BaseModel):
     observation_reasons: List[str] = Field(default_factory=list)
     observation_notes: Optional[str] = None
     position: int = 0
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
 
 
 class StockInWatchlistCreate(StockInWatchlistBase):
@@ -166,6 +176,8 @@ class StockInWatchlistUpdate(BaseModel):
     observation_reasons: Optional[List[str]] = None
     observation_notes: Optional[str] = None
     position: Optional[int] = None
+    expiry_enabled: Optional[bool] = None
+    expiry_date: Optional[datetime] = None
 
 
 class StockInWatchlist(StockInWatchlistBase):
@@ -488,6 +500,8 @@ class Stock(StockBase):
     observation_notes: Optional[str] = None  # From StockInWatchlist
     exchange: Optional[str] = None  # From StockInWatchlist
     currency: Optional[str] = None  # From StockInWatchlist
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
     stock_data: Optional[List[StockData]] = []  # DEPRECATED - kept for backwards compatibility
@@ -546,6 +560,8 @@ class BulkStockAddRequest(BaseModel):
     watchlist_id: int
     identifiers: List[str]
     identifier_type: Literal["auto", "ticker", "isin"] = "auto"
+    expiry_enabled: bool = False
+    expiry_date: Optional[datetime] = None
 
 
 class BulkStockAddItem(BaseModel):
@@ -612,6 +628,25 @@ class InvestmentCheckRequest(BaseModel):
 # Watchlist with stocks
 class WatchlistWithStocks(Watchlist):
     stocks: List[Stock] = []
+
+    class Config:
+        from_attributes = True
+
+
+class WatchlistExpiryNotification(BaseModel):
+    id: int
+    target_type: Literal["stock", "watchlist"]
+    watchlist_id: Optional[int] = None
+    stock_watchlist_id: Optional[int] = None
+    stock_id: Optional[int] = None
+    due_at: datetime
+    status: Literal["pending", "resolved"]
+    resolved_action: Optional[str] = None
+    created_at: datetime
+    resolved_at: Optional[datetime] = None
+    watchlist_name: Optional[str] = None
+    stock_name: Optional[str] = None
+    ticker_symbol: Optional[str] = None
 
     class Config:
         from_attributes = True

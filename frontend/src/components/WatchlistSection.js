@@ -19,7 +19,7 @@ const getInitials = (name = '') => {
 
 function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onWatchlistsChange, onShowToast, collapsed = false, onToggleCollapsed = () => {} }) {
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ name: '', description: '' });
+  const [formData, setFormData] = useState({ name: '', description: '', expiry_enabled: false, expiry_date: '' });
   const { fetchApi } = useApi();
 
   const handleSubmit = async (e) => {
@@ -38,7 +38,7 @@ function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onW
       });
       
       setShowModal(false);
-      setFormData({ name: '', description: '' });
+      setFormData({ name: '', description: '', expiry_enabled: false, expiry_date: '' });
       onWatchlistsChange();
       if (onShowToast) {
         onShowToast(`Watchlist erstellt · ${created?.name || formData.name}`, 'success');
@@ -149,6 +149,24 @@ function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onW
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
+                </div>
+                <div className="form-group">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={formData.expiry_enabled}
+                      onChange={(e) => setFormData({ ...formData, expiry_enabled: e.target.checked })}
+                    /> Zeitgesteuerte Watchlist
+                  </label>
+                  {formData.expiry_enabled && (
+                    <input
+                      type="date"
+                      required
+                      value={formData.expiry_date}
+                      min={new Date().toISOString().slice(0, 10)}
+                      onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
+                    />
+                  )}
                 </div>
                 <div className="form-group">
                   <label>Beschreibung</label>

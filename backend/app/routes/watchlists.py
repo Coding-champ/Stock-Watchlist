@@ -119,6 +119,8 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
             "observation_notes": entry.observation_notes,
             "exchange": entry.exchange,
             "currency": entry.currency,
+            "expiry_enabled": entry.expiry_enabled,
+            "expiry_date": entry.expiry_date,
             "stock_data": [],  # Deprecated field
             "latest_data": latest_data
         }

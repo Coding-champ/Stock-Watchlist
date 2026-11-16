@@ -6,6 +6,7 @@ Handles CRUD operations for stocks with the new n:m watchlist relationship
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import and_
 from typing import Optional, List, Dict, Any
+from datetime import datetime
 import logging
 
 from backend.app.models import Stock, StockInWatchlist, Watchlist
@@ -84,6 +85,8 @@ class StockService:
         observation_notes: Optional[str] = None,
         exchange: Optional[str] = None,
         currency: Optional[str] = None,
+        expiry_enabled: bool = False,
+        expiry_date: Optional[datetime] = None,
         load_historical: bool = True,
         load_fundamentals: bool = True
     ) -> Dict[str, Any]:
@@ -181,7 +184,9 @@ class StockService:
                 exchange=exchange,
                 currency=currency,
                 observation_reasons=observation_reasons or [],
-                observation_notes=observation_notes
+                observation_notes=observation_notes,
+                expiry_enabled=expiry_enabled,
+                expiry_date=expiry_date if expiry_enabled else None
             )
             self.db.add(watchlist_entry)
             self.db.commit()

@@ -26,6 +26,8 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
   const [observationReasons, setObservationReasons] = useState([]);
   const [observationNotes, setObservationNotes] = useState('');
+  const [expiryEnabled, setExpiryEnabled] = useState(false);
+  const [expiryDate, setExpiryDate] = useState('');
   
   const { fetchApi } = useApi();
 
@@ -54,6 +56,8 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
     setBulkSubmitting(false);
     setObservationReasons([]);
     setObservationNotes('');
+    setExpiryEnabled(false);
+    setExpiryDate('');
   };
 
   const handleClose = () => {
@@ -74,6 +78,34 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
       notesPlaceholder="Optional – ergänze dir einen Gedanken oder ein Setup"
     />
   );
+
+  const renderExpiryFields = () => (
+    <div className="form-group">
+      <label>
+        <input
+          type="checkbox"
+          checked={expiryEnabled}
+          onChange={(e) => setExpiryEnabled(e.target.checked)}
+        /> Bis zu einem Datum beobachten
+      </label>
+      {expiryEnabled && (
+        <input
+          type="date"
+          required
+          min={new Date().toISOString().slice(0, 10)}
+          value={expiryDate}
+          onChange={(e) => setExpiryDate(e.target.value)}
+        />
+      )}
+    </div>
+  );
+
+  const getExpiryPayload = () => ({
+    expiry_enabled: expiryEnabled,
+    expiry_date: expiryEnabled && expiryDate
+      ? new Date(`${expiryDate}T23:59:59`).toISOString()
+      : null
+  });
 
   // Suche nach Aktie via yfinance
   const searchStock = async () => {
@@ -119,6 +151,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         ticker_symbol: tickerInput.toUpperCase(),
         watchlist_id: watchlistId,
         observation_reasons: observationReasons
+        , ...getExpiryPayload()
       };
 
       if (trimmedNotes) {
@@ -157,6 +190,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         ...formData,
         watchlist_id: watchlistId,
         observation_reasons: observationReasons
+        , ...getExpiryPayload()
       };
 
       if (trimmedNotes) {
@@ -218,7 +252,8 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         body: {
           watchlist_id: watchlistId,
           identifiers,
-          identifier_type: bulkIdentifierMode
+          identifier_type: bulkIdentifierMode,
+          ...getExpiryPayload()
         },
         onError: (err) => {
           setBulkSubmitting(false);
@@ -305,6 +340,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
                   {searching ? '🔍 Suche...' : '🔍 Suchen'}
                 </button>
               </div>
+              {renderExpiryFields()}
             </div>
 
             {searchResult && (
@@ -357,6 +393,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
                 placeholder="US0378331005"
               />
             </div>
+            {renderExpiryFields()}
             <div className="form-group">
               <label>Ticker Symbol *</label>
               <input
@@ -414,6 +451,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
           </form>
         ) : (
           <div className="bulk-mode">
+            {renderExpiryFields()}
             <div className="form-group">
               <label>Mehrere Ticker oder ISINs *</label>
               <textarea
