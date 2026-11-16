@@ -24,7 +24,7 @@ export function BollingerSignal({
       >
         <span className={`collapsible-toggle-icon ${isExpanded ? 'expanded' : ''}`}></span>
         <div style={{ fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
-          <span>📊 Bollinger Bands ({bollingerSignal.period || 20})</span>
+          <span>Bollinger Bands ({bollingerSignal.period || 20})</span>
           {bollingerSignal.squeeze && (
             <span style={{ 
               fontSize: '10px', 

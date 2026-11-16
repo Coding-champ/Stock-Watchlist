@@ -135,7 +135,7 @@ function AlertsView({ showToast }) {
       {/* Header */}
       <div className="panel__title-group">
         <div className="panel__eyebrow">Überwachung</div>
-        <div className="panel__title">📊 Alarm-Dashboard</div>
+        <div className="panel__title">Alarm-Dashboard</div>
         <div className="panel__subtitle">Übersicht und Verwaltung aller Alarme</div>
       </div>
 

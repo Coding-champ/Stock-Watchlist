@@ -146,7 +146,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
         let fallbackUsed = false;
         if (currentVwap === null) {
           // Prefer computing VWAP from the same chart data the StockChart uses
-          // to ensure consistency between Chart and Auswertung tabs.
+          // to ensure consistency between Chart and Bewertung tabs.
           try {
             const chartUrl = `${API_BASE}/stock-data/${stockId}/chart?period=1y&include_volume=true`;
             const chartJson = await queryClient.fetchQuery(['api', chartUrl], async () => {
@@ -246,7 +246,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
     }
   }, [stockId, chartLatestVwap, queryClient]);
 
-  // Load metrics when component becomes active (e.g. when the "Auswertung" tab is selected).
+  // Load metrics when component becomes active (e.g. when the "Bewertung" tab is selected).
   // Keep default isActive = true for backward compatibility so behavior is unchanged
   // when parent doesn't pass the prop.
   useEffect(() => {

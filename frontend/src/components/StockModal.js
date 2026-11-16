@@ -345,7 +345,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
 
             {searchResult && (
               <div className="search-result">
-                <h3>📊 Gefundene Aktie:</h3>
+                <h3>Gefundene Aktie:</h3>
                 <div className="stock-info">
                   <p><strong>Name:</strong> {searchResult.name}</p>
                   <p><strong>Ticker:</strong> {searchResult.ticker}</p>

@@ -494,7 +494,7 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
               className={`tab-button ${activeTab === 'analysis' ? 'active' : ''}`}
               onClick={() => setActiveTab('analysis')}
             >
-              Auswertung
+              Bewertung
             </button>
             <button
               key="Saisonalität"
@@ -667,7 +667,7 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
 
                 {/* Financial Ratios Section */}
                 <div className="data-section">
-                  <h3>📊 Finanzielle Kennzahlen</h3>
+                  <h3>Finanzielle Kennzahlen</h3>
                   <div className="detail-grid">
                     <div className="detail-item">
                       <strong>Marktkapitalisierung</strong>
@@ -864,7 +864,7 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
             {activeTab === 'analysis' && (
               <div className="tab-panel">
                 <div className="data-section">
-                  <h3>📊 Handelsvolumen</h3>
+                  <h3>Handelsvolumen</h3>
                   <div className="detail-grid">
                     <div className="detail-item">
                       <strong>Tagesvolumen</strong>

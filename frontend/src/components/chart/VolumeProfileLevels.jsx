@@ -25,7 +25,7 @@ const VolumeProfileLevels = ({
               checked={showVolumeProfile}
               onChange={(e) => setShowVolumeProfile(e.target.checked)}
             />
-            <span style={{ fontWeight: 'bold' }}>📊 Volume Profile (Standalone)</span>
+            <span style={{ fontWeight: 'bold' }}>Volume Profile (Standalone)</span>
           </label>
 
           <label className="checkbox-label" style={{ marginTop: '8px' }} onClick={(e) => e.stopPropagation()}>
@@ -34,7 +34,7 @@ const VolumeProfileLevels = ({
               checked={showVolumeProfileOverlay}
               onChange={(e) => setShowVolumeProfileOverlay(e.target.checked)}
             />
-            <span style={{ fontWeight: 'bold' }}>📊 Volume Profile (Overlay)</span>
+            <span style={{ fontWeight: 'bold' }}>Volume Profile (Overlay)</span>
           </label>
         </div>
       </div>

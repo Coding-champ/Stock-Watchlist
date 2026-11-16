@@ -78,7 +78,7 @@ export function IndicatorTogglesPanel({
         </label>
         <label className="checkbox-label">
           <input type="checkbox" checked={showCrossovers} onChange={(e) => setShowCrossovers(e.target.checked)} />
-          <span>🌟 Golden/Death Cross</span>
+          <span>Golden/Death Cross</span>
         </label>
         <label className="checkbox-label">
           <input type="checkbox" checked={showDivergences} onChange={(e) => setShowDivergences(e.target.checked)} />
@@ -88,15 +88,15 @@ export function IndicatorTogglesPanel({
         {/* Event Markers */}
         <label className="checkbox-label" style={{ color: '#3b82f6' }}>
           <input type="checkbox" checked={showDividends} onChange={(e) => setShowDividends(e.target.checked)} />
-          <span>💰 Dividenden</span>
+          <span>Dividenden</span>
         </label>
         <label className="checkbox-label" style={{ color: '#f97316' }}>
           <input type="checkbox" checked={showSplits} onChange={(e) => setShowSplits(e.target.checked)} />
-          <span>✂️ Aktiensplits</span>
+          <span>Aktiensplits</span>
         </label>
         <label className="checkbox-label" style={{ color: '#22c55e' }}>
           <input type="checkbox" checked={showEarnings} onChange={(e) => setShowEarnings(e.target.checked)} />
-          <span>📊 Earnings</span>
+          <span>Earnings</span>
         </label>
 
         {/* Fibonacci Controls */}

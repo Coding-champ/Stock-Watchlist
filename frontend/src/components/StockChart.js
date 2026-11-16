@@ -569,7 +569,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 checked={showCrossovers}
                 onChange={(e) => setShowCrossovers(e.target.checked)}
               />
-              <span>🌟 Golden/Death Cross</span>
+              <span>Golden/Death Cross</span>
             </label>
             <label className="checkbox-label">
               <input
@@ -577,7 +577,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 checked={showDivergences}
                 onChange={(e) => setShowDivergences(e.target.checked)}
               />
-              <span>🔺 RSI/MACD Divergenzen</span>
+              <span>🔺RSI/MACD Divergenzen</span>
             </label>
             <label className="checkbox-label" style={{ color: '#3b82f6' }}>
               <input
@@ -585,7 +585,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 checked={showDividends}
                 onChange={(e) => setShowDividends(e.target.checked)}
               />
-              <span>💰 Dividenden</span>
+              <span>Dividenden</span>
             </label>
             <label className="checkbox-label" style={{ color: '#f97316' }}>
               <input
@@ -593,7 +593,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 checked={showSplits}
                 onChange={(e) => setShowSplits(e.target.checked)}
               />
-              <span>✂️ Aktiensplits</span>
+              <span>Aktiensplits</span>
             </label>
             <label className="checkbox-label" style={{ color: '#22c55e' }}>
               <input
@@ -601,7 +601,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 checked={showEarnings}
                 onChange={(e) => setShowEarnings(e.target.checked)}
               />
-              <span>📊 Earnings</span>
+              <span>Earnings</span>
             </label>
             
             {/* Fibonacci Controls */}
@@ -1233,7 +1233,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
       {/* Volume Profile Standalone */}
       {showVolumeProfile && (
         <div className="chart-section">
-          <h4 className="chart-subtitle">📊 Volume Profile Analysis</h4>
+          <h4 className="chart-subtitle">Volume Profile Analysis</h4>
           <VolumeProfile
             stockId={stock.id}
             period={getPeriodDays(period)}

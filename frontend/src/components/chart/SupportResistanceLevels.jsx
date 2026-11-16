@@ -20,7 +20,7 @@ const SupportResistanceLevels = ({
             checked={showSupportResistance}
             onChange={(e) => setShowSupportResistance(e.target.checked)}
           />
-          <span style={{ fontWeight: 'bold' }}>📊 Support & Resistance</span>
+          <span style={{ fontWeight: 'bold' }}>Support & Resistance</span>
         </label>
       </div>
       
