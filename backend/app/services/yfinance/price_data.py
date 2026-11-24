@@ -269,6 +269,17 @@ def get_extended_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
                 ),
                 'held_percent_insiders': _safe_float(info.get('heldPercentInsiders')),
                 'held_percent_institutions': _safe_float(info.get('heldPercentInstitutions'))
+                },
+    
+                # Fiscal Year Data (from yfinance info)
+                'fiscal_year_data': {
+                    'last_fiscal_year_end': info.get('lastFiscalYearEnd'),
+                    'next_fiscal_year_end': info.get('nextFiscalYearEnd'),
+                    'most_recent_quarter': info.get('mostRecentQuarter'),
+                    'eps_current_year': _safe_float(info.get('epsCurrentYear')),
+                    'price_eps_current_year': _safe_float(info.get('priceEpsCurrentYear')),
+                    'forward_eps': _safe_float(info.get('forwardEps')),
+                    'trailing_eps': _safe_float(info.get('trailingEps')),
             }
         }
         

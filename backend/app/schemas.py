@@ -488,6 +488,7 @@ class ExtendedStockData(BaseModel):
     calendar_data: Optional[CalendarData] = None
     analyst_data: Optional[AnalystData] = None
     holders_data: Optional[HoldersData] = None
+    fiscal_year_data: Optional[Dict[str, Any]] = None
 
 
 class Stock(StockBase):

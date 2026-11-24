@@ -1693,7 +1693,8 @@ def get_stock_extended_data(
         book_value=book_val,
         enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
         website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-        ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website')
+            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
+            fiscal_year_data=extended_data.get('fiscal_year_data')
     )
 
 
@@ -1868,7 +1869,8 @@ def get_stock_detailed(
             book_value=book_val,
             enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
             website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website')
+                    ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
+                    fiscal_year_data=extended_data.get('fiscal_year_data')
         )
     
     # Create response object
@@ -2103,7 +2105,8 @@ def get_stock_with_calculated_metrics(
             book_value=book_val,
             enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
             website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website')
+            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
+            fiscal_year_data=extended_data.get('fiscal_year_data')
         )
     
     # Calculate metrics
