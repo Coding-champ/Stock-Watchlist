@@ -1001,6 +1001,57 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                     </div>
                   </div>
                 </div>
+
+                {/* Fiscal Year Data */}
+                {extendedData?.fiscal_year_data && (
+                  <div className="data-section">
+                    <h3>📅 Geschäftsjahr (Fiscal Year)</h3>
+                    <div className="detail-grid">
+                      {extendedData.fiscal_year_data.last_fiscal_year_end && (
+                        <div className="detail-item">
+                          <strong>Letztes Geschäftsjahresende</strong>
+                          {formatDate(extendedData.fiscal_year_data.last_fiscal_year_end)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.next_fiscal_year_end && (
+                        <div className="detail-item">
+                          <strong>Nächstes Geschäftsjahresende</strong>
+                          {formatDate(extendedData.fiscal_year_data.next_fiscal_year_end)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.most_recent_quarter && (
+                        <div className="detail-item">
+                          <strong>Letztes Quartalsende</strong>
+                          {formatDate(extendedData.fiscal_year_data.most_recent_quarter)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.eps_current_year && (
+                        <div className="detail-item">
+                          <strong>EPS (laufendes Geschäftsjahr)</strong>
+                          {formatNumber(extendedData.fiscal_year_data.eps_current_year, 2)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.forward_eps && (
+                        <div className="detail-item">
+                          <strong>Forward EPS</strong>
+                          {formatNumber(extendedData.fiscal_year_data.forward_eps, 2)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.trailing_eps && (
+                        <div className="detail-item">
+                          <strong>Trailing EPS</strong>
+                          {formatNumber(extendedData.fiscal_year_data.trailing_eps, 2)}
+                        </div>
+                      )}
+                      {extendedData.fiscal_year_data.price_eps_current_year && (
+                        <div className="detail-item">
+                          <strong>P/E (laufendes Geschäftsjahr)</strong>
+                          {formatNumber(extendedData.fiscal_year_data.price_eps_current_year, 2)}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
