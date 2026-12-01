@@ -48,41 +48,6 @@ Stand: 20.11.2025
    - Market Breadth History (index + days)
 2. Performance-Optimierung: Batch-Queries für große Indizes (S&P 500) – aktuell pro Stock individuelle Abfragen.
 3. Erweiterte Visualisierung:
-   - Ratio-Line (new_highs - new_lows) oder (new_highs / new_lows) zur Trend-Identifikation
+  - Ratio-Line (new_highs - new_lows) oder (new_highs / new_lows) zur Trend-Identifikation
   - Glättung (EMA 7 / 10) über A/D-Linie (klassisch)
-4. Export-Funktion (CSV/PNG) für Korrelationsmatrix & Breadth Charts
-5. Tooltip-Verfeinerung (Zusatz: Beta-Klassifikationstext, Korrelation-Stärke im Heatmap-Hover)
-6. Optionaler Tab "Breadth" in Index-Detail-Seite (falls vertiefte Einzelanalyse gewünscht)
-7. Watchlist-Favoriten für Indizes (Schnellzugriff auf spezifische Benchmarks)
-
-## Erledigte ursprüngliche "Noch offen" Punkte ✅
-
-Alle drei initialen Featureblöcke (Korrelationsmatrix, Market Breadth Dashboard, Stock Market Context) sind vollständig umgesetzt und erweitert (Multi-Day High/Low History + Days Selector).
-
-## Aktueller Fokus / Nächste sinnvolle Schritte ▶️
-
-Priorität jetzt eher auf: Stabilität & Performance
-
-1. Caching implementieren (Korrelationsmatrix + Breadth History)
-2. Query-Optimierung für sehr große Indizes
-3. Kleine UI-Verfeinerungen (Ratio-Line, Export)
-4. Evtl. Dokumentation ergänzen (README Abschnitt "Market Breadth" & "Correlation")
-
-## Technische Zusammenfassung
-
-- Wiederverwendung: `AssetPriceService`, einheitliche Preis-Datenhaltung
-- Recharts für alle Visualisierungen (Line, Area, Bar, RadialBar)
-- Daily Returns → Korrelation via pandas `.corr()`
-- Beta: `cov(stock_returns, index_returns) / var(index_returns)`
-- Relative Performance: Normalisierung erster gemeinsamer Tag = 100
-- Breadth SMA200: arithmetischer Durchschnitt der letzten ≤200 Schlusskurse (Fallback bei <200 Datenpunkten)
-- Breadth classic (A/D): advancing/declining basiert auf Close-to-Close (letzter Close vs. vorheriger Close pro Aktie)
-- 52W High/Low Approx: Rolling 252-Tage Fenster
-- McClellan: EMA19 & EMA39 Differenz auf (Adv - Dec) der klassischen A/D-Serie
-
-## Notizen
-
-- Keine neuen externen Dependencies nötig
-- Muster der bestehenden Service-Klassen eingehalten
-- Erweiterungen modular (eigene Services / Hooks / Komponenten)
-- Frontend integriert zusätzliche Analysen ohne Navigationsüberfrachtung
+4. Tooltip-Verfeinerung (Zusatz: Beta-Klassifikationstext, Korrelation-Stärke im Heatmap-Hover)

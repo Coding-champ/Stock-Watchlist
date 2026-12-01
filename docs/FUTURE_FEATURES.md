@@ -1,12 +1,14 @@
-# 🚀 Future Features (Roadmap) - Stock Watchlist App
+# Future Features
 
 ## ✅ Recently Completed (2025-10-09)
 
 ### Volume Profile Overlay - Phase 4
+
 **Status:** ✅ Implemented (needs fine-tuning)  
 **Completion Date:** October 9, 2025
 
 **Implemented Features:**
+
 - ✅ Volume Profile Overlay rechts vom Chart
 - ✅ POC, VAH, VAL Labels und horizontale Linien
 - ✅ Price-range Clipping für saubere Bar-Darstellung
@@ -16,19 +18,14 @@
 - ✅ Debug-Modus (aktivierbar für Entwicklung)
 
 **Pending:**
-- 🔧 Perfekte vertikale Ausrichtung mit Recharts (heightAdjustment Feintuning)
+
+- Perfekte vertikale Ausrichtung mit Recharts (heightAdjustment Feintuning)
   - Aktuell: `heightAdjustment={90}` in StockChart.js
   - Todo: Wert anpassen bis Bars perfekt mit Preislinien übereinstimmen
 
-**Technical Details:**
-- Component: `VolumeProfileOverlay.js`
-- Integration: `StockChart.js` (Zeile ~1245)
-- Backend: `volume_profile_service.py` (period_days: 1-3650)
-- Calibration: `DEBUG_MODE = true` für detaillierte Console-Ausgaben
-
 ---
 
-## 🔄 Implementierungsstatus (Stand: 21.11.2025)
+## Implementierungsstatus (Stand: 2025-11-21)
 
 | Bereich | Status | Hinweise |
 |--------|--------|----------|
@@ -48,27 +45,19 @@
 | Smart Watchlists | ❌ | Phase 15 pending |
 | Multi-Condition Alerts (ODER, Chains) | ❌ Teilweise | Nur AND umgesetzt |
 | Pattern-Based Alerts (Candlestick) | ❌ | Kein Erkennungsmodul |
-| Velocity / ROC Alerts | ❌ | Keine Rate-of-Change Logik |
-| Zeitfenster / Session Alerts | ❌ | Felder `active_from/active_to` fehlen |
 | Alert-Kanäle / Webhooks | ❌ | Kein Versandadapter |
 | Portfolio Management | ❌ | Keine Tabellen/Services |
 | Historical Divergence Tracking | ❌ | Keine Persistenz |
 | Divergence Success Rate | ❌ | Keine Evaluation |
-| News Integration | ❌ | Kein `news_service` |
-| Sentiment Analysis | ❌ | Keine NLP-Pipeline |
 | Export (PDF/Excel/SVG) | ❌ | Nicht begonnen |
-| User Authentication | ❌ | Keine User-Modelle |
 | Redis / Caching Layer | ❌ | Nur Kommentare |
 | Celery / Background Queue | ❌ | Nicht vorhanden |
-| WebSockets | ❌ | Nicht vorhanden |
-| Custom Columns Builder | ❌ | Nicht vorhanden |
 | Earnings / Corporate Actions | ❌ | Keine Tabelle |
 | Analysten-Historie & Revisionen | ❌ Teilweise | Aktuelle Revisionenzählung aus yfinance; keine eigene Persistenz |
 | Options Volatilität (IV) | ❌ | Nicht vorhanden |
-| Anomalie-Erkennung (ML) | ❌ | Nicht vorhanden |
-| RRG-Light Erweiterung | ❌ | Nur Grund-RS vorhanden |
-
-Kurzfazit: Kern-Indikatoren & Vergleichsfunktionen stehen; nächster Hebel sind Portfolio, erweiterte Alerts & Smart-Watchlists plus Infrastruktur (Auth, Caching).
+| News Integration | ❌ | Kein `news_service` |
+| Sentiment Analysis | ❌ | Keine NLP-Pipeline |
+| Datenbankmigrationen | ❌ | Keine zentralen Schema-Änderungen |
 
 ---
 
@@ -105,7 +94,7 @@ Kurzfazit: Kern-Indikatoren & Vergleichsfunktionen stehen; nächster Hebel sind 
 - Ein Deployment schlägt sichtbar fehl, wenn eine erforderliche Migration nicht ausgeführt werden kann.
 - Eine neue oder bestehende Datenbank kann anhand einer dokumentierten Anleitung auf den aktuellen Stand gebracht werden.
 
-## 📊 Analysten-Historie & Revisionen
+## Analysten-Historie & Revisionen
 
 **Status:** ❌ Geplant
 **Priorität:** 🟡 Mittel-Hoch
@@ -185,14 +174,16 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 
 ---
 
-## 🕯️ Phase 6 - Candlestick Pattern Recognition
+## Phase 6 - Candlestick Pattern Recognition
 
 ### 6.1 Reversal Patterns
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟡 Mittel
 
 **Patterns zu erkennen:**
+
 - **Hammer** (Bullish Reversal)
 - **Shooting Star** (Bearish Reversal)
 - **Bullish Engulfing** (grüne Kerze umschließt vorherige rote)
@@ -202,6 +193,7 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 - **Doji** (Indecision)
 
 **Technische Details:**
+
 - Backend: `detect_candlestick_patterns(ohlc_data)`
 - Algorithmus: Verhältnisse von Body/Shadow analysieren
 - Frontend: Icons/Badges über den Kerzen
@@ -210,11 +202,13 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 ---
 
 ### 6.2 Continuation Patterns
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐ Mittel  
 **Priorität:** 🟢 Niedrig
 
 **Patterns:**
+
 - **Three White Soldiers** (3 aufeinanderfolgende grüne Kerzen)
 - **Three Black Crows** (3 aufeinanderfolgende rote Kerzen)
 - **Spinning Top** (kleiner Body, lange Shadows)
@@ -222,63 +216,108 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 
 ---
 
-## 🎯 Phase 7 - Erweiterte Alert-Funktionen
+## Phase 7 - Erweiterte Alert-Funktionen
+
+### 7.0 Modulare Alert-Engine
+
+**Schwierigkeit:** ⭐⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
+**Priorität:** 🔴 Hoch
+
+**Ziel:**
+
+Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares Modul ausgelagert. Schwellenwerte, technische Indikatoren, Volumen, Preise und fundamentale Ereignisse verwenden dadurch dieselbe Evaluierungs- und Benachrichtigungsinfrastruktur.
+
+**Features:**
+
+- Einheitliches Alert-Modell mit Typ, Symbol, Bedingungen, Zeitfenster, Cooldown und Kanal
+- Trennung von Condition-Evaluation, Trigger-Entscheidung, Historie und Benachrichtigungsversand
+- Wiederverwendbare Evaluatoren für Preis-, Prozent-, Volumen-, Indikator- und Fundamentalbedingungen
+- Explizite Zustände: aktiv, pausiert, ausgelöst, abgelaufen und deaktiviert
+- Testbare Alert-Evaluation unabhängig von Scheduler und UI
+- Zentrale Deduplizierung, Cooldowns und Fehlerprotokollierung
+
+**Technische Details:**
+
+- Alert-Engine als eigenes Backend-Modul, analog zu den Indikator-Services
+- JSON-Schema für Conditions und Versionierung von Alert-Konfigurationen
+- Adapter für In-App-, E-Mail-, Push- und später Webhook-Benachrichtigungen
+- Gemeinsame Historie für Trigger, Versandstatus und Ergebnis
 
 ### 7.1 Multi-Condition Alerts
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🔴 Hoch
 
 **Features:**
+
 - **UND-Verknüpfung:** "RSI < 30 UND Preis < Support Level"
 - **Komplexe Chains:** "(RSI < 30 UND Volume > AVG) ODER Price < 50-SMA"
+- **ODER-Verknüpfung:** "RSI < 30 ODER MACD bullish"
+- **Verschachtelte Bedingungen:** beliebige AND-/OR-Gruppen mit klarer Auswertungsreihenfolge
+- Kombination mehrerer Indikatoren, z. B. "RSI < 30 UND MACD bullish"
 - Condition Builder UI mit Drag & Drop
-- Template Library ("Oversold Stock", "Breakout Alert", etc.)
+- Parametrisierbare Alert-Templates ("Oversold Stock", "Breakout Alert", "Kurs fällt um X % in Y Tagen")
+- Eigene Nutzer-Templates mit validierten Parametern und Vorschau der aktuellen Schwelle
 
 **Technische Details:**
+
 - Backend: Alert-Engine mit JSON-basierter Condition-Logik
-- Neue Tabelle: `alert_conditions` mit parent/child relationships
-- Evaluation Engine: Prüft alle Conditions täglich
+- Neue Tabelle: `alert_conditions` mit parent/child relationships und Operator (`AND`/`OR`)
+- Evaluation Engine: Prüft alle Conditions gemäß Datenintervall und Zeitfenster
+- Parametervalidierung verhindert ungültige oder widersprüchliche Bedingungen
 
 ---
 
 ### 7.2 Pattern-Based Alerts
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟡 Mittel
 
 **Alert Types:**
+
 - "Golden/Death Cross detected"
 - "Hammer Pattern at Support Level"
 - "Price touched Fibonacci 61.8% Retracement"
 - "Bollinger Band Squeeze (Breakout imminent)"
 - "RSI Divergence detected"
+- "Double Top/Double Bottom detected"
+- "Head and Shoulders / Inverse Head and Shoulders detected"
+- "Trendbruch: EMA200 wird nach oben oder unten durchbrochen"
+- Konfigurierbare Mindestkonfidenz und Bestätigung durch Folgekerze/Volumen
 
 ---
 
 ### 7.3 Alert-Historie & Management
+
 **Schwierigkeit:** ⭐⭐ Mittel  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟡 Mittel
 
 **Features:**
+
 - Getriggerte Alerts History mit Timestamp
 - Performance Tracking: "Wie oft war der Alert richtig?"
 - Snooze/Pause für x Tage
 - Alert Groups/Categories
 
 **Technische Details:**
+
 - Neue Tabelle: `alert_history` mit trigger_time, stock_price, outcome
 - Background Job: Alert Checker läuft alle 120 Minuten
 
 ---
 
 ### 7.4 Historical Divergence Tracking
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐ Mittel  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Speicherung jeder erkannten Divergenz in Datenbank
 - Historie-Ansicht: "Wann gab es letzte Divergenzen?"
 - Verhindert doppelte Alerts für gleiche Divergenz (7-Tage-Window)
@@ -287,6 +326,7 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 - Status-Tracking: Active/Resolved/Expired
 
 **Technische Details:**
+
 - Neue Tabelle: `divergence_detections`
   - stock_id, indicator_type, divergence_type, detected_at
   - price_at_detection, indicator_value, confidence_score
@@ -296,6 +336,7 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 - Frontend: Divergence History Tab mit Timeline
 
 **Use Cases:**
+
 - User sieht historische Divergenzen im Chart
 - Analyse: "Wie oft gab es Divergenzen in letzten 6 Monaten?"
 - Alert-Throttling: Keine mehrfachen Alerts für gleiche Divergenz
@@ -303,11 +344,13 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 ---
 
 ### 7.5 Divergence Success Rate Tracking
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Automatische Evaluation: War die Divergenz erfolgreich?
 - Preis-Tracking nach 5/10/20 Tagen
 - Success-Definition:
@@ -318,6 +361,7 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 - Confidence Correlation: Höhere Confidence = höhere Success Rate?
 
 **Technische Details:**
+
 - Erweitert `divergence_detections` Tabelle:
   - price_after_5_days, price_after_10_days, price_after_20_days
   - outcome (successful/failed/neutral/pending)
@@ -327,12 +371,13 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
   - Evaluiert alle pending Divergenzen
   - Fetcht aktuelle Preise via yfinance
 - API Endpoint: `GET /stock-data/{stock_id}/divergence-stats`
-- Frontend: 
+- Frontend:
   - Success Rate Badge im Divergence Analysis Tab
   - "This stock has 72% success rate for bullish divergences"
   - Performance Chart: Success Rate über Zeit
 
 **Algorithmus:**
+
 ```python
 # Nach 20 Tagen evaluieren
 price_change = (price_after_20_days - price_at_detection) / price_at_detection * 100
@@ -344,12 +389,14 @@ if divergence_type == 'bullish':
 ```
 
 **Use Cases:**
+
 - User sieht: "AAPL hat 75% Success Rate bei Divergenzen"
 - Trading-Entscheidung: Höhere Success Rate = mehr Vertrauen
 - Filter: Nur Stocks mit hoher Divergence Success Rate
 - Alert-Priorität: Höhere Priorität bei Stocks mit guter Success Rate
 
 **Performance Ranking:**
+
 - Top 10 Stocks mit bester Divergence Success Rate
 - Minimum 5 Divergenzen für Ranking
 
@@ -379,7 +426,7 @@ if divergence_type == 'bullish':
 
 **Schwierigkeit:** ⭐⭐ Mittel  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
-**Priorität:** � Mittel
+**Priorität:** 🟡 Mittel
 
 **Features:**
 
@@ -413,54 +460,86 @@ if divergence_type == 'bullish':
 
 ---
 
-### 7.9 Alert-Kanäle, Webhooks & Throttling
+### 7.9 Preis-, Volumen- und Indikator-Alerts
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
-**Priorität:** 🟡 Mittel
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
+**Priorität:** 🔴 Hoch
 
 **Features:**
 
-- Kanäle: E-Mail, Telegram/Discord, Web Push
-- Webhooks (Zapier/Make): POST mit Payload bei Trigger
-- Throttling & De-Dupe pro Alert/Stock/User
+- Preisalarme für "über Preis" und "unter Preis" mit optionalem einmaligem oder wiederholtem Trigger
+- Prozent-von-SMA-Alert: Kurs liegt X % über oder unter SMA/EMA mit frei wählbarem Zeitraum
+- Technische Indikator-Alerts für RSI, MACD, Bollinger Bands, Ichimoku und weitere verfügbare Indikatoren
+- Volumenalarme über absolutem Mindestvolumen oder relativ zum Durchschnitt
+- Volume-Spike-Optionen: X-faches des Durchschnittsvolumens, Prozentanstieg gegenüber Vorperiode oder ungewöhnliches Volumen bei Kursbewegung
+- Optional kombinierbar mit Preisrichtung, Trend, Marktphase und Multi-Condition-Logik
 
 **Technische Details:**
 
-- Backend: Channel-Adapter in `alert_service.py` (Strategy-Pattern), Queue für Zustellung
-- Tabelle `alert_history` nutzen für De-Dupe/Throttle-Fenster
-- Frontend: Kanal-Settings pro Alert + Testversand
-
-## �📈 Phase 8 - Portfolio Management
-
-### 8.1 Virtuelle Portfolios
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
-**Priorität:** 🟡 Mittel
-
-**Features:**
-- Mehrere Portfolios erstellen ("Growth", "Value", "Dividends")
-- Transaktionen tracken:
-  - Buy: Anzahl Shares, Preis, Datum, Gebühren
-  - Sell: Partial/Full, Realized Gain/Loss
-  - Dividends: Automatic tracking
-- Cost Basis Tracking (FIFO, LIFO, Average)
-- Current Holdings mit Gewinn/Verlust
-- Cash Management
-
-**Technische Details:**
-- Neue Tabellen: `portfolios`, `transactions`, `holdings`
-- Backend: `portfolio_service.py` mit PnL calculations
-- Frontend: Portfolio Dashboard mit Holdings Table
+- Alert-Typen `price_above`, `price_below`, `percent_from_ma`, `indicator_threshold` und `volume_spike`
+- Parameter für Vergleichsoperator, Schwellenwert, Lookback, Referenz-MA und Auslösehäufigkeit
+- Hysterese oder Reset-Bedingung gegen wiederholtes Auslösen nahe einer Schwelle
+- Frontend-Editor mit verständlicher Vorschau, z. B. „Alarm bei mehr als 2,0x 20-Tage-Durchschnitt“
 
 ---
 
-### 8.2 Performance Analytics
+### 7.10 Fundamentale Daten-Alerts
+
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
+**Priorität:** 🟡 Mittel-Hoch
+
+**Features:**
+
+- Dividendenausschüttung: angekündigte, bevorstehende oder geänderte Dividende
+- Umsatz: Umsatzmeldung, Umsatzwachstum über/unter einem Grenzwert und Abweichung zur Vorperiode
+- Earnings: bevorstehender Earnings-Termin, veröffentlichte Ergebnisse und Abweichung zu Erwartungen
+- Optional weitere Corporate Actions wie Ex-Dividenden-Tag, Split oder Guidance-Änderung
+- Fundamentale Alerts mit denselben Channels, Cooldowns, Templates und Historien wie technische Alerts
+
+**Technische Details:**
+
+- Normalisierte Ereignisse aus Earnings-, Dividenden- und Fundamentaldaten-Providern
+- Alert-Parameter für Ereignistyp, Vorlaufzeit, Vergleichszeitraum, Mindestabweichung und Richtung
+- Klare Kennzeichnung von angekündigten, bestätigten und nicht verfügbaren Daten
+- Provider-Fehler dürfen keinen falschen Trigger erzeugen; fehlende Daten werden sichtbar protokolliert
+
+---
+
+### 7.11 Automatische Deaktivierung und dynamische Anpassung
+
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
+**Nutzen:** ⭐⭐⭐ Hoch
+**Priorität:** 🟢 Niedrig-Mittel
+
+**Features:**
+
+- Automatische Deaktivierung bei zu vielen Auslösungen innerhalb eines Zeitraums
+- Warnung oder Anpassung bei dauerhaft ausbleibenden Triggern
+- Dynamische Schwellenwert-Anpassung anhand Volatilität, ATR oder historischem Trigger-Verhalten
+- Nutzerdefinierte Grenzen, Mindestwartezeit und maximale Anpassungsrate
+- Vollständige Änderungs- und Begründungshistorie; automatische Anpassung kann jederzeit pausiert werden
+
+**Technische Details:**
+
+- Feedback-Metriken pro Alert: Trigger-Rate, False-Positive-Rate, letzte Auslösung und Datenqualität
+- Anpassungen nur innerhalb explizit gesetzter Parametergrenzen
+- Simulation bzw. Vorschau vor Aktivierung automatischer Anpassungen
+- Keine stille Änderung aktiver Alerts; jede Anpassung erzeugt einen nachvollziehbaren Audit-Eintrag
+
+---
+
+## Phase 8 - Portfolio Management
+
+### 8.1 Performance Analytics
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🟡 Mittel
 
 **Metrics:**
+
 - **ROI (Return on Investment):** (Current Value - Cost Basis) / Cost Basis
 - **Total Return:** Absoluter Gewinn/Verlust in $
 - **Annualized Return:** Durchschnittliche jährliche Performance
@@ -471,18 +550,21 @@ if divergence_type == 'bullish':
 - **Benchmark Comparison:** vs. S&P 500, NASDAQ, MSCI World
 
 **Technische Details:**
+
 - Backend: `calculate_portfolio_metrics(portfolio_id)`
 - Benchmarks: Fetch ^GSPC (S&P 500) data via yfinance
 - Frontend: Performance Charts mit Recharts (Line, Area)
 
 ---
 
-### 8.3 Portfolio Dashboard
+### 8.2 Portfolio Dashboard
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🟡 Mittel
 
 **Visualizations:**
+
 - **Asset Allocation Pie Chart:** % pro Stock
 - **Sector Allocation:** % Tech, Healthcare, Finance, etc.
 - **Performance Timeline:** Portfolio Value über Zeit
@@ -492,9 +574,10 @@ if divergence_type == 'bullish':
 
 ---
 
-## 🔍 Phase 9 - Stock Screener
+## Phase 9 - Stock Screener
 
 ### 9.1 Filter System
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🟡 Mittel
@@ -502,6 +585,7 @@ if divergence_type == 'bullish':
 **Filter Categories:**
 
 **Technical Filters:**
+
 - RSI: Range (0-100)
 - MACD: Bullish/Bearish Crossover in last X days
 - Volume: Above/Below Average Volume
@@ -509,16 +593,19 @@ if divergence_type == 'bullish':
 - Recent Patterns: Golden Cross, Support Touch, etc.
 
 **Fundamental Filters:**
+
 - Market Cap: Mega/Large/Mid/Small Cap
 - P/E Ratio: Range
 - Dividend Yield: > X %
 
 **Price Action Filters:**
+
 - 52-Week High/Low: Within X% of High/Low
 - Recent Breakout: Price > Resistance
 - Gap Up/Down: > X%
 
 **Technische Details:**
+
 - Backend: `screener_service.py` mit SQL Query Builder
 - Neue Tabelle: `saved_screens` (user_id, filter_json, name)
 - Frontend: Filter Builder UI mit Multi-Select, Range Sliders
@@ -527,11 +614,13 @@ if divergence_type == 'bullish':
 ---
 
 ### 9.2 Pre-built Screens
+
 **Schwierigkeit:** ⭐⭐ Mittel  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Screen Templates:**
+
 1. **Oversold Stocks**
    - RSI < 30
    - Price > $10
@@ -568,30 +657,35 @@ if divergence_type == 'bullish':
 ---
 
 ## 10. Anomalie-Erkennung
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐ Mittel  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Ungewöhnliche Preisbewegungen (>3 Standardabweichungen)
 - Volume Spikes (>5x Average)
 - Gap Detection (>5% Overnight Change)
 - Correlation Breaks (Stock divergiert von Sektor)
 
 **Technische Details:**
+
 - Isolation Forest Algorithm
 - Z-Score Analysis
 
 ---
 
-## 📰 Phase 11 - News Integration
+## Phase 11 - News Integration
 
 ### 11.1 News Feed
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Aktuelle Nachrichten pro Stock
 - Filtering: Latest, Most Relevant, By Source
 - Article Preview mit Thumbnail
@@ -599,12 +693,14 @@ if divergence_type == 'bullish':
 - Publish Date & Source
 
 **APIs:**
+
 - NewsAPI.org (Free: 100 requests/day)
 - Alpha Vantage News (Free mit API Key)
 - Finnhub.io (Free Tier)
 - Yahoo Finance RSS
 
 **Technische Details:**
+
 - Backend: `news_service.py` mit API Integration
 - Caching: News für 1 Stunde cachen
 - Frontend: News Tab neben Chart
@@ -612,11 +708,13 @@ if divergence_type == 'bullish':
 ---
 
 ### 11.2 Sentiment Analysis
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Positiv/Negativ/Neutral Sentiment Score
 - Sentiment aus News Headlines
 - Social Media Sentiment:
@@ -627,6 +725,7 @@ if divergence_type == 'bullish':
 - Sentiment vs. Price Chart (Correlation?)
 
 **Technische Details:**
+
 - NLP Library: NLTK oder spaCy
 - Pre-trained Models: FinBERT (Finance-specific BERT)
 - Social APIs: Twitter API v2, Reddit API (PRAW)
@@ -634,14 +733,16 @@ if divergence_type == 'bullish':
 
 ---
 
-## 📊 Phase 12 - Multi-Stock Analysis
+## Phase 12 - Multi-Stock Analysis
 
 ### 12.1 Stock Comparison
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟡 Mittel
 
 **Features:**
+
 - Mehrere Aktien im gleichen Chart überlagern
 - Normalisierte Ansicht (alle starten bei 100%)
 - Performance-Vergleich Tabelle:
@@ -650,6 +751,7 @@ if divergence_type == 'bullish':
 - Correlation Chart
 
 **Technische Details:**
+
 - Frontend: Multi-Stock Selector (Dropdown + Tags)
 - Recharts: Multiple Line Series mit verschiedenen Farben
 - Normalisierung: `(price / start_price) * 100`
@@ -657,17 +759,20 @@ if divergence_type == 'bullish':
 ---
 
 ### 12.2 Correlation Matrix
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐ Mittel  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Heatmap: Korrelation zwischen Stocks in Watchlist
 - Correlation Coefficient: -1 (inverse) bis +1 (perfekt korreliert)
 - Identify Diversification Opportunities
 - Sector Correlation
 
 **Technische Details:**
+
 - Backend: pandas `df.corr()` auf historical returns
 - Frontend: Heatmap mit react-heatmap-grid
 - Colors: Rot (negative), Weiß (0), Grün (positive)
@@ -675,47 +780,35 @@ if divergence_type == 'bullish':
 ---
 
 ### 12.3 Sector Analysis
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐ Mittel  
 **Priorität:** 🟡 Mittel
 
 **Features:**
+
 - Sektor-Performance Dashboard
 - Relative Strength vs. Sektor
 - Sektor-Rotation Radar
 - Top Performers per Sector
 
 **Technische Details:**
+
 - Sector ETFs als Benchmark (XLK, XLV, XLF, etc.)
 - Relative Strength: Stock Performance / Sector Performance
 
 ---
 
-### 12.4 Relative Strength (RRG-Light)
-
-**Schwierigkeit:** ⭐⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
-**Priorität:** 🟡 Mittel
-
-**Features:**
-
-- Relative Strength vs. Benchmark/Sektor (Ratio + Smoothed Change)
-- Mini-RRG-Ansicht: Quadranten (Leading, Weakening, Lagging, Improving)
-
-**Technische Details:**
-
-- Backend: Aggregation historischer Returns (pandas resample/groupby)
-- Endpoints: `GET /stock-data/{stock_id}/seasonality`, `GET /relative-strength?base=XLK`
-- Frontend: Heatmap (Monate x Jahre) + kleines RS-Rotation-Panel
-
-## 🎨 Phase 13 - UX Verbesserungen
+## Phase 13 - UX Verbesserungen
 
 ### 13.1 Custom Layouts
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - Drag & Drop Dashboard (React-Grid-Layout)
 - Widgets: Chart, News, Metrics, Watchlist, Portfolio
 - Speichern von Layouts pro User
@@ -724,6 +817,7 @@ if divergence_type == 'bullish':
 - Custom Color Schemes
 
 **Technische Details:**
+
 - Library: react-grid-layout
 - Neue Tabelle: `user_layouts`
 - Theme: CSS Variables + Context API
@@ -731,18 +825,20 @@ if divergence_type == 'bullish':
 ---
 
 ### 13.2 Export Funktionen
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - **PDF Reports:**
   - Chart Snapshot
   - Key Metrics Table
   - Technical Analysis Summary
   - Portfolio Performance Report
   
-- **Excel Export:**
+- **Excel/csv Export:**
   - Historical Price Data
   - All Calculated Metrics
   - Transaction History
@@ -752,32 +848,10 @@ if divergence_type == 'bullish':
   - Include/Exclude Indicators
 
 **Technische Details:**
+
 - PDF: jsPDF + html2canvas
 - Excel: XLSX library
 - Chart: Recharts SVG Export
-
----
-
-### 13.3 Mobile Responsiveness
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
-**Priorität:** 🟢 Niedrig
-
-**Features:**
-- Touch-optimierte Charts (Pinch-to-Zoom)
-- (Mobile-first Design)
-- Bottom Navigation Bar
-- Swipe Gestures (zwischen Tabs)
-- PWA (Progressive Web App):
-  - Offline Functionality
-  - Add to Home Screen
-  - Push Notifications
-  - Background Sync
-
-**Technische Details:**
-- CSS: Media Queries, Flexbox, Grid
-- PWA: Service Worker, Web App Manifest
-- Touch: Hammer.js oder React Touch Events
 
 ---
 
@@ -800,51 +874,16 @@ if divergence_type == 'bullish':
 
 ---
 
-### 13.5 Portfolio-Heatmap & Smart-Sort
-
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
-**Priorität:** 🟢 Niedrig
-
-**Features:**
-
-- Heatmap-Ansicht: Tages-/Wochen-/Monats-Performance
-- Multi-Sort & gespeicherte Sortierungen (z. B. RS desc, dann Vol% desc)
-
-**Technische Details:**
-
-- Backend: Aggregierte Returns je Zeitraum; Cache 5–15 Min
-- Frontend: Heatmap-Komponente; Sort-Layouts persistent pro User
-
----
-
-### 13.6 Custom Columns Builder
-
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
-**Priorität:** 🟡 Mittel
-
-**Features:**
-
-- Nutzerdefinierte Spalten basierend auf Indikatorwerten/Formeln
-- Validierung & Sandbox (nur Whitelist-Variablen)
-
-**Technische Details:**
-
-- Backend: Formelauswertung mit sicherer Evaluierung (z. B. `asteval`/Whitelist)
-- Speicher: `user_custom_columns` (user_id, name, formula_json)
-- Frontend: Editor mit Autocomplete verfügbarer Felder
-
----
-
-## �🔐 Phase 14 - Backend & Infrastruktur
+## Phase 14 - Backend & Infrastruktur
 
 ### 14.1 Caching & Performance
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🟢 Niedrig
 
 **Optimierungen:**
+
 - **Redis Cache:**
   - Cache API Responses (15 Min TTL)
   - Cache Calculated Metrics (1 Hour TTL)
@@ -867,6 +906,7 @@ if divergence_type == 'bullish':
   - Connection Pooling
 
 **Technische Details:**
+
 - Redis: In-memory Cache
 - Celery: Distributed Task Queue
 - Websockets: FastAPI WebSocket Support
@@ -875,11 +915,13 @@ if divergence_type == 'bullish':
 ---
 
 ### 14.2 User Authentication
+
 **Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
 **Priorität:** 🟢 Niedrig
 
 **Features:**
+
 - **Login/Registrierung:**
   - Email + Password
   - OAuth (Google, GitHub)
@@ -901,6 +943,7 @@ if divergence_type == 'bullish':
   - Backup & Restore
 
 **Technische Details:**
+
 - JWT (JSON Web Tokens) für Auth
 - Libraries: FastAPI Users oder Authlib
 - OAuth: Google/GitHub APIs
@@ -910,11 +953,13 @@ if divergence_type == 'bullish':
 ---
 
 ### 14.3 API Rate Limiting & Security
+
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
 **Priorität:** 🟡 Mittel
 
 **Features:**
+
 - Rate Limiting (100 requests/min per User)
 - API Key Management
 - CORS Configuration
@@ -925,6 +970,7 @@ if divergence_type == 'bullish':
 - Logging & Monitoring
 
 **Technische Details:**
+
 - Rate Limiting: slowapi
 - Security Headers: FastAPI Middleware
 - Logging: structlog + ELK Stack
@@ -964,7 +1010,7 @@ if divergence_type == 'bullish':
 
 ---
 
-## 🧠 Phase 15 - Smart-Watchlists (regelbasiert)
+## Phase 15 - Smart-Watchlists (regelbasiert)
 
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
@@ -985,7 +1031,7 @@ if divergence_type == 'bullish':
 
 ---
 
-## 📅 Phase 16 - Earnings/Dividends/Splits Kalender
+## Phase 16 - Earnings/Dividends/Splits Kalender
 
 **Schwierigkeit:** ⭐⭐⭐ Mittel  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
@@ -993,18 +1039,19 @@ if divergence_type == 'bullish':
 
 **Features:**
 
-- Badges in Watchlist: "Earnings in D-5", Dividendendatum, Split-Historie
+- Badges in Watchlist: "Earnings in D-5", Dividendendatum
+- Split-Historie in Stock-Modal
 - Kalender-/Timeline-Ansicht je Ticker und global
 
 **Technische Details:**
 
-- Datenquellen: yfinance Kalender/Dividenden (sofern verfügbar), sonst optionale APIs
+- Datenquellen: yfinance Earnings/Dividenden/Splits/IPOs (sofern verfügbar), sonst optionale APIs
 - Tabelle: `corporate_actions` (stock_id, type, date, meta_json)
 - Caching: 24h TTL; UI-Badges + Filter in Watchlist
 
 ---
 
-## ⚙️ Phase 17 - Options-Volatilität (IV/IVR, Light)
+## Phase 17 - Options-Volatilität (IV/IVR, Light)
 
 **Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
 **Nutzen:** ⭐⭐⭐⭐ Hoch  
@@ -1020,149 +1067,73 @@ if divergence_type == 'bullish':
 - Datenquellen abhängig von Verfügbarkeit (optional, hinter Feature-Flag 14.4)
 - Frontend: Kompakte Tiles und Spalten in Watchlist
 
-## 🎯 Prioritäts-Matrix
+## Prioritäts-Matrix
 
-### 🔴 Hohe Priorität (Next Steps)
-1. **Smart-Watchlists** (Phase 15)
+### 🔴 Hohe Priorität
+
+1. **Infrastruktur Basis**
+   - Redis Cache
+   - erste Background Jobs
+
+2. **Smart-Watchlists** (Phase 15)
    - Regelbasierte, auto-aktualisierte Watchlists
    - Brücke zum Screener, hoher Nutzen
-   - **Status:** 🎯 Hoch
 
-4. **Portfolio Management** (Phase 8.1, 8.2, 8.3)
-   - Macht App von Watchlist zu Portfolio-Tracker
-   - Unique Value Proposition
-   - User Retention
-   - **Status:** 🔜 Nach technischen Indikatoren
-
-5. **Multi-Condition Alerts** (Phase 7.1)
+3. **Multi-Condition Alerts** (Phase 7.1)
    - Erweitert bestehende Alert-Funktionalität
    - Sehr nützlich für aktive Trader
-   - **Status:** 🔜 Q2 2025
 
-6. **Alert-Erweiterungen** (7.6–7.9)
+4. **Alert-Erweiterungen** (7.6–7.9)
    - Trailing, ROC, Zeitfenster, Kanäle/Webhooks
-   - **Status:** 🔜 Nach 7.1
 
-## 🎯 Aktualisierte Prioritäts-Matrix (Stand 21.11.2025)
-
-### 🔴 Hohe Priorität (Q4 2025 – Q1 2026)
-1. Portfolio Management (Phase 8) – Schema, Transaktionen, Performance
-2. Erweiterte Multi-Condition Alerts – ODER / Nested Chains, Template Library
-3. Smart-Watchlists (Phase 15) – Regel-Engine + Auto-Refresh
-4. Infrastruktur Basis – Auth (Grundlage), Redis Cache, erste Background Jobs
-5. Alert-Erweiterungen – Follow-Trailing, ROC, Zeitfenster, Kanäle/Webhooks
+5. **Portfolio Management** (Phase 8)
+   - Schema, Transaktionen, Performance
 
 ### 🟡 Mittlere Priorität
-- Screener Ausbau (technische Filter + Saved Screens)
-- News Integration (Phase 11.1)
-- Pattern-Based Alerts (Candlestick) nach Grundmodulen
-- Export Funktionen (PDF/Excel/SVG)
-- Mobile Responsiveness / PWA
-- Custom Columns Builder
+
 - Earnings / Corporate Actions Kalender
+- Screener Ausbau (technische Filter + Saved Screens)
 - Historical Divergence Tracking (Persistenz)
-- Relative Strength Rotation (RRG-Light)
 
 ### 🟢 Niedrige Priorität
+
+- Export Funktionen (PDF/Excel/SVG)
+- Pattern-Based Alerts (Candlestick) nach Grundmodulen
 - Divergence Success Rate Evaluation
-- Sentiment Analysis
-- Options-Volatilität / IV Tiles
 - Anomalie-Erkennung / ML
-- Feature Flags & A/B Tests
-- Kollaboration / Teilen
 
 ---
 
-## 📝 Aktualisierte Implementierungs-Roadmap (Nov 2025 → Q1/Q2 2026)
+## Technologie-Stack Erweiterungen
 
-### Q4 2025 (laufend)
-Fokus: Fundament & Architektur
-- Portfolio: Datenmodell, Service-Skelett, Basis-Endpoints
-- Alerts: OR-Gruppierungen & Template-Struktur designen
-- Smart-Watchlists: Regelformat (JSON) + Scheduler-Konzept
-- Konsolidierung Indikator-/Alert-Code (Dupes reduzieren)
+### Zu Erwägen
 
-### Q1 2026
-Fokus: Nutzwert-Erweiterung
-- Portfolio Transaktionen (FIFO/Average Cost), Performance-Metriken, erste Charts
-- Alert Condition Builder (UI + Persistenz) mit Template Library
-- Smart-Watchlists Auto-Refresh + UI Builder (Reuse Screener)
-- Redis Cache (Metrics & Screener Facets)
-- Basis Auth (JWT, User Tabelle) falls nicht gestartet
-
-### Q2 2026
-Fokus: Kontext & Distribution
-- News Feed Integration + Caching
-- Alert-Kanäle (E-Mail/Webhook MVP) + Throttling & De-Dupe
-- Export (PDF/Excel/SVG) & Chart Snapshot
-- Earnings / Corporate Actions Basis
-- Relative Strength Rotation (RRG-Light)
-
-### Nachgelagert
-- Candlestick Pattern Recognition & Pattern-Based Alerts
-- Historical Divergence Storage + Success Rate
-- Sentiment / ML Anomalie-Erkennung
-- Options IV / Volumen Specials
-- Feature Flags / A/B Testing
-
-### Evaluierungskriterien
-User Impact • Entwicklungsaufwand • Dependencies • Technical Debt • Markt-Relevanz
-
-
-## 💡 Technologie-Stack Erweiterungen
-
-### Zu Erwägen:
 - **Redis:** Caching & Session Storage
 - **Celery:** Background Task Queue
-- **WebSockets:** Real-time Updates
 - **Docker:** Containerization für Deployment
-- **Nginx:** Reverse Proxy & Load Balancing
 - **GitHub Actions:** CI/CD Pipeline
 - **Sentry:** Error Tracking & Monitoring
-- **Stripe:** Payment Processing (wenn Premium Features)
 
 ---
 
-## 📚 Nächste Schritte
+### Ongoing (Kontinuierlich)
 
-### Mittelfristig (Nächste 4-6 Wochen)
-
-### Langfristig (Q2 2025)
-6. **Portfolio Management Vorbereitung**
-   - Database Schema Design
-   - API Architecture Planning
-   - UI/UX Mockups
-   - User Stories & Requirements
-
-7. **Multi-Condition Alerts Konzept**
-   - Alert Engine Architecture
-   - Condition Builder UI Design
-   - JSON Schema für Conditions
-
-### Ongoing (Kontinuierlich) 🔄
-- **User Feedback sammeln:** Welche Indikatoren werden am meisten genutzt?
 - **Performance Monitoring:** Chart Loading Times, API Response Times
-- **Bug Fixes:** Issues aus GitHub/User Reports
 - **Dokumentation:** API Docs, User Guides aktualisieren
 - **Code Quality:** Refactoring, Tests, Code Reviews
 
 ---
 
-## 🎓 Learning Resources
+## Learning Resources
 
-### Für aktuelle Features (RSI, MACD, Volume Profile, Ichimoku):
-- **Investopedia:** Technical Analysis Guides
-- **TA-Lib Documentation:** Python Technical Analysis Library
+### Für zukünftige Features
 
-### Für zukünftige Features:
 - **Portfolio Management:** Modern Portfolio Theory, Sharpe Ratio
 - **Machine Learning:** scikit-learn, TensorFlow für Predictions
-- **Real-time Data:** WebSockets, Redis Pub/Sub
-- **Mobile Development:** React Native oder PWA Best Practices
 
 ---
 
-## 💡 Entscheidungs-Kriterien für Feature-Priorisierung
+## Entscheidungs-Kriterien für Feature-Priorisierung
 
 Bei der Auswahl des nächsten Features berücksichtigen:
 
@@ -1173,39 +1144,9 @@ Bei der Auswahl des nächsten Features berücksichtigen:
 5. **Technical Debt:** Muss bestehender Code refactored werden?
 6. **Learning Opportunity:** Neue Skills für dich als Developer?
 
-**Aktueller Fokus:** Technical Indicators (RSI, MACD, Volume Profile, Ichimoku) haben:
-- ✅ Hohen User Impact (Standard Tools)
-- ✅ Gutes Effort/Value Ratio (Libraries verfügbar)
-- ✅ Keine großen Dependencies (nur Chart Integration)
-- ✅ Hohes Market Interest (jeder Trader nutzt sie)
-- ✅ Geringer Technical Debt (saubere Erweiterung)
-
 ---
 
 **Stand:** 21.11.2025 (Analyse & Status konsolidiert)  
 **Version:** 2.3  
 **Letztes Update:** Implementierungsstatus, Prioritäts-Matrix & Roadmap erneuert  
-**Nächstes Review:** Anfang Februar 2026
-
----
-
-## 📝 Change Log
-
-### 2025-10-09 (v2.1)
-- ✅ Volume Profile Overlay implementiert
-- ✅ Backend period_days Limit erhöht (365 → 3650 Tage)
-- ✅ Render-Loop Bugs behoben
-- 🔧 Kalibrierungs-System für Overlay-Ausrichtung hinzugefügt
-- 📌 Pending: Feintuning der vertikalen Ausrichtung
-
-### 2025-10-10 (v2.2)
-- ➕ Neue Alert-Typen: Trailing, ROC, Zeitfenster, Kanäle/Webhooks (7.6–7.9)
-- ➕ Smart-Watchlists (Phase 15) geplant inkl. Backend/Frontend-Spezifikation
-- ➕ Watchlist-UX: Notizen/Tags, Heatmap, Custom Columns (13.4–13.6)
-- ➕ Seasonality & Relative Strength (12.4); Monitoring & Feature-Flags (14.4–14.5)
-
-### 2024-10-08 (v2.0)
-- Initial feature planning document created
-- RSI, MACD, Volume Profile features defined
-- Alert system expanded
-- Divergence detection planned
+**Nächstes Review:** Anfang November 2026
