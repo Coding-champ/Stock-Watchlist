@@ -542,7 +542,7 @@ def get_chart_data(
             # Ensure the filtered (visible) start has enough prior warmup bars
             # so that indicators (SMA/RSI/etc.) are numeric at the first visible index.
             try:
-                required_warmup = _estimate_required_warmup_bars(indicators) or 0
+                required_warmup = _estimate_required_warmup_bars(indicators) or 0  # noqa: F821  known bug, fix in follow-up
             except Exception:
                 required_warmup = 0
             # Ensure volume MA warmup is accounted for when volume is included

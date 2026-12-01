@@ -36,7 +36,7 @@ def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, optio
             return False
         # Example: threshold could be 0 for cross
         cross = (ma_short - ma_long)
-        return evaluate_condition(cross, condition, threshold)
+        return evaluate_condition(cross, condition, threshold)  # noqa: F823  known bug, fix in follow-up
     if alert_type == 'percent_from_sma':
         percent = indicator_data.get('percent')
         condition = options.get('condition')

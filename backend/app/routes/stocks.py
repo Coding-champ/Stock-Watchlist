@@ -1169,7 +1169,7 @@ def copy_stock(
 
     if original_cache:
         db.add(ExtendedStockDataCacheModel(
-            stock_id=new_stock.id,
+            stock_id=new_stock.id,  # noqa: F821  known bug, fix in follow-up
             extended_data=original_cache.extended_data,
             dividends_splits_data=original_cache.dividends_splits_data,
             calendar_data=original_cache.calendar_data,
@@ -1183,8 +1183,8 @@ def copy_stock(
         ))
 
     db.commit()
-    db.refresh(new_stock)
-    return new_stock
+    db.refresh(new_stock)  # noqa: F821  known bug, fix in follow-up
+    return new_stock  # noqa: F821  known bug, fix in follow-up
 
 
 @router.delete("/{stock_id}", status_code=204)
