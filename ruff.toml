@@ -1,0 +1,7 @@
+target-version = "py311"
+extend-exclude = ["frontend", "backend/app/migrations"]
+
+[lint]
+# Start with errors that are always bugs (syntax errors, undefined names).
+# Widen the rule set step by step once the existing findings are cleaned up.
+select = ["E9", "F63", "F7", "F82"]
