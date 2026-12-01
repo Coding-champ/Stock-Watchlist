@@ -1,5 +1,6 @@
 /* Design tokens and CSS variables */
 :root {
+  /* Brand palette */
   --brand-primary: #7c3aed;
   --brand-primary-dark: #5b21b6;
   --brand-primary-light: #c084fc;
@@ -12,6 +13,7 @@
   --brand-surface: #ffffff;
   --brand-surface-muted: #f6f3ff;
   --brand-surface-table: #f1e9ff;
+  --brand-surface-soft: rgba(255, 255, 255, 0.72);
   --brand-filter-surface: rgba(243, 232, 255, 0.9);
   --brand-filter-hover: rgba(221, 214, 254, 0.85);
   --brand-filter-label: var(--brand-primary-dark);
@@ -21,20 +23,106 @@
   --brand-tab-hover-border: rgba(var(--brand-primary-rgb), 0.3);
   --brand-tab-active: var(--brand-primary);
   --brand-tab-active-bg: rgba(var(--brand-primary-rgb), 0.08);
-  --brand-surface-soft: rgba(255, 255, 255, 0.72);
+  --sidebar-toggle-icon: var(--brand-primary);
+  --sidebar-toggle-icon-hover: var(--brand-primary-dark);
+
+  /* Surfaces & neutral borders */
+  --surface: var(--brand-surface);
+  --panel-bg: var(--brand-surface);
+  --surface-subtle: #f8fafc;
+  --surface-muted: #f3f4f6;
+  --hover-bg: #f8f9fa;
+  --border-color: #e5e7eb;
+  --border-subtle: #f1f5f9;
+  --border-strong: #cbd5e1;
+
+  /* Text colors */
+  --text-main: #1f2937;
+  --text-muted: #6b7280;
+  --color-muted: var(--text-muted);
+  --text-subtle: #9ca3af;
+  --text-on-brand: #ffffff;
+
+  /* Semantic status colors */
+  --success-color: #16a34a;
+  --success-text: #15803d;
+  --success-bg: #dcfce7;
+  --success-border: #bbf7d0;
+
+  --danger-color: #dc2626;
+  --danger-text: #b91c1c;
+  --danger-bg: #fee2e2;
+  --danger-border: #fecaca;
+
+  --warning-color: #d97706;
+  --warning-text: #b45309;
+  --warning-bg: #fef3c7;
+  --warning-border: #fde68a;
+
+  --info-color: #2563eb;
+  --info-text: #1d4ed8;
+  --info-bg: #dbeafe;
+  --info-border: #bfdbfe;
+
+  /* Typography */
+  --font-sans: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --text-xs: 0.75rem;     /* 12px */
+  --text-sm: 0.8125rem;   /* 13px */
+  --text-base: 0.875rem;  /* 14px */
+  --text-md: 0.95rem;     /* ~15px */
+  --text-lg: 1.125rem;    /* 18px */
+  --text-xl: 1.25rem;     /* 20px */
+  --text-2xl: 1.5rem;     /* 24px */
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Border radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-medium: 18px;
+  --radius-large: 24px;
+  --radius-pill: 9999px;
+
+  /* Shadows & overlays */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 4px 12px rgba(15, 23, 42, 0.08);
   --shadow-soft: 0 18px 40px rgba(15, 23, 42, 0.1);
   --shadow-strong: 0 28px 60px rgba(var(--brand-primary-rgb), 0.16);
   --shadow-purple-soft: 0 14px 34px rgba(var(--brand-primary-rgb), 0.12);
   --shadow-muted: 0 8px 20px rgba(var(--brand-primary-rgb), 0.08);
   --shadow-brand: rgba(var(--brand-primary-rgb), 0.12);
   --overlay-ghost: rgba(255, 255, 255, 0.7);
+
+  /* Motion */
   --motion-long: 420ms;
   --motion-medium: 260ms;
   --motion-short: 200ms;
-  --sidebar-toggle-icon: var(--brand-primary);
-  --sidebar-toggle-icon-hover: var(--brand-primary-dark);
-  --text-main: #1f2937;
-  --text-muted: #6b7280;
-  --radius-large: 24px;
-  --radius-medium: 18px;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-dropdown: 20;
+  --z-sticky: 40;
+  --z-sidebar: 100;
+  --z-modal: 1000;
+  --z-popover: 1100;
+  --z-toast: 2000;
+  --z-tooltip: 9999;
 }

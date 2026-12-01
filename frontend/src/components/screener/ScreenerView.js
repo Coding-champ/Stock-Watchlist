@@ -1,47 +1,49 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import API_BASE from '../../config';
-import '../../styles/skeletons.css';
+import styles from './ScreenerView.module.css';
+
+const INITIAL_FILTERS = {
+  q: '',
+  country: '',
+  sector: '',
+  industry: '',
+  observation_reason: '',
+  // technical
+  price_vs_sma50: '', // above|below
+  price_vs_sma200: '', // above|below
+  rsi_min: '',
+  rsi_max: '',
+  stochastic_status: '', // oversold|overbought|neutral
+  // beta
+  beta_min: '',
+  beta_max: '',
+  // extended fundamentals / valuation
+  market_cap_min: '',
+  market_cap_max: '',
+  pe_ratio_min: '',
+  pe_ratio_max: '',
+  price_to_sales_min: '',
+  price_to_sales_max: '',
+  earnings_growth_min: '',
+  earnings_growth_max: '',
+  revenue_growth_min: '',
+  revenue_growth_max: '',
+  // fundamentals
+  profit_margin_min: '',
+  roe_min: '',
+  current_ratio_min: '',
+  quick_ratio_min: '',
+  operating_cashflow_min: '',
+  free_cashflow_min: '',
+  shareholders_equity_min: '',
+  total_assets_min: '',
+  debt_to_equity_max: '',
+  total_liabilities_max: '',
+};
 
 const ScreenerView = () => {
   const [facets, setFacets] = useState({ countries: [], sectors: [], industries: [], observation_reasons: [] });
-  const [filters, setFilters] = useState({
-    q: '',
-    country: '',
-    sector: '',
-    industry: '',
-    observation_reason: '',
-    // technical
-    price_vs_sma50: '', // above|below
-    price_vs_sma200: '', // above|below
-    rsi_min: '',
-    rsi_max: '',
-    stochastic_status: '', // oversold|overbought|neutral
-    // beta
-    beta_min: '',
-    beta_max: '',
-    // extended fundamentals / valuation
-    market_cap_min: '',
-    market_cap_max: '',
-    pe_ratio_min: '',
-    pe_ratio_max: '',
-    price_to_sales_min: '',
-    price_to_sales_max: '',
-    earnings_growth_min: '',
-    earnings_growth_max: '',
-    revenue_growth_min: '',
-    revenue_growth_max: '',
-    // fundamentals
-    profit_margin_min: '',
-    roe_min: '',
-    current_ratio_min: '',
-    quick_ratio_min: '',
-    operating_cashflow_min: '',
-    free_cashflow_min: '',
-    shareholders_equity_min: '',
-    total_assets_min: '',
-    debt_to_equity_max: '',
-    total_liabilities_max: '',
-  });
+  const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [results, setResults] = useState([]);
@@ -57,60 +59,34 @@ const ScreenerView = () => {
 
   // Load facets
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`${API_BASE}/screener/filters`);
+        const res = await fetch(`${API_BASE}/screener/filters`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!cancelled) setFacets(data);
+        setFacets({
+          countries: Array.isArray(data?.countries) ? data.countries : [],
+          sectors: Array.isArray(data?.sectors) ? data.sectors : [],
+          industries: Array.isArray(data?.industries) ? data.industries : [],
+          observation_reasons: Array.isArray(data?.observation_reasons) ? data.observation_reasons : [],
+        });
       } catch (e) {
-        // ignore silently for facets
+        if (e.name !== 'AbortError') {
+          // ignore silently for facets
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, []);
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
-    const setIf = (key, val) => {
-      if (val !== '' && val !== null && val !== undefined) params.set(key, String(val));
-    };
-    setIf('q', filters.q);
-    setIf('country', filters.country);
-    setIf('sector', filters.sector);
-    setIf('industry', filters.industry);
-  setIf('observation_reason', filters.observation_reason);
-    // technical
-    setIf('price_vs_sma50', filters.price_vs_sma50);
-    setIf('price_vs_sma200', filters.price_vs_sma200);
-    setIf('rsi_min', filters.rsi_min);
-    setIf('rsi_max', filters.rsi_max);
-    setIf('stochastic_status', filters.stochastic_status);
-    // beta
-    setIf('beta_min', filters.beta_min);
-    setIf('beta_max', filters.beta_max);
-    // extended fundamentals / valuation
-    setIf('market_cap_min', filters.market_cap_min);
-    setIf('market_cap_max', filters.market_cap_max);
-    setIf('pe_ratio_min', filters.pe_ratio_min);
-    setIf('pe_ratio_max', filters.pe_ratio_max);
-    setIf('price_to_sales_min', filters.price_to_sales_min);
-    setIf('price_to_sales_max', filters.price_to_sales_max);
-    setIf('earnings_growth_min', filters.earnings_growth_min);
-    setIf('earnings_growth_max', filters.earnings_growth_max);
-    setIf('revenue_growth_min', filters.revenue_growth_min);
-    setIf('revenue_growth_max', filters.revenue_growth_max);
-    // fundamentals
-    setIf('profit_margin_min', filters.profit_margin_min);
-    setIf('roe_min', filters.roe_min);
-    setIf('current_ratio_min', filters.current_ratio_min);
-    setIf('quick_ratio_min', filters.quick_ratio_min);
-    setIf('operating_cashflow_min', filters.operating_cashflow_min);
-    setIf('free_cashflow_min', filters.free_cashflow_min);
-    setIf('shareholders_equity_min', filters.shareholders_equity_min);
-    setIf('total_assets_min', filters.total_assets_min);
-    setIf('debt_to_equity_max', filters.debt_to_equity_max);
-    setIf('total_liabilities_max', filters.total_liabilities_max);
+    Object.entries(filters).forEach(([key, val]) => {
+      if (val !== '' && val !== null && val !== undefined) {
+        params.set(key, String(val));
+      }
+    });
     params.set('page', String(page));
     params.set('page_size', String(pageSize));
     params.set('sort', sort);
@@ -119,24 +95,27 @@ const ScreenerView = () => {
   }, [filters, page, pageSize, sort, order]);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     (async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_BASE}/screener/run?${queryString}`);
+        const res = await fetch(`${API_BASE}/screener/run?${queryString}`, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!cancelled) {
-          setResults(data.results || []);
-          setTotal(data.total || 0);
-        }
+        setResults(Array.isArray(data?.results) ? data.results : []);
+        setTotal(typeof data?.total === 'number' ? data.total : 0);
       } catch (e) {
-        if (!cancelled) setError('Screener konnte nicht geladen werden');
+        if (e.name !== 'AbortError') {
+          setError('Screener konnte nicht geladen werden');
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     })();
-    return () => { cancelled = true; };
+    return () => controller.abort();
   }, [queryString]);
 
   // Scroll shadow updater
@@ -157,11 +136,17 @@ const ScreenerView = () => {
       el.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [results, page, pageSize, filtersOpen]);
+  }, [results, page, pageSize, filtersOpen, loading]);
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const updateFilter = (key, value) => {
+    setPage(1);
+    setFilters((prev) => ({ ...prev, [key]: value }));
+  };
+
   const toggleSort = (key) => {
+    setPage(1);
     if (sort === key) {
       setOrder(order === 'asc' ? 'desc' : 'asc');
     } else {
@@ -171,23 +156,30 @@ const ScreenerView = () => {
   };
 
   const clearFilters = () => {
-    setFilters({
-      q: '', country: '', sector: '', industry: '', observation_reason: '',
-      price_vs_sma50: '', price_vs_sma200: '', rsi_min: '', rsi_max: '', stochastic_status: '',
-      beta_min: '', beta_max: '',
-      market_cap_min: '', market_cap_max: '', pe_ratio_min: '', pe_ratio_max: '', price_to_sales_min: '', price_to_sales_max: '',
-      earnings_growth_min: '', earnings_growth_max: '', revenue_growth_min: '', revenue_growth_max: '',
-      profit_margin_min: '', roe_min: '', current_ratio_min: '', quick_ratio_min: '',
-      operating_cashflow_min: '', free_cashflow_min: '', shareholders_equity_min: '',
-      total_assets_min: '', debt_to_equity_max: '', total_liabilities_max: '',
-    });
+    setFilters(INITIAL_FILTERS);
     setPage(1);
   };
 
-  const fmtNum = (v, digits = 2) => {
-    if (v === null || v === undefined || isNaN(v)) return '—';
+  const toFiniteNumber = (v) => {
+    if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
     const n = Number(v);
-    return Number.isFinite(n) ? n.toFixed(digits) : '—';
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const fmtNum = (v, digits = 2) => {
+    const n = toFiniteNumber(v);
+    return n !== null ? n.toFixed(digits) : '—';
+  };
+
+  const fmtPct = (v, digits = 2) => {
+    const n = toFiniteNumber(v);
+    return n !== null ? `${(n * 100).toFixed(digits)}%` : '—';
+  };
+
+  const fmtMarketCap = (v) => {
+    const mc = toFiniteNumber(v);
+    if (mc === null || mc === 0) return '—';
+    return mc >= 1e9 ? `${(mc / 1e9).toFixed(2)}B` : `${(mc / 1e6).toFixed(2)}M`;
   };
 
   return (
@@ -197,31 +189,31 @@ const ScreenerView = () => {
         <div className="panel__title">Aktien-Screener</div>
         <div className="panel__subtitle">Filtere nach Stammdaten, Technik (SMA) und Kennzahlen.</div>
       </div>
-      <div className="panel__body" style={{marginTop: '12px'}}>
+      <div className={`panel__body ${styles.body}`}>
         <div className="panel__toolbar">
           <div className="panel__toolbar-row">
-            <div className="search-field" style={{flex: 1}}>
+            <div className={`search-field ${styles.searchField}`}>
               <span className="search-field__icon">🔎</span>
               <input
                 className="search-field__input"
                 placeholder="Suche Ticker oder Name"
                 value={filters.q}
-                onChange={(e) => { setPage(1); setFilters({ ...filters, q: e.target.value }); }}
+                onChange={(e) => updateFilter('q', e.target.value)}
               />
             </div>
-            <select value={filters.country} onChange={(e) => { setPage(1); setFilters({ ...filters, country: e.target.value }); }}>
+            <select value={filters.country} onChange={(e) => updateFilter('country', e.target.value)}>
               <option value="">Land</option>
               {facets.countries.map((c) => (<option key={c} value={c}>{c}</option>))}
             </select>
-            <select value={filters.sector} onChange={(e) => { setPage(1); setFilters({ ...filters, sector: e.target.value }); }}>
+            <select value={filters.sector} onChange={(e) => updateFilter('sector', e.target.value)}>
               <option value="">Sektor</option>
               {facets.sectors.map((s) => (<option key={s} value={s}>{s}</option>))}
             </select>
-            <select value={filters.industry} onChange={(e) => { setPage(1); setFilters({ ...filters, industry: e.target.value }); }}>
+            <select value={filters.industry} onChange={(e) => updateFilter('industry', e.target.value)}>
               <option value="">Industrie</option>
               {facets.industries.map((i) => (<option key={i} value={i}>{i}</option>))}
             </select>
-            <select value={filters.observation_reason} onChange={(e) => { setPage(1); setFilters({ ...filters, observation_reason: e.target.value }); }}>
+            <select value={filters.observation_reason} onChange={(e) => updateFilter('observation_reason', e.target.value)}>
               <option value="">Beobachtung (Reason)</option>
               {facets.observation_reasons.map((r) => (<option key={r} value={r}>{r}</option>))}
             </select>
@@ -233,81 +225,81 @@ const ScreenerView = () => {
           </div>
 
           {filtersOpen && (
-            <div className="filter-collapse" style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+            <div className={`filter-collapse ${styles.filterCollapse}`}>
               <div className="panel__toolbar-row">
-                <select value={filters.price_vs_sma50} onChange={(e)=>{ setPage(1); setFilters({ ...filters, price_vs_sma50: e.target.value }); }}>
+                <select value={filters.price_vs_sma50} onChange={(e) => updateFilter('price_vs_sma50', e.target.value)}>
                   <option value="">Preis vs SMA50</option>
                   <option value="above">Über SMA50</option>
                   <option value="below">Unter SMA50</option>
                 </select>
-                <select value={filters.price_vs_sma200} onChange={(e)=>{ setPage(1); setFilters({ ...filters, price_vs_sma200: e.target.value }); }}>
+                <select value={filters.price_vs_sma200} onChange={(e) => updateFilter('price_vs_sma200', e.target.value)}>
                   <option value="">Preis vs SMA200</option>
                   <option value="above">Über SMA200</option>
                   <option value="below">Unter SMA200</option>
                 </select>
                 <input title="Relative Strength Index: Werte <30 oft überverkauft" type="number" inputMode="decimal" step="1" placeholder="RSI ≥" value={filters.rsi_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, rsi_min: e.target.value }); }} style={{maxWidth:120}} />
+                  onChange={(e) => updateFilter('rsi_min', e.target.value)} className={styles.inputSm} />
                 <input title="RSI >70 oft überkauft" type="number" inputMode="decimal" step="1" placeholder="RSI ≤" value={filters.rsi_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, rsi_max: e.target.value }); }} style={{maxWidth:120}} />
-                <select value={filters.stochastic_status} onChange={(e)=>{ setPage(1); setFilters({ ...filters, stochastic_status: e.target.value }); }}>
+                  onChange={(e) => updateFilter('rsi_max', e.target.value)} className={styles.inputSm} />
+                <select value={filters.stochastic_status} onChange={(e) => updateFilter('stochastic_status', e.target.value)}>
                   <option value="">Stoch. Zustand</option>
                   <option value="oversold">Überverkauft (≤20)</option>
                   <option value="overbought">Überkauft (≥80)</option>
                   <option value="neutral">Neutral</option>
                 </select>
                 <input type="number" inputMode="decimal" step="0.1" placeholder="β min" value={filters.beta_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, beta_min: e.target.value }); }} style={{maxWidth: 120}} />
+                  onChange={(e) => updateFilter('beta_min', e.target.value)} className={styles.inputSm} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="β max" value={filters.beta_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, beta_max: e.target.value }); }} style={{maxWidth: 120}} />
+                  onChange={(e) => updateFilter('beta_max', e.target.value)} className={styles.inputSm} />
               </div>
 
               <div className="panel__toolbar-row">
                 <input type="number" inputMode="decimal" step="100000000" placeholder="Market Cap ≥" value={filters.market_cap_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, market_cap_min: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('market_cap_min', e.target.value)} className={styles.inputLg} />
                 <input type="number" inputMode="decimal" step="100000000" placeholder="Market Cap ≤" value={filters.market_cap_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, market_cap_max: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('market_cap_max', e.target.value)} className={styles.inputLg} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="KGV ≥" value={filters.pe_ratio_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, pe_ratio_min: e.target.value }); }} style={{maxWidth:120}} />
+                  onChange={(e) => updateFilter('pe_ratio_min', e.target.value)} className={styles.inputSm} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="KGV ≤" value={filters.pe_ratio_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, pe_ratio_max: e.target.value }); }} style={{maxWidth:120}} />
+                  onChange={(e) => updateFilter('pe_ratio_max', e.target.value)} className={styles.inputSm} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="KUV ≥" value={filters.price_to_sales_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, price_to_sales_min: e.target.value }); }} style={{maxWidth:120}} />
+                  onChange={(e) => updateFilter('price_to_sales_min', e.target.value)} className={styles.inputSm} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="KUV ≤" value={filters.price_to_sales_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, price_to_sales_max: e.target.value }); }} style={{maxWidth:120}} />
+                  onChange={(e) => updateFilter('price_to_sales_max', e.target.value)} className={styles.inputSm} />
                 <input title="Jahres-Wachstum Gewinn (Dezimal, 0.15 = 15%)" type="number" inputMode="decimal" step="0.01" placeholder="Earnings Growth ≥" value={filters.earnings_growth_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, earnings_growth_min: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('earnings_growth_min', e.target.value)} className={styles.inputLg} />
                 <input title="Obergrenze Gewinnwachstum" type="number" inputMode="decimal" step="0.01" placeholder="Earnings Growth ≤" value={filters.earnings_growth_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, earnings_growth_max: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('earnings_growth_max', e.target.value)} className={styles.inputLg} />
                 <input title="Jahres-Wachstum Umsatz (Dezimal)" type="number" inputMode="decimal" step="0.01" placeholder="Revenue Growth ≥" value={filters.revenue_growth_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, revenue_growth_min: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('revenue_growth_min', e.target.value)} className={styles.inputLg} />
                 <input title="Obergrenze Umsatzwachstum" type="number" inputMode="decimal" step="0.01" placeholder="Revenue Growth ≤" value={filters.revenue_growth_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, revenue_growth_max: e.target.value }); }} style={{maxWidth:160}} />
+                  onChange={(e) => updateFilter('revenue_growth_max', e.target.value)} className={styles.inputLg} />
               </div>
 
               <div className="panel__toolbar-row">
                 <input type="number" inputMode="decimal" step="0.1" placeholder="Profit Margin ≥" value={filters.profit_margin_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, profit_margin_min: e.target.value }); }} style={{maxWidth: 180}} />
+                  onChange={(e) => updateFilter('profit_margin_min', e.target.value)} className={styles.inputXl} />
                 <input type="number" inputMode="decimal" step="0.1" placeholder="ROE ≥" value={filters.roe_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, roe_min: e.target.value }); }} style={{maxWidth: 140}} />
+                  onChange={(e) => updateFilter('roe_min', e.target.value)} className={styles.inputMd} />
                 <input type="number" inputMode="decimal" step="0.01" placeholder="Current Ratio ≥" value={filters.current_ratio_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, current_ratio_min: e.target.value }); }} style={{maxWidth: 180}} />
+                  onChange={(e) => updateFilter('current_ratio_min', e.target.value)} className={styles.inputXl} />
                 <input type="number" inputMode="decimal" step="0.01" placeholder="Quick Ratio ≥" value={filters.quick_ratio_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, quick_ratio_min: e.target.value }); }} style={{maxWidth: 160}} />
+                  onChange={(e) => updateFilter('quick_ratio_min', e.target.value)} className={styles.inputLg} />
               </div>
 
               <div className="panel__toolbar-row">
                 <input type="number" inputMode="decimal" step="1000000" placeholder="Oper. Cashflow ≥" value={filters.operating_cashflow_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, operating_cashflow_min: e.target.value }); }} style={{maxWidth: 200}} />
+                  onChange={(e) => updateFilter('operating_cashflow_min', e.target.value)} className={styles.input2xl} />
                 <input type="number" inputMode="decimal" step="1000000" placeholder="Free Cashflow ≥" value={filters.free_cashflow_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, free_cashflow_min: e.target.value }); }} style={{maxWidth: 200}} />
+                  onChange={(e) => updateFilter('free_cashflow_min', e.target.value)} className={styles.input2xl} />
                 <input type="number" inputMode="decimal" step="1000000" placeholder="Eigenkapital ≥" value={filters.shareholders_equity_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, shareholders_equity_min: e.target.value }); }} style={{maxWidth: 200}} />
+                  onChange={(e) => updateFilter('shareholders_equity_min', e.target.value)} className={styles.input2xl} />
                 <input type="number" inputMode="decimal" step="1000000" placeholder="Vermögenswerte ≥" value={filters.total_assets_min}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, total_assets_min: e.target.value }); }} style={{maxWidth: 200}} />
+                  onChange={(e) => updateFilter('total_assets_min', e.target.value)} className={styles.input2xl} />
                 <input type="number" inputMode="decimal" step="0.01" placeholder="Debt/Equity ≤" value={filters.debt_to_equity_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, debt_to_equity_max: e.target.value }); }} style={{maxWidth: 160}} />
+                  onChange={(e) => updateFilter('debt_to_equity_max', e.target.value)} className={styles.inputLg} />
                 <input type="number" inputMode="decimal" step="1000000" placeholder="Verbindlichkeiten ≤" value={filters.total_liabilities_max}
-                  onChange={(e)=>{ setPage(1); setFilters({ ...filters, total_liabilities_max: e.target.value }); }} style={{maxWidth: 200}} />
+                  onChange={(e) => updateFilter('total_liabilities_max', e.target.value)} className={styles.input2xl} />
               </div>
             </div>
           )}
@@ -316,16 +308,15 @@ const ScreenerView = () => {
           </div>
         </div>
 
-        <div className="panel" style={{marginTop: '12px'}}>
+        <div className={`panel ${styles.resultsPanel}`}>
           <div className="panel__title">Ergebnisse</div>
-          {error && <div style={{ color: '#b91c1c', marginTop: '8px' }}>{error}</div>}
+          {error && <div className={styles.errorMessage}>{error}</div>}
           {loading ? (
-            <div style={{ padding: '16px', color: 'var(--text-muted)' }}>Laden …</div>
+            <div className={styles.statusText}>Laden …</div>
           ) : (
             <div
               ref={scrollRef}
-              className={`scroll-shadow${hasLeftShadow ? ' has-left' : ''}${hasRightShadow ? ' has-right' : ''}`}
-              style={{ overflowX: 'auto', marginTop: '12px' }}
+              className={`scroll-shadow ${styles.tableScroll}${hasLeftShadow ? ' has-left' : ''}${hasRightShadow ? ' has-right' : ''}`}
             >
               <table className="table">
                 <thead>
@@ -350,53 +341,46 @@ const ScreenerView = () => {
                 </thead>
                 <tbody>
                   {results.length === 0 ? (
-                    <tr><td colSpan={9} style={{ color: 'var(--text-muted)', padding: '16px' }}>Keine Ergebnisse</td></tr>
+                    <tr><td colSpan={16} className={styles.statusText}>Keine Ergebnisse</td></tr>
                   ) : (
-                    results.map(row => {
-                      const mc = row.e_market_cap;
-                      const mcDisplay = mc ? (mc >= 1e9 ? (mc/1e9).toFixed(2)+'B' : (mc/1e6).toFixed(2)+'M') : '—';
-                      const eg = row.e_earnings_growth;
-                      const egDisplay = (eg !== null && eg !== undefined && !isNaN(eg)) ? (eg*100).toFixed(2)+'%' : '—';
-                      const rg = row.e_revenue_growth;
-                      const rgDisplay = (rg !== null && rg !== undefined && !isNaN(rg)) ? (rg*100).toFixed(2)+'%' : '—';
-                      return (
-                        <tr key={row.id}>
-                          <td>{row.ticker_symbol}</td>
-                          <td>{row.name}</td>
-                          <td>{row.country || '-'}</td>
-                          <td>{row.sector || '-'}</td>
-                          <td>{row.industry || '-'}</td>
-                          <td>{mcDisplay}</td>
-                          <td>{fmtNum(row.e_pe_ratio, 2)}</td>
-                          <td>{fmtNum(row.e_price_to_sales, 2)}</td>
-                          <td>{egDisplay}</td>
-                          <td>{rgDisplay}</td>
-                          <td>{fmtNum(row.e_beta, 2)}</td>
-                          <td>{fmtNum(row.lf_profit_margin, 2)}</td>
-                          <td>{fmtNum(row.lf_return_on_equity, 2)}</td>
-                          <td>{fmtNum(row.lf_current_ratio, 2)}</td>
-                          <td>{fmtNum(row.ti_rsi, 0)}</td>
-                          <td>{fmtNum(row.ti_stoch_k, 0)}</td>
-                        </tr>
-                      );
-                    })
+                    results.map(row => (
+                      <tr key={row.id}>
+                        <td>{row.ticker_symbol}</td>
+                        <td>{row.name}</td>
+                        <td>{row.country || '-'}</td>
+                        <td>{row.sector || '-'}</td>
+                        <td>{row.industry || '-'}</td>
+                        <td>{fmtMarketCap(row.e_market_cap)}</td>
+                        <td>{fmtNum(row.e_pe_ratio, 2)}</td>
+                        <td>{fmtNum(row.e_price_to_sales, 2)}</td>
+                        <td>{fmtPct(row.e_earnings_growth, 2)}</td>
+                        <td>{fmtPct(row.e_revenue_growth, 2)}</td>
+                        <td>{fmtNum(row.e_beta, 2)}</td>
+                        <td>{fmtNum(row.lf_profit_margin, 2)}</td>
+                        <td>{fmtNum(row.lf_return_on_equity, 2)}</td>
+                        <td>{fmtNum(row.lf_current_ratio, 2)}</td>
+                        <td>{fmtNum(row.ti_rsi, 0)}</td>
+                        <td>{fmtNum(row.ti_stoch_k, 0)}</td>
+                      </tr>
+                    ))
                   )}
                 </tbody>
               </table>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(1)}>«</button>
-                  <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(p => Math.max(1, p-1))}>‹</button>
-                  <span style={{ color: 'var(--text-muted)' }}>Seite {page} / {totalPages}</span>
-                  <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(p => Math.min(totalPages, p+1))}>›</button>
-                  <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(totalPages)}>»</button>
-                </div>
-                <div>
-                  <select value={pageSize} onChange={(e)=>{ setPage(1); setPageSize(parseInt(e.target.value, 10)); }}>
-                    {[10,25,50,100].map(ps => (<option key={ps} value={ps}>{ps} / Seite</option>))}
-                  </select>
-                </div>
+            </div>
+          )}
+          {!loading && (
+            <div className={styles.pagination}>
+              <div className={styles.paginationControls}>
+                <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(1)}>«</button>
+                <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(p => Math.max(1, p-1))}>‹</button>
+                <span className={styles.pageInfo}>Seite {page} / {totalPages}</span>
+                <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(p => Math.min(totalPages, p+1))}>›</button>
+                <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(totalPages)}>»</button>
+              </div>
+              <div>
+                <select value={pageSize} onChange={(e)=>{ setPage(1); setPageSize(parseInt(e.target.value, 10)); }}>
+                  {[10,25,50,100].map(ps => (<option key={ps} value={ps}>{ps} / Seite</option>))}
+                </select>
               </div>
             </div>
           )}

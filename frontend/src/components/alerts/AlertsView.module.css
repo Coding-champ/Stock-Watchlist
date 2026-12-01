@@ -1,0 +1,215 @@
+/* Scoped styles for AlertsView */
+
+.loadingState {
+  padding: var(--space-10);
+  text-align: center;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+:global(.panel).statCard {
+  padding: var(--space-4);
+}
+
+:global(.panel).statCardNeutral {
+  background: linear-gradient(135deg, #f9fafb 0%, var(--surface) 100%);
+  border: 1px solid var(--border-color);
+}
+
+:global(.panel).statCardSuccess {
+  background: linear-gradient(135deg, #f0fdf4 0%, var(--success-bg) 100%);
+  border: 1px solid var(--success-border);
+}
+
+:global(.panel).statCardDanger {
+  background: linear-gradient(135deg, #fef2f2 0%, var(--danger-bg) 100%);
+  border: 1px solid var(--danger-border);
+}
+
+:global(.panel).statCardWarning {
+  background: linear-gradient(135deg, var(--warning-bg) 0%, var(--warning-border) 100%);
+  border: 1px solid #fcd34d;
+}
+
+.statLabel {
+  font-size: var(--text-base);
+  margin-bottom: var(--space-1);
+}
+
+.statLabelNeutral {
+  color: var(--text-muted);
+}
+
+.statLabelSuccess {
+  color: #166534;
+}
+
+.statLabelDanger {
+  color: #991b1b;
+}
+
+.statLabelWarning {
+  color: #92400e;
+}
+
+.statValue {
+  font-size: 2rem;
+  font-weight: var(--font-bold);
+}
+
+.statValueNeutral {
+  color: var(--text-main);
+}
+
+.statValueSuccess {
+  color: var(--success-text);
+}
+
+.statValueDanger {
+  color: var(--danger-color);
+}
+
+.statValueWarning {
+  color: var(--warning-color);
+}
+
+.controlsBar {
+  margin-bottom: var(--space-5);
+}
+
+.checkAllWrapper {
+  margin-left: auto;
+}
+
+.alertsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+:global(.panel).alertCard {
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  transition: all var(--motion-short);
+}
+
+:global(.panel).alertCardInactive {
+  background: #f9fafb;
+  border-color: #d1d5db;
+  opacity: 0.7;
+}
+
+.alertRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.alertContent {
+  flex: 1;
+}
+
+.stockHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.stockName {
+  font-weight: var(--font-semibold);
+  font-size: var(--text-lg);
+  color: var(--text-main);
+}
+
+.stockTicker {
+  font-size: var(--text-base);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.alertDetails {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+}
+
+.alertTypeBadge {
+  padding: var(--space-1) 10px;
+  background: var(--surface-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: #374151;
+}
+
+.alertCondition {
+  font-size: 0.9375rem;
+  color: #4b5563;
+  font-weight: var(--font-medium);
+}
+
+.alertTimeframe {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.triggerInfo {
+  font-size: var(--text-sm);
+  color: #ff9800;
+  margin-bottom: var(--space-1);
+  font-weight: var(--font-medium);
+}
+
+.notesBox {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: #f9fafb;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--border-color);
+}
+
+.actionsGroup {
+  display: flex;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.actionBtn {
+  padding: var(--space-2) 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  transition: all var(--motion-short);
+}
+
+.actionPause {
+  background: var(--warning-bg);
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.actionStart {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.actionDelete {
+  background: var(--danger-bg);
+  color: #991b1b;
+  border: 1px solid var(--danger-border);
+}

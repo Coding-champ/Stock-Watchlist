@@ -20,7 +20,12 @@ def run_screener(filters: Dict[str, Any], page: int = 1, page_size: int = 25,
         sort = "ticker_symbol"
     order = "desc" if str(order).lower() == "desc" else "asc"
 
-    cte_sql, where_with_joins, params, flags = build_query_parts(filters, engine)
+    include_technical = sort in ("ti_rsi", "ti_stoch_k")
+    cte_sql, where_with_joins, params, flags = build_query_parts(
+        filters,
+        engine,
+        include_technical=include_technical,
+    )
 
     offset = max(page - 1, 0) * max(page_size, 1)
     limit = max(min(page_size, 200), 1)

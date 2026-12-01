@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import '../../styles/skeletons.css';
 import { getAlertTypeLabel, getConditionLabel, getUnitForAlertType, formatNumber } from '../../utils/currencyUtils';
 import { useAlerts } from '../../hooks/useAlerts';
 import API_BASE from '../../config';
 import { useQueryClient } from '@tanstack/react-query';
+import styles from './AlertsView.module.css';
 
 function AlertsView({ showToast }) {
   const { alerts, loading, loadAlerts, toggleAlert, deleteAlert, checkAllAlerts } = useAlerts(null, showToast);
@@ -27,11 +27,13 @@ function AlertsView({ showToast }) {
       
       // Create stock lookup
       const stockLookup = {};
-      watchlistsData.forEach(watchlist => {
-        watchlist.stocks?.forEach(stock => {
-          stockLookup[stock.id] = stock;
+      if (Array.isArray(watchlistsData)) {
+        watchlistsData.forEach(watchlist => {
+          watchlist.stocks?.forEach(stock => {
+            stockLookup[stock.id] = stock;
+          });
         });
-      });
+      }
       
       setStocks(stockLookup);
     } catch (error) {
@@ -104,7 +106,7 @@ function AlertsView({ showToast }) {
       return stockA.localeCompare(stockB);
     }
     if (sortBy === 'type') {
-      return a.alert_type.localeCompare(b.alert_type);
+      return (a.alert_type || '').localeCompare(b.alert_type || '');
     }
     return 0;
   });
@@ -123,7 +125,7 @@ function AlertsView({ showToast }) {
   if (loading) {
     return (
       <div className="panel">
-        <div style={{ padding: '40px', textAlign: 'center' }}>
+        <div className={styles.loadingState}>
           Lade Alarme...
         </div>
       </div>
@@ -140,65 +142,43 @@ function AlertsView({ showToast }) {
       </div>
 
       {/* Statistics */}
-      <div style={{ 
-        display: 'grid', 
-        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
-        gap: '16px', 
-        marginTop: '24px',
-        marginBottom: '24px'
-      }}>
-        <div className="panel" style={{ 
-          padding: '16px', 
-          background: 'linear-gradient(135deg, #f9fafb 0%, #ffffff 100%)',
-          border: '1px solid #e5e7eb'
-        }}>
-          <div style={{ fontSize: '0.875rem', color: '#6b7280', marginBottom: '4px' }}>
+      <div className={styles.statsGrid}>
+        <div className={`panel ${styles.statCard} ${styles.statCardNeutral}`}>
+          <div className={`${styles.statLabel} ${styles.statLabelNeutral}`}>
             Gesamt
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: '700', color: '#1f2937' }}>
+          <div className={`${styles.statValue} ${styles.statValueNeutral}`}>
             {stats.total}
           </div>
         </div>
-        <div className="panel" style={{ 
-          padding: '16px', 
-          background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-          border: '1px solid #bbf7d0'
-        }}>
-          <div style={{ fontSize: '0.875rem', color: '#166534', marginBottom: '4px' }}>
+        <div className={`panel ${styles.statCard} ${styles.statCardSuccess}`}>
+          <div className={`${styles.statLabel} ${styles.statLabelSuccess}`}>
             Aktiv
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: '700', color: '#15803d' }}>
+          <div className={`${styles.statValue} ${styles.statValueSuccess}`}>
             {stats.active}
           </div>
         </div>
-        <div className="panel" style={{ 
-          padding: '16px', 
-          background: 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)',
-          border: '1px solid #fecaca'
-        }}>
-          <div style={{ fontSize: '0.875rem', color: '#991b1b', marginBottom: '4px' }}>
+        <div className={`panel ${styles.statCard} ${styles.statCardDanger}`}>
+          <div className={`${styles.statLabel} ${styles.statLabelDanger}`}>
             Ausgelöst
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: '700', color: '#dc2626' }}>
+          <div className={`${styles.statValue} ${styles.statValueDanger}`}>
             {stats.triggered}
           </div>
         </div>
-        <div className="panel" style={{ 
-          padding: '16px', 
-          background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
-          border: '1px solid #fcd34d'
-        }}>
-          <div style={{ fontSize: '0.875rem', color: '#92400e', marginBottom: '4px' }}>
+        <div className={`panel ${styles.statCard} ${styles.statCardWarning}`}>
+          <div className={`${styles.statLabel} ${styles.statLabelWarning}`}>
             Letzte Stunde
           </div>
-          <div style={{ fontSize: '2rem', fontWeight: '700', color: '#d97706' }}>
+          <div className={`${styles.statValue} ${styles.statValueWarning}`}>
             {stats.lastHour}
           </div>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="filter-bar filter-bar--surface" style={{ marginBottom: '20px' }}>
+      <div className={`filter-bar filter-bar--surface ${styles.controlsBar}`}>
         <div className="filter-group">
           <label htmlFor="alert-filter">Filter</label>
           <select 
@@ -227,7 +207,7 @@ function AlertsView({ showToast }) {
           </select>
         </div>
 
-        <div style={{ marginLeft: 'auto' }}>
+        <div className={styles.checkAllWrapper}>
           <button
             onClick={handleCheckAll}
             className="btn"
@@ -252,7 +232,7 @@ function AlertsView({ showToast }) {
           </p>
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div className={styles.alertsList}>
           {sortedAlerts.map(alert => {
             const stock = stocks[alert.stock_id];
             const unit = stock ? getUnitForAlertType(alert.alert_type, stock) : '';
@@ -260,67 +240,34 @@ function AlertsView({ showToast }) {
             return (
               <div 
                 key={alert.id}
-                className="panel"
-                style={{
-                  padding: '20px',
-                  background: alert.is_active ? '#ffffff' : '#f9fafb',
-                  border: `1px solid ${alert.is_active ? '#e5e7eb' : '#d1d5db'}`,
-                  opacity: alert.is_active ? 1 : 0.7,
-                  transition: 'all var(--motion-short)'
-                }}
+                className={`panel ${styles.alertCard}${!alert.is_active ? ` ${styles.alertCardInactive}` : ''}`}
               >
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
+                <div className={styles.alertRow}>
                   {/* Stock Info */}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '8px', 
-                      marginBottom: '8px' 
-                    }}>
-                      <span style={{ 
-                        fontWeight: '600', 
-                        fontSize: '1.125rem',
-                        color: '#1f2937'
-                      }}>
+                  <div className={styles.alertContent}>
+                    <div className={styles.stockHeader}>
+                      <span className={styles.stockName}>
                         {stock?.name || 'Unknown Stock'}
                       </span>
-                      <span style={{ 
-                        fontSize: '0.875rem', 
-                        color: '#6b7280',
-                        fontFamily: 'var(--font-mono)'
-                      }}>
+                      <span className={styles.stockTicker}>
                         ({stock?.ticker_symbol || 'N/A'})
                       </span>
                     </div>
                     
                     {/* Alert Details */}
-                    <div style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '8px',
-                      flexWrap: 'wrap',
-                      marginBottom: '8px'
-                    }}>
-                      <span style={{
-                        padding: '4px 10px',
-                        background: '#f3f4f6',
-                        borderRadius: '6px',
-                        fontSize: '0.8125rem',
-                        fontWeight: '600',
-                        color: '#374151'
-                      }}>
+                    <div className={styles.alertDetails}>
+                      <span className={styles.alertTypeBadge}>
                         {getAlertTypeLabel(alert.alert_type)}
                       </span>
                       
                       {alert.alert_type !== 'ma_cross' && (
-                        <span style={{ fontSize: '0.9375rem', color: '#4b5563', fontWeight: '500' }}>
+                        <span className={styles.alertCondition}>
                           {getConditionLabel(alert.condition)} {formatNumber(alert.threshold_value, 2)}{unit && ` ${unit}`}
                         </span>
                       )}
                       
                       {alert.timeframe_days && (
-                        <span style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
+                        <span className={styles.alertTimeframe}>
                           ({alert.timeframe_days} Tag{alert.timeframe_days > 1 ? 'e' : ''})
                         </span>
                       )}
@@ -328,12 +275,7 @@ function AlertsView({ showToast }) {
 
                     {/* Trigger Info */}
                     {alert.last_triggered && (
-                      <div style={{ 
-                        fontSize: '0.8125rem', 
-                        color: '#ff9800',
-                        marginBottom: '4px',
-                        fontWeight: '500'
-                      }}>
+                      <div className={styles.triggerInfo}>
                         🔔 Zuletzt ausgelöst: {new Date(alert.last_triggered).toLocaleString('de-DE')}
                         {alert.trigger_count > 1 && ` (${alert.trigger_count}x)`}
                       </div>
@@ -341,59 +283,26 @@ function AlertsView({ showToast }) {
 
                     {/* Notes */}
                     {alert.notes && (
-                      <div style={{ 
-                        fontSize: '0.9375rem', 
-                        color: '#6b7280',
-                        fontStyle: 'italic',
-                        marginTop: '8px',
-                        padding: '8px 12px',
-                        background: '#f9fafb',
-                        borderRadius: '6px',
-                        borderLeft: '3px solid #e5e7eb'
-                      }}>
+                      <div className={styles.notesBox}>
                         💬 {alert.notes}
                       </div>
                     )}
                   </div>
 
                   {/* Actions */}
-                  <div style={{ 
-                    display: 'flex', 
-                    gap: '8px',
-                    flexShrink: 0
-                  }}>
+                  <div className={styles.actionsGroup}>
                     <button
+                      type="button"
                       onClick={() => handleToggleAlert(alert)}
-                      className="button"
-                      style={{
-                        padding: '8px 14px',
-                        background: alert.is_active ? '#fef3c7' : '#d1fae5',
-                        color: alert.is_active ? '#92400e' : '#065f46',
-                        border: `1px solid ${alert.is_active ? '#fcd34d' : '#6ee7b7'}`,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '0.8125rem',
-                        fontWeight: '600',
-                        transition: 'all var(--motion-short)'
-                      }}
+                      className={`${styles.actionBtn} ${alert.is_active ? styles.actionPause : styles.actionStart}`}
                     >
                       {alert.is_active ? '⏸️ Pause' : '▶️ Start'}
                     </button>
                     
                     <button
+                      type="button"
                       onClick={() => handleDeleteAlert(alert.id)}
-                      className="button"
-                      style={{
-                        padding: '8px 14px',
-                        background: '#fee2e2',
-                        color: '#991b1b',
-                        border: '1px solid #fecaca',
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                        fontSize: '0.8125rem',
-                        fontWeight: '600',
-                        transition: 'all var(--motion-short)'
-                      }}
+                      className={`${styles.actionBtn} ${styles.actionDelete}`}
                     >
                       🗑️
                     </button>

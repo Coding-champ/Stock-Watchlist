@@ -9,7 +9,11 @@ Functions:
 from typing import Dict, Any, List, Tuple
 
 
-def build_query_parts(filters: Dict[str, Any], engine=None) -> Tuple[str, str, Dict[str, Any], Dict[str, bool]]:
+def build_query_parts(
+    filters: Dict[str, Any],
+    engine=None,
+    include_technical: bool = False,
+) -> Tuple[str, str, Dict[str, Any], Dict[str, bool]]:
     """
     Build dynamic SQL parts: optional CTEs, JOINs, and WHERE clause based on filters.
     
@@ -195,8 +199,9 @@ def build_query_parts(filters: Dict[str, Any], engine=None) -> Tuple[str, str, D
         elif stoch_status == "neutral":
             clauses.append("(ti.stoch_k > 20 AND ti.stoch_k < 80)")
 
-    # Add technical indicators CTE if needed
-    if needs_rsi or needs_stochastic:
+    # Add technical indicators CTE if needed for filtering or sorting
+    has_technical_indicators = include_technical or needs_rsi or needs_stochastic
+    if has_technical_indicators:
         # Calculate RSI and Stochastic from recent price data
         ctes.append(
             """
@@ -263,7 +268,7 @@ def build_query_parts(filters: Dict[str, Any], engine=None) -> Tuple[str, str, D
     
     # Return flags indicating which optional parts are included
     flags = {
-        "has_technical_indicators": needs_rsi or needs_stochastic,
+        "has_technical_indicators": has_technical_indicators,
         "has_price_calc": needs_price
     }
     
