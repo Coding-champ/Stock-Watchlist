@@ -705,7 +705,7 @@ def get_fundamentals_timeseries(
 
 
 # ------------------------------------------------------------------
-# Sector/Industry peers endpoint (with mock fallback values)
+# Sector/Industry peers endpoint
 # ------------------------------------------------------------------
 @router.get("/{stock_id}/peers")
 def get_stock_peers(
@@ -719,9 +719,8 @@ def get_stock_peers(
 ):
     """
     Returns a list of peer stocks for the same sector or industry with a metric value.
-    If no reliable values are available, returns mocked values for the peers.
+    Peers without a computable metric value are omitted; the list may be empty.
     """
-    import random
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
 
     key_field = 'sector' if by != 'industry' else 'industry'
@@ -731,7 +730,6 @@ def get_stock_peers(
 
     # Query peers in same sector/industry
     peers_q = db.query(StockModel).filter(getattr(StockModel, key_field) == key_value, StockModel.id != stock_id).limit(limit).all()
-    used_mock = False
 
     # If no peers found in the same group, broaden the candidate set to all other stocks
     if not peers_q:
@@ -928,25 +926,9 @@ def get_stock_peers(
 
         peers.append({"name": p.name, "ticker": p.ticker_symbol, "value": val, "performance": perf_pct, "price_series": price_series})
 
-    # If we collected real peers, sort by value desc and limit
-    if peers:
-        peers = sorted(peers, key=lambda x: (x['value'] is None, -(x['value'] or 0)))[:limit]
-    else:
-        # No computable peers found -> fallback to mocked peers
-        used_mock = True
-        mock_names = [f"{stock.sector} Peer {i+1}" for i in range(limit)]
-        for i, name in enumerate(mock_names):
-            base = 50 if metric == 'market_cap' else (20 if metric == 'pe_ratio' else 5)
-            val = round(base * (1 + (i - (limit/2)) * 0.08), 2)
-            # create a small mocked price series (linear-ish) for visualization
-            mock_series = []
-            for j in range(perf_points):
-                # simulate older -> newer
-                price = max(0.1, val * (0.8 + (j / max(1, perf_points)) * 0.4))
-                mock_series.append({"date": (datetime.utcnow().date() - timedelta(days=(perf_points - j) * 30)).strftime("%Y-%m-%d"), "close": round(price, 2)})
-            peers.append({"name": name, "ticker": f"PEER{i+1}", "value": val, "performance": None, "price_series": mock_series})
+    peers = sorted(peers, key=lambda x: (x['value'] is None, -(x['value'] or 0)))[:limit]
 
-    return {"stock_id": stock_id, "ticker": stock.ticker_symbol, "by": by, "metric": metric, "used_mock": used_mock, "peers": peers}
+    return {"stock_id": stock_id, "ticker": stock.ticker_symbol, "by": by, "metric": metric, "peers": peers}
 
 
  # moved earlier
@@ -1134,7 +1116,13 @@ def copy_stock(
     if source_watchlist_id == copy_data.target_watchlist_id:
         raise HTTPException(status_code=400, detail="Aktie befindet sich bereits in dieser Watchlist.")
     
-    # Copy to target watchlist
+    already_in_target = db.query(StockInWatchlistModel).filter(
+        StockInWatchlistModel.watchlist_id == copy_data.target_watchlist_id,
+        StockInWatchlistModel.stock_id == stock_id
+    ).first()
+    if already_in_target:
+        raise HTTPException(status_code=409, detail="Aktie ist schon in der Ziel-Watchlist vorhanden!")
+
     new_entry = stock_service.copy_stock_to_watchlist(
         source_watchlist_id=source_watchlist_id,
         stock_id=stock_id,
@@ -1143,7 +1131,7 @@ def copy_stock(
     )
     
     if not new_entry:
-        raise HTTPException(status_code=409, detail="Aktie ist schon in der Ziel-Watchlist vorhanden!")
+        raise HTTPException(status_code=404, detail="Aktie ist nicht in der Quell-Watchlist.")
     
     # Return stock with new watchlist context
     db_stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
@@ -1155,29 +1143,6 @@ def copy_stock(
     db_stock.currency = new_entry.currency
     
     return db_stock
-
-    original_cache = db.query(ExtendedStockDataCacheModel).filter(
-        ExtendedStockDataCacheModel.stock_id == stock_id
-    ).first()
-
-    if original_cache:
-        db.add(ExtendedStockDataCacheModel(
-            stock_id=new_stock.id,  # noqa: F821  known bug, fix in follow-up
-            extended_data=original_cache.extended_data,
-            dividends_splits_data=original_cache.dividends_splits_data,
-            calendar_data=original_cache.calendar_data,
-            analyst_data=original_cache.analyst_data,
-            holders_data=original_cache.holders_data,
-            cache_type=original_cache.cache_type,
-            last_updated=original_cache.last_updated,
-            expires_at=original_cache.expires_at,
-            fetch_success=original_cache.fetch_success,
-            error_message=original_cache.error_message
-        ))
-
-    db.commit()
-    db.refresh(new_stock)  # noqa: F821  known bug, fix in follow-up
-    return new_stock  # noqa: F821  known bug, fix in follow-up
 
 
 @router.delete("/{stock_id}", status_code=204)

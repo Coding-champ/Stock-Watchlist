@@ -181,8 +181,7 @@ def test_copy_stock(client, db_session, make_watchlist, make_stock):
     assert set(_entries(db_session, stock.id)) == {source.id, target.id}
 
 
-def test_copy_stock_already_in_target_returns_existing_entry(client, make_watchlist, make_stock, db_session):
-    # Current behaviour: the service returns the existing entry, so the 409 branch is not reached.
+def test_copy_stock_already_in_target_conflicts(client, make_watchlist, make_stock, db_session):
     source, target = make_watchlist("Source"), make_watchlist("Target")
     stock = make_stock("SAP", watchlist=source)
     db_session.add(models.StockInWatchlist(
@@ -196,7 +195,7 @@ def test_copy_stock_already_in_target_returns_existing_entry(client, make_watchl
         json={"target_watchlist_id": target.id},
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 409
 
 
 def test_copy_stock_not_in_source(client, make_watchlist, make_stock):
@@ -207,7 +206,7 @@ def test_copy_stock_not_in_source(client, make_watchlist, make_stock):
         params={"source_watchlist_id": source.id},
         json={"target_watchlist_id": target.id},
     )
-    assert response.status_code == 409
+    assert response.status_code == 404
 
 
 def test_delete_requires_watchlist_or_flag(client, make_stock):

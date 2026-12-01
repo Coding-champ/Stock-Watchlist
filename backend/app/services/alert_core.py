@@ -36,7 +36,7 @@ def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, optio
             return False
         # Example: threshold could be 0 for cross
         cross = (ma_short - ma_long)
-        return evaluate_condition(cross, condition, threshold)  # noqa: F823  known bug, fix in follow-up
+        return evaluate_condition(cross, condition, threshold)
     if alert_type == 'percent_from_sma':
         percent = indicator_data.get('percent')
         condition = options.get('condition')
@@ -77,8 +77,6 @@ def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, optio
     if alert_type == 'macd_bearish_divergence':
         # MACD bearish divergence is a boolean flag
         return bool(indicator_data.get('divergence', False))
-    # Centralized indicator alert logic
-    from backend.app.services.alert_core import evaluate_condition
     if alert_type == 'rsi':
         rsi_value = indicator_data.get('rsi')
         condition = options.get('condition')

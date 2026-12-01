@@ -69,10 +69,11 @@ All API endpoints are documented in the backend's Swagger UI at [http://localhos
 
 ### API base configuration
 
-The frontend uses a centralized `API_BASE` exported from `src/config.js`. By default this is set to `/api` so the development server can proxy requests to the backend (see `src/setupProxy.js`).
+The frontend uses a centralized `API_BASE` exported from `src/config.js`.
 
-- Development (default): `API_BASE = '/api'` — requests like `/api/screener/run` are proxied to the backend. No extra env vars needed when running `npm start`.
-- Production: set the environment variable `REACT_APP_API_BASE` to your API URL (for example `https://api.example.com`). The value will be used by the app instead of `/api`.
+- Development (`npm start`): `API_BASE = '/api'` — requests like `/api/screener/run` are proxied to the backend without the `/api` prefix (see `src/setupProxy.js`).
+- Production build (`npm run build`): `API_BASE = ''` — the backend serves `frontend/build` and the API from the same origin.
+- Override both with `REACT_APP_API_BASE` (for example `https://api.example.com`) if the API runs elsewhere.
 
 Examples:
 

@@ -23,7 +23,6 @@ beforeEach(() => {
     return Promise.resolve({
       ok: true,
       json: () => Promise.resolve({
-        used_mock: true,
         peers: [
           { name: 'Tech Peer 1', ticker: 'TP1', value: 1500000000 },
           { name: 'Tech Peer 2', ticker: 'TP2', value: 800000000 }
@@ -37,11 +36,11 @@ afterEach(() => {
   global.fetch = undefined;
 });
 
-test('renders mock badge and peer names when backend returns mocked peers', async () => {
+test('fetches peers for the stock', async () => {
   render(<SectorComparisonTab stockId={1} />);
 
-  // Wait for the mock-badge to appear
-  await waitFor(() => expect(screen.getByText('Mockdaten')).toBeTruthy());
+  await waitFor(() => expect(screen.queryByText('Lade Vergleichsdaten...')).toBeNull());
+  expect(screen.queryByText('Mockdaten')).toBeNull();
 
   // Ensure the component performed the fetch for peers
   expect(global.fetch).toHaveBeenCalled();

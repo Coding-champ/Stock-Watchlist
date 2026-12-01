@@ -15,17 +15,6 @@
   background: #fff;
 }
 
-.sector-comparison-tab .mock-badge,
-.mock-badge {
-  display: inline-block;
-  background: #ff9800;
-  color: #fff;
-  padding: 4px 8px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 /* Peer list styling */
 .sector-comparison-tab .peer-list {
   background: #ffffff;
