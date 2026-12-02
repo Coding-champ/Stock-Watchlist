@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useBreadthSnapshotWithMode, useBreadthHistoryWithMode } from '../hooks/useMarketBreadth';
 import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, RadialBarChart, RadialBar, Legend, BarChart, Bar } from 'recharts';
 import { formatDisplayNumber } from '../utils/numberFormatting';
+import styles from './MarketBreadthDashboard.module.css';
 
 function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
   const [historyDays, setHistoryDays] = useState(initialDays);
@@ -65,48 +66,30 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
   const gaugeValue = snapshot?.advance_decline?.percentage_advancing ?? null;
 
   return (
-    <div className="breadth-dashboard" style={{ display:'grid', gridTemplateColumns:'1fr', gap: '16px' }}>
+    <div className={`breadth-dashboard ${styles.dashboard}`}>
       {(snapLoading || histLoading || mccLoading) && <div>Lade Marktbreite…</div>}
-      {(snapError || histError || mccError) && <div style={{ color:'var(--danger-color)' }}>Fehler beim Laden der Marktbreite.</div>}
+      {(snapError || histError || mccError) && <div className={styles.error}>Fehler beim Laden der Marktbreite.</div>}
 
       {/* Controls */}
-      <div style={{ display:'flex', gap:'12px', flexWrap:'wrap', marginBottom:'8px', alignItems:'center' }}>
-        <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center' }}>
-          <div style={{ fontSize:'0.7rem', fontWeight:600, letterSpacing:'0.05em', textTransform:'uppercase' }}>Modus:</div>
+      <div className={styles.controls}>
+        <div className={styles.controlsGroup}>
+          <div className={styles.controlsLabel}>Modus:</div>
           {[{ key:'sma200', label:'SMA200-Breite' }, { key:'classic', label:'A/D (klassisch)' }].map(m => (
             <button
               key={m.key}
               onClick={() => setBreadthMode(m.key)}
-              style={{
-                padding:'6px 12px',
-                border:'1px solid var(--brand-border)',
-                background: breadthMode === m.key ? 'var(--brand-surface-muted)' : 'var(--brand-surface)',
-                color: breadthMode === m.key ? 'var(--brand-primary-dark)' : 'inherit',
-                borderRadius:6,
-                cursor:'pointer',
-                fontSize:'0.75rem',
-                fontWeight: breadthMode === m.key ? 600 : 400
-              }}
+              className={`${styles.modeButton} ${breadthMode === m.key ? styles.modeButtonActive : ''}`}
             >{m.label}</button>
           ))}
         </div>
 
-        <div style={{ display:'flex', gap:'8px', flexWrap:'wrap', alignItems:'center' }}>
-          <div style={{ fontSize:'0.7rem', fontWeight:600, letterSpacing:'0.05em', textTransform:'uppercase' }}>Zeitraum:</div>
+        <div className={styles.controlsGroup}>
+          <div className={styles.controlsLabel}>Zeitraum:</div>
           {[30,60,90].map(d => (
             <button
               key={d}
               onClick={() => setHistoryDays(d)}
-              style={{
-                padding:'6px 12px',
-                border:'1px solid var(--brand-border)',
-                background: historyDays === d ? 'var(--brand-surface-muted)' : 'var(--brand-surface)',
-                color: historyDays === d ? 'var(--brand-primary-dark)' : 'inherit',
-                borderRadius:6,
-                cursor:'pointer',
-                fontSize:'0.75rem',
-                fontWeight: historyDays === d ? 600 : 400
-              }}
+              className={`${styles.modeButton} ${historyDays === d ? styles.modeButtonActive : ''}`}
             >{d} Tage</button>
           ))}
         </div>
@@ -118,15 +101,15 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
           <div className="panel__eyebrow">McClellan</div>
           <div className="panel__title">{`McClellan-Oszillator (${historyDays} Tage)`}</div>
         </div>
-        <div className="panel__body" style={{ height: 260 }}>
+        <div className={`panel__body ${styles.chartBody}`}>
           <ResponsiveContainer>
             <AreaChart
               data={mcclellanSeries}
               margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
             >
               <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
-              <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={24} />
-              <YAxis tick={{ fontSize: 12 }} domain={['auto','auto']} />
+              <XAxis dataKey="date" minTickGap={24} />
+              <YAxis domain={['auto','auto']} />
               <Tooltip />
               <Area type="monotone" dataKey="oscillator" stroke={chartStroke} fill={chartFill} name="McClellan" />
             </AreaChart>
@@ -140,15 +123,15 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
           <div className="panel__eyebrow">{topEyebrow}</div>
           <div className="panel__title">{topTitle}</div>
         </div>
-        <div className="panel__body" style={{ height: 260 }}>
+        <div className={`panel__body ${styles.chartBody}`}>
           <ResponsiveContainer>
             <AreaChart
               data={recordsSeries}
               margin={{ top: 10, right: 20, left: 0, bottom: 0 }}
             >
               <CartesianGrid stroke={chartGrid} strokeDasharray="3 3" />
-              <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={24} />
-              <YAxis tick={{ fontSize: 12 }} domain={['auto','auto']} />
+              <XAxis dataKey="date" minTickGap={24} />
+              <YAxis domain={['auto','auto']} />
               <Tooltip />
               <Area
                 type="monotone"
@@ -168,8 +151,8 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
           <div className="panel__eyebrow">Aktuell</div>
           <div className="panel__title">{gaugeTitle}</div>
         </div>
-        <div className="panel__body" style={{ display:'flex', alignItems:'center', gap:'24px' }}>
-          <div style={{ width: 260, height: 200 }}>
+        <div className={`panel__body ${styles.gaugeBody}`}>
+          <div className={styles.gaugeChart}>
             <ResponsiveContainer>
               <RadialBarChart innerRadius="60%" outerRadius="100%" data={[{ name: 'Adv', value: gaugeValue || 0 }]} startAngle={180} endAngle={0}>
                 <RadialBar minAngle={15} clockWise dataKey="value" fill="var(--brand-primary)" background cornerRadius={6} />
@@ -184,7 +167,7 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
               </RadialBarChart>
             </ResponsiveContainer>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(2, minmax(120px, 1fr))', gap:'12px', flex: 1 }}>
+          <div className={styles.statGrid}>
             <div className="stat-card">
               <div className="stat-label">{statLabels.adv}</div>
               <div className="stat-value">{snapshot?.advance_decline?.advancing ?? '—'}</div>
@@ -211,11 +194,11 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
           <div className="panel__eyebrow">52W Extrema Verlauf</div>
           <div className="panel__title">Neue Hochs vs. Tiefs (letzte {historyDays} Tage)</div>
         </div>
-        <div className="panel__body" style={{ height: 260 }}>
+        <div className={`panel__body ${styles.chartBody}`}>
           <ResponsiveContainer>
             <BarChart data={recordsSeries} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="date" tick={{ fontSize: 12 }} minTickGap={24} />
+              <XAxis dataKey="date" minTickGap={24} />
               <YAxis allowDecimals={false} />
               <Tooltip />
               <Legend />

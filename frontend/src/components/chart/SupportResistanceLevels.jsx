@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './SupportResistanceLevels.module.css';
 
 const SupportResistanceLevels = ({
   showSupportResistance,
@@ -20,21 +21,18 @@ const SupportResistanceLevels = ({
             checked={showSupportResistance}
             onChange={(e) => setShowSupportResistance(e.target.checked)}
           />
-          <span style={{ fontWeight: 'bold' }}>Support & Resistance</span>
+          <span className={styles.title}>Support & Resistance</span>
         </label>
       </div>
       
       <div className={`collapsible-content ${isExpanded && showSupportResistance && supportResistanceData ? 'expanded' : ''}`}>
         {showSupportResistance && supportResistanceData && (
-          <div style={{ 
-            fontSize: '11px',
-            color: '#666'
-          }}>
-            <div style={{ display: 'flex', gap: '15px' }}>
+          <div className={styles.details}>
+            <div className={styles.levelCounts}>
               <span>🟢 Support: {supportResistanceData.support.length}</span>
               <span>🔴 Resistance: {supportResistanceData.resistance.length}</span>
             </div>
-            <div style={{ marginTop: '5px', fontSize: '10px', fontStyle: 'italic' }}>
+            <div className={styles.note}>
               Linienstärke = Anzahl Tests
             </div>
           </div>

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import AlertModal from './AlertModal';
 import EditObservationsModal from './EditObservationsModal';
 import ModalPortal from './ModalPortal';
+import styles from './StockTable.module.css';
 import { getLocalizedQuoteType } from '../utils/quoteTypeLabel';
 
 import API_BASE from '../config';
@@ -906,16 +907,15 @@ function StockTable({
                   {onUpdateMarketData && (() => {
                     const latest = stock.latest_data || stock.latestData || {};
                     if (latest.__updating) {
-                      return <span className="icon-spinner" aria-hidden="true" style={{ marginLeft: 8 }}>⟳</span>;
+                      return <span className={`icon-spinner ${styles.priceActionIcon}`} aria-hidden="true">⟳</span>;
                     }
                     if (latest.__failed) {
                       return (
                         <button
                           type="button"
-                          className="icon-retry"
+                          className={`icon-retry ${styles.priceActionIcon}`}
                           onClick={(e) => { e.stopPropagation(); onUpdateMarketData(stock.id); }}
                           title="Erneut versuchen"
-                          style={{ marginLeft: 8 }}
                         >
                           ↺
                         </button>
@@ -1001,16 +1001,13 @@ function StockTable({
       {/* Portal action menu (renders to body to avoid clipping) */}
       {typeof document !== 'undefined' && openMenuId !== null && createPortal(
         <div
-          className="action-menu__list action-menu__list--portal"
+          className={`action-menu__list action-menu__list--portal ${styles.menuPortal} ${menuCoords ? styles.menuPositioned : ''} ${menuCoords && menuCoords.absolute ? styles.menuAbsolute : ''}`}
           role="menu"
-          style={{
-            position: (menuCoords && menuCoords.absolute) ? 'absolute' : 'fixed',
-            top: `${(menuCoords && menuCoords.top) ? `${menuCoords.top}px` : '50%'}`,
-            left: `${(menuCoords && menuCoords.left) ? `${menuCoords.left}px` : '50%'}`,
-            width: `${(menuCoords && menuCoords.width) ? `${menuCoords.width}px` : 'min(320px, 92vw)'}`,
-            transform: `${menuCoords ? 'none' : 'translate(-50%, -50%)'}`,
-            zIndex: 99999
-          }}
+          style={menuCoords ? {
+            '--menu-top': menuCoords.top ? `${menuCoords.top}px` : '50%',
+            '--menu-left': menuCoords.left ? `${menuCoords.left}px` : '50%',
+            '--menu-width': menuCoords.width ? `${menuCoords.width}px` : 'min(320px, 92vw)'
+          } : undefined}
           onClick={(e) => e.stopPropagation()}
         >
           {(() => {
@@ -1213,11 +1210,11 @@ function StockTable({
                   : `Möchten Sie wirklich ${selectedStockIds.size} Aktien aus der Watchlist entfernen?`
                 }
               </p>
-              <p style={{ color: '#6b7280', fontSize: '0.9rem', marginTop: '12px' }}>
+              <p className={styles.modalNote}>
                 Diese Aktion kann nicht rückgängig gemacht werden.
               </p>
 
-              <div className="modal-actions modal-actions--right" style={{ marginTop: '24px' }}>
+              <div className={`modal-actions modal-actions--right ${styles.modalActionsSpaced}`}>
                 <button
                   type="button"
                   className="btn btn--secondary"
@@ -1256,7 +1253,7 @@ function StockTable({
                 }
               </p>
 
-              <div className="form-group" style={{ marginTop: '20px' }}>
+              <div className={`form-group ${styles.transferFormGroup}`}>
                 <label htmlFor="target-watchlist">Ziel-Watchlist</label>
                 <select
                   id="target-watchlist"
@@ -1276,12 +1273,12 @@ function StockTable({
               </div>
 
               {transferAction === 'move' && (
-                <p style={{ color: '#6b7280', fontSize: '0.9rem', marginTop: '12px' }}>
+                <p className={styles.modalNote}>
                   Die Aktien werden aus der aktuellen Watchlist entfernt.
                 </p>
               )}
 
-              <div className="modal-actions modal-actions--right" style={{ marginTop: '24px' }}>
+              <div className={`modal-actions modal-actions--right ${styles.modalActionsSpaced}`}>
                 <button
                   type="button"
                   className="btn btn--secondary"

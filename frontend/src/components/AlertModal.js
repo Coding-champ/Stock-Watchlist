@@ -4,6 +4,7 @@ import { useAlerts } from '../hooks/useAlerts';
 import API_BASE from '../config';
 import { getCurrencyForStock } from '../utils/currencyUtils';
 import ModalPortal from './ModalPortal';
+import styles from './AlertModal.module.css';
 
 // Alarm-Typen mit deutschen Bezeichnungen
 const getAlertTypes = (stock) => [
@@ -241,14 +242,14 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
 
           {/* Spezielle Beschreibung für Divergenz-Alerts */}
           {isDivergenceAlert && currentAlertType?.specialDescription && (
-            <div className="info-message" style={{ marginBottom: '15px', padding: '10px', backgroundColor: '#e3f2fd', borderLeft: '4px solid #2196F3', borderRadius: '4px' }}>
+            <div className={`${styles.infoMessage} ${styles.divergenceInfo}`}>
               ℹ️ {currentAlertType.specialDescription}
             </div>
           )}
 
           {/* Spezielle Beschreibung für RSI fällt unter */}
           {isRsiFallsBelowAlert && (
-            <div className="info-message" style={{ marginBottom: '15px', padding: '10px', backgroundColor: '#fff3e0', borderLeft: '4px solid #ff9800', borderRadius: '4px' }}>
+            <div className={`${styles.infoMessage} ${styles.rsiFallInfo}`}>
               ℹ️ Dieser Alarm wird ausgelöst, wenn der RSI von einem höheren Wert unter den Schwellenwert fällt (z.B. von über 70 auf unter 70).
             </div>
           )}
@@ -275,7 +276,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
             {!hasSpecialConditions && !isEarningsAlert && !isComposite && !isDivergenceAlert && (
               <div className="form-group">
                 <label>Schwellenwert *</label>
-                <div style={{ position: 'relative' }}>
+                <div className={styles.thresholdInputWrapper}>
                   <input
                     type="number"
                     step="0.01"
@@ -286,14 +287,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
                     placeholder="z.B. 150.00"
                   />
                   {currentUnit && (
-                    <span style={{
-                      position: 'absolute',
-                      right: '10px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      color: '#666',
-                      pointerEvents: 'none'
-                    }}>
+                    <span className={styles.unit}>
                       {currentUnit}
                     </span>
                   )}
@@ -324,13 +318,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {/* MA Cross braucht keinen Schwellenwert, zeige Info */}
           {hasSpecialConditions && (
             <div className="form-group">
-              <p style={{ 
-                fontSize: '0.9em', 
-                color: '#666', 
-                padding: '10px', 
-                backgroundColor: '#f5f5f5', 
-                borderRadius: '4px' 
-              }}>
+              <p className={styles.specialInfo}>
                 ℹ️ <strong>Moving Average Cross:</strong> Der Alarm wird ausgelöst, wenn die 50-Tage-Linie die 200-Tage-Linie kreuzt.
               </p>
             </div>
@@ -339,14 +327,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {/* Earnings Info */}
           {isEarningsAlert && (
             <div className="form-group">
-              <p style={{ 
-                fontSize: '0.9em', 
-                color: '#666', 
-                padding: '10px', 
-                backgroundColor: '#fff7ed', 
-                borderRadius: '4px',
-                border: '1px solid #fed7aa'
-              }}>
+              <p className={styles.earningsInfo}>
                 📅 <strong>Earnings-Alarm:</strong> Sie werden benachrichtigt, wenn der nächste Earnings-Termin im gewählten Zeitraum liegt.
               </p>
             </div>
@@ -355,14 +336,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {/* Composite Info - Vorerst nur Hinweis */}
           {isComposite && (
             <div className="form-group">
-              <p style={{ 
-                fontSize: '0.9em', 
-                color: '#ff9800', 
-                padding: '12px', 
-                backgroundColor: '#fff3e0', 
-                borderRadius: '4px',
-                border: '1px solid #ffb74d'
-              }}>
+              <p className={styles.compositeInfo}>
                 ⚠️ <strong>Composite Alarme:</strong> Diese Funktion ist noch in Entwicklung. Erstellen Sie mehrere einzelne Alarme als Workaround.
               </p>
             </div>
@@ -372,7 +346,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           <div className="form-group">
             <label>
               Ablaufdatum (optional)
-              <span style={{ fontSize: '0.85em', color: '#999', marginLeft: '5px' }}>
+              <span className={styles.expiryNote}>
                 - Alarm wird automatisch deaktiviert
               </span>
             </label>
@@ -400,7 +374,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {/* Status (nur im Edit-Modus) */}
           {isEditMode && (
             <div className="form-group">
-              <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
+              <label className={styles.activeLabel}>
                 <input
                   type="checkbox"
                   checked={formData.is_active}

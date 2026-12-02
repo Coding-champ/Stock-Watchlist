@@ -1,0 +1,58 @@
+:global(.metric-tooltip-container.has-chart-tooltip).root {
+  position: relative;
+  display: inline-block;
+}
+
+.chartTooltip {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: white;
+  font-size: 12px;
+}
+
+.tooltipDate {
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+
+.negative {
+  color: #ef4444;
+}
+
+.neutral {
+  color: #666;
+}
+
+.loading {
+  padding: 20px;
+  color: #666;
+  text-align: center;
+}
+
+.summary {
+  margin-bottom: 10px;
+  color: #666;
+  font-size: 12px;
+}
+
+.maxDrawdown {
+  color: #ef4444;
+}
+
+.chartContainer :global(.recharts-cartesian-axis-tick-value) {
+  font-size: 10px;
+}
+
+.explanation {
+  margin-top: 8px;
+  color: #666;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.empty {
+  padding: 20px;
+  color: #999;
+  text-align: center;
+}

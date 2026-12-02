@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useIndexChart } from '../hooks/useIndexChart';
 import './IndexChart.css';
+import styles from './IndexChart.module.css';
 import {
   LineChart,
   Line,
@@ -147,13 +148,13 @@ function IndexChart({ tickerSymbol }) {
             <button key={p} className={`segmented__btn ${period===p?'is-active':''}`} onClick={() => setPeriod(p)}>{p}</button>
           ))}
         </div>
-        <div className="segmented" style={{marginLeft: '12px'}}>
+        <div className={`segmented ${styles.intervalControl}`}>
           {INTERVAL_OPTIONS.map(iv => (
             <button key={iv} className={`segmented__btn ${interval===iv?'is-active':''}`} onClick={() => setInterval(iv)}>{iv}</button>
           ))}
         </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div className="custom-dropdown-container" style={{ minWidth: 220 }} ref={dropdownRef}>
+        <div className={styles.benchmarkControls}>
+          <div className={`custom-dropdown-container ${styles.benchmarkDropdown}`} ref={dropdownRef}>
             <button
               type="button"
               className={`custom-dropdown-toggle ${benchmarkOpen ? 'open' : ''}`}
@@ -178,7 +179,7 @@ function IndexChart({ tickerSymbol }) {
               </div>
             )}
           </div>
-          <div className="indicator-toggles" style={{ marginLeft: 0 }}>
+          <div className={`indicator-toggles ${styles.indicatorToggles}`}>
             {['sma_50','sma_200','bollinger','rsi','macd'].map(ind => (
               <label key={ind} className={`indicator-toggle ${indicators.includes(ind)?'is-active':''}`}> 
                 <input
@@ -203,10 +204,10 @@ function IndexChart({ tickerSymbol }) {
 
       {(isLoading || (benchmark && benchmarkLoading)) && (
         <div className="chart-loading-skeleton">
-          <div className="skeleton-bar" style={{width:'35%'}}></div>
-          <div className="skeleton-bar" style={{width:'55%'}}></div>
-          <div className="skeleton-rect" style={{height:160}}></div>
-          <div className="skeleton-rect" style={{height:80}}></div>
+          <div className={`skeleton-bar ${styles.skeletonBarShort}`}></div>
+          <div className={`skeleton-bar ${styles.skeletonBarLong}`}></div>
+          <div className={`skeleton-rect ${styles.skeletonRectLarge}`}></div>
+          <div className={`skeleton-rect ${styles.skeletonRectSmall}`}></div>
         </div>
       )}
       {(friendlyError || benchmarkError) && !isLoading && !benchmarkLoading && (

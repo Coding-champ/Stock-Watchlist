@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useCorrelationMatrix } from '../hooks/useCorrelationMatrix';
 import { formatDisplayNumber } from '../utils/numberFormatting';
+import styles from './CorrelationHeatmap.module.css';
 
 // Simple continuous color scale from -1 (red) -> 0 (white) -> +1 (green)
 function getColor(value) {
@@ -41,22 +42,22 @@ function CorrelationHeatmap({ defaultSymbols = ['^GSPC','^IXIC','^GDAXI','^FTSE'
         </div>
       </div>
       <div className="panel__body">
-        <div style={{ display:'flex', gap:'16px', flexWrap:'wrap', marginBottom:'16px' }}>
-          <div style={{ flex:'1 1 260px', minWidth:220 }}>
-            <label style={{ fontSize:'0.7rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em' }}>Indizes (Komma-getrennt)</label>
+        <div className={styles.controls}>
+          <div className={styles.symbolField}>
+            <label className={styles.fieldLabel}>Indizes (Komma-getrennt)</label>
             <input
               value={symbolsInput}
               onChange={e => setSymbolsInput(e.target.value)}
-              style={{ width:'100%', padding:'8px 10px', border:'1px solid var(--border-color)', borderRadius:6 }}
+              className={styles.fieldInput}
               placeholder="^GSPC,^IXIC,^GDAXI"
             />
           </div>
-          <div style={{ width:140 }}>
-            <label style={{ fontSize:'0.7rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em' }}>Zeitraum</label>
+          <div className={styles.periodField}>
+            <label className={styles.fieldLabel}>Zeitraum</label>
             <select
               value={period}
               onChange={e => setPeriod(e.target.value)}
-              style={{ width:'100%', padding:'8px 10px', border:'1px solid var(--border-color)', borderRadius:6 }}
+              className={styles.fieldInput}
             >
               {['1mo','3mo','6mo','1y','2y','5y'].map(p => <option key={p} value={p}>{p}</option>)}
             </select>
@@ -64,24 +65,27 @@ function CorrelationHeatmap({ defaultSymbols = ['^GSPC','^IXIC','^GDAXI','^FTSE'
         </div>
 
         {isLoading && <div>Lade Korrelationsdaten…</div>}
-        {error && <div style={{ color:'var(--danger-color)' }}>Fehler: {String(error.message || error)}</div>}
-        {data?.error && <div style={{ color:'var(--danger-color)' }}>{data.error}</div>}
+        {error && <div className={styles.error}>Fehler: {String(error.message || error)}</div>}
+        {data?.error && <div className={styles.error}>{data.error}</div>}
 
         {!isLoading && !error && matrix.length > 0 && (
-          <div style={{ overflowX:'auto' }}>
-            <table style={{ borderCollapse:'collapse', minWidth: labels.length * 70 }}>
+          <div className={styles.tableScroll}>
+            <table
+              className={styles.matrixTable}
+              style={{ '--matrix-min-width': `${labels.length * 70}px` }}
+            >
               <thead>
                 <tr>
-                  <th style={{ textAlign:'left', padding:'6px 8px', fontSize:'0.75rem' }}>Index</th>
+                  <th className={styles.cornerHeading}>Index</th>
                   {labels.map(l => (
-                    <th key={l} style={{ padding:'6px 8px', fontSize:'0.7rem', writingMode:'vertical-rl', transform:'rotate(180deg)', whiteSpace:'nowrap' }}>{l}</th>
+                    <th key={l} className={styles.columnHeading}>{l}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {labels.map((rowLabel, i) => (
                   <tr key={rowLabel}>
-                    <th style={{ textAlign:'left', padding:'6px 8px', fontSize:'0.7rem', whiteSpace:'nowrap' }}>{rowLabel}</th>
+                    <th className={styles.rowHeading}>{rowLabel}</th>
                     {labels.map((colLabel, j) => {
                       const val = matrix[i][j];
                       const color = getColor(val);
@@ -89,17 +93,11 @@ function CorrelationHeatmap({ defaultSymbols = ['^GSPC','^IXIC','^GDAXI','^FTSE'
                         <td
                           key={colLabel}
                           title={`${rowLabel} vs ${colLabel}: ${formatDisplayNumber(val)}`}
+                          className={styles.cell}
                           style={{
-                            padding:0,
-                            width:50,
-                            height:50,
-                            background: color,
-                            border:'1px solid #fff',
-                            position:'relative',
-                            fontSize:'0.65rem',
-                            textAlign:'center',
-                            color: Math.abs(val) > 0.75 ? '#fff' : '#222',
-                            fontWeight: Math.abs(val) > 0.85 ? 600 : 400
+                            '--cell-background': color,
+                            '--cell-color': Math.abs(val) > 0.75 ? '#fff' : '#222',
+                            '--cell-weight': Math.abs(val) > 0.85 ? 600 : 400
                           }}
                         >
                           {i===j ? formatDisplayNumber(1) : (val!=null ? formatDisplayNumber(val) : '—')}
@@ -110,7 +108,7 @@ function CorrelationHeatmap({ defaultSymbols = ['^GSPC','^IXIC','^GDAXI','^FTSE'
                 ))}
               </tbody>
             </table>
-            <div style={{ marginTop:'12px', fontSize:'0.7rem', color:'var(--text-muted)' }}>Grün = hohe positive Korrelation · Rot = hohe negative Korrelation · Weiß = neutral</div>
+            <div className={styles.legend}>Grün = hohe positive Korrelation · Rot = hohe negative Korrelation · Weiß = neutral</div>
           </div>
         )}
       </div>

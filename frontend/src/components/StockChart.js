@@ -38,6 +38,7 @@ import FibonacciLevels from './chart/FibonacciLevels';
 import SupportResistanceLevels from './chart/SupportResistanceLevels';
 import VolumeProfileLevels from './chart/VolumeProfileLevels';
 import { formatPrice } from '../utils/currencyUtils';
+import styles from './StockChart.module.css';
 
 // Time period options
 const TIME_PERIODS = [
@@ -392,28 +393,28 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
     // Render a skeleton-styled placeholder instead of the global spinner.
     // Uses the central `.skeleton` helper for shimmer effect.
     return (
-      <div className="stock-chart-container">
-        <div className="chart-controls" aria-hidden style={{ opacity: 0.9 }}>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <div className="skeleton" style={{ width: 120, height: 36 }} />
-            <div className="skeleton" style={{ width: 80, height: 36 }} />
-            <div className="skeleton" style={{ width: 160, height: 36 }} />
+      <div className={`stock-chart-container ${styles.stockChart}`}>
+        <div className={`chart-controls ${styles.loadingControls}`} aria-hidden>
+          <div className={styles.loadingControlsRow}>
+            <div className={`skeleton ${styles.loadingMediumControl}`} />
+            <div className={`skeleton ${styles.loadingShortControl}`} />
+            <div className={`skeleton ${styles.loadingLongControl}`} />
           </div>
         </div>
 
-        <div className="chart-section" style={{ position: 'relative' }}>
-          <div style={{ padding: 16 }}>
-            <div className="skeleton" style={{ width: '48%', height: 18, marginBottom: 12 }} />
-            <div className="skeleton" style={{ width: '100%', height: 360 }} />
+        <div className={`chart-section ${styles.positionedSection}`}>
+          <div className={styles.loadingChartContent}>
+            <div className={`skeleton ${styles.loadingTitleSkeleton}`} />
+            <div className={`skeleton ${styles.loadingChartSkeleton}`} />
           </div>
 
-          <div style={{ display: 'flex', gap: 12, padding: 16 }}>
-            <div className="skeleton" style={{ flex: 1, height: 120 }} />
-            <div className="skeleton" style={{ width: 220, height: 120 }} />
+          <div className={styles.loadingPanels}>
+            <div className={`skeleton ${styles.loadingMainPanel}`} />
+            <div className={`skeleton ${styles.loadingSidePanel}`} />
           </div>
 
-          <div className="chart-info" style={{ padding: 12 }}>
-            <div className="skeleton" style={{ width: 200, height: 12 }} />
+          <div className={`chart-info ${styles.loadingInfo}`}>
+            <div className={`skeleton ${styles.loadingInfoSkeleton}`} />
           </div>
         </div>
       </div>
@@ -422,7 +423,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
 
   if (error) {
     return (
-      <div className="stock-chart-container">
+      <div className={`stock-chart-container ${styles.stockChart}`}>
         <div className="chart-error">
           <p>❌ Fehler beim Laden der Chart-Daten</p>
           <p className="error-message">{error}</p>
@@ -436,7 +437,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
 
   if (!chartData || chartData.length === 0) {
     return (
-      <div className="stock-chart-container">
+      <div className={`stock-chart-container ${styles.stockChart}`}>
         <div className="chart-error">
           <p>Keine Chart-Daten verfügbar</p>
         </div>
@@ -447,7 +448,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
   // Early return if no valid prices
   if (minPrice === 0 && maxPrice === 0) {
     return (
-      <div className="stock-chart-container">
+      <div className={`stock-chart-container ${styles.stockChart}`}>
         <div className="chart-error">
           <p>Keine gültigen Preis-Daten verfügbar</p>
         </div>
@@ -456,7 +457,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
   }
 
   return (
-    <div className="stock-chart-container">
+    <div className={`stock-chart-container ${styles.stockChart}`}>
       <ChartControls
         periods={TIME_PERIODS}
         period={period}
@@ -579,7 +580,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
               />
               <span>🔺RSI/MACD Divergenzen</span>
             </label>
-            <label className="checkbox-label" style={{ color: '#3b82f6' }}>
+            <label className={`checkbox-label ${styles.dividendLabel}`}>
               <input
                 type="checkbox"
                 checked={showDividends}
@@ -587,7 +588,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
               />
               <span>Dividenden</span>
             </label>
-            <label className="checkbox-label" style={{ color: '#f97316' }}>
+            <label className={`checkbox-label ${styles.splitLabel}`}>
               <input
                 type="checkbox"
                 checked={showSplits}
@@ -595,7 +596,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
               />
               <span>Aktiensplits</span>
             </label>
-            <label className="checkbox-label" style={{ color: '#22c55e' }}>
+            <label className={`checkbox-label ${styles.earningsLabel}`}>
               <input
                 type="checkbox"
                 checked={showEarnings}
@@ -653,7 +654,7 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
       </div>
 
       {/* Main Price Chart */}
-      <div className="chart-section" style={{ position: 'relative' }} ref={chartCaptureRef}>
+      <div className={`chart-section ${styles.positionedSection} ${styles.priceChartSection}`} ref={chartCaptureRef}>
         <h3 className="chart-title">
           {stock.name} ({stock.ticker_symbol}) - {period ? period.toUpperCase() : 'N/A'}
         </h3>
@@ -684,14 +685,13 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
               <XAxis 
                 dataKey="date" 
-                tick={{ fontSize: 11, angle: -45, textAnchor: 'end' }}
+                tick={{ angle: -45, textAnchor: 'end' }}
                 height={80}
                 interval="preserveStartEnd"
                 minTickGap={50}
               />
               <YAxis 
                 domain={displayDomain}
-                tick={{ fontSize: 12 }}
                 scale={isLogScale ? 'log' : undefined}
                 tickFormatter={(value) => isPercentageView
                   ? `${value === 1 ? '0.00%' : `${((value - 1) * 100 > 0 ? '+' : '')}${((value - 1) * 100).toFixed(2)}%`}`
@@ -711,7 +711,6 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                   CHART_TYPES={CHART_TYPES}
                 />}
                 cursor={{ stroke: '#007bff', strokeWidth: 1, strokeDasharray: '5 5' }}
-                wrapperStyle={{ pointerEvents: 'none' }}
                 isAnimationActive={false}
               />
               <Legend />
@@ -958,14 +957,13 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
               <XAxis 
                 dataKey="date" 
-                tick={{ fontSize: 11, angle: -45, textAnchor: 'end' }}
+                tick={{ angle: -45, textAnchor: 'end' }}
                 height={80}
                 interval="preserveStartEnd"
                 minTickGap={50}
               />
               <YAxis 
                 domain={[minPrice, maxPrice]}
-                tick={{ fontSize: 12 }}
                 scale={isLogScale ? 'log' : undefined}
                 tickFormatter={(value) => formatPrice(value, stock)}
               />
@@ -983,7 +981,6 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                   CHART_TYPES={CHART_TYPES}
                 />}
                 cursor={{ stroke: '#26a69a', strokeWidth: 1, strokeDasharray: '5 5' }}
-                wrapperStyle={{ pointerEvents: 'none' }}
                 isAnimationActive={false}
               />
               <Legend />
@@ -1154,20 +1151,19 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
 
       {/* Volume Chart */}
       {showVolume && (
-        <div className="chart-section">
+        <div className={`chart-section ${styles.volumeChartSection}`}>
           <h4 className="chart-subtitle">Volume</h4>
           <ResponsiveContainer width="100%" height={200}>
             <ComposedChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
               <XAxis 
                 dataKey="date" 
-                tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
+                tick={{ angle: -45, textAnchor: 'end' }}
                 height={20}
                 interval="preserveStartEnd"
                 minTickGap={40}
               />
-              <YAxis 
-                tick={{ fontSize: 10 }}
+              <YAxis
                 tickFormatter={(value) => `${(value / 1000000)?.toFixed(0) || '0'}M`}
               />
               <Tooltip 
@@ -1176,13 +1172,6 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                     return [`${(value / 1000000)?.toFixed(2) || '0'}M`, name];
                   }
                   return [`${(value / 1000000)?.toFixed(2) || '0'}M`, 'Volume'];
-                }}
-                labelStyle={{ color: '#666' }}
-                contentStyle={{ 
-                  backgroundColor: 'rgba(255, 255, 255, 0.98)', 
-                  border: '1px solid #ddd',
-                  borderRadius: '6px',
-                  padding: '10px'
                 }}
                 cursor={{ fill: 'rgba(0, 123, 255, 0.1)' }}
               />

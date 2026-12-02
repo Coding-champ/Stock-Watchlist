@@ -1,0 +1,19 @@
+.details {
+  color: #666;
+  font-size: 11px;
+}
+
+.levelCounts {
+  display: flex;
+  gap: 15px;
+}
+
+.note {
+  margin-top: 5px;
+  font-size: 10px;
+  font-style: italic;
+}
+
+:global(.checkbox-label) .title {
+  font-weight: bold;
+}

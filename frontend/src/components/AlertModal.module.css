@@ -1,0 +1,67 @@
+.infoMessage {
+  margin-bottom: 15px;
+  padding: 10px;
+  border-left: 4px solid;
+  border-radius: 4px;
+}
+
+.divergenceInfo {
+  border-left-color: #2196f3;
+  background-color: #e3f2fd;
+}
+
+.rsiFallInfo {
+  border-left-color: #ff9800;
+  background-color: #fff3e0;
+}
+
+.thresholdInputWrapper {
+  position: relative;
+}
+
+.unit {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  color: #666;
+  pointer-events: none;
+}
+
+.specialInfo,
+.earningsInfo {
+  padding: 10px;
+  border-radius: 4px;
+  color: #666;
+  font-size: 0.9em;
+}
+
+.specialInfo {
+  background-color: #f5f5f5;
+}
+
+.earningsInfo {
+  border: 1px solid #fed7aa;
+  background-color: #fff7ed;
+}
+
+.compositeInfo {
+  padding: 12px;
+  border: 1px solid #ffb74d;
+  border-radius: 4px;
+  background-color: #fff3e0;
+  color: #ff9800;
+  font-size: 0.9em;
+}
+
+.expiryNote {
+  margin-left: 5px;
+  color: #999;
+  font-size: 0.85em;
+}
+
+:global(.form-group) .activeLabel {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}

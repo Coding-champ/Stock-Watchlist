@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import API_BASE from '../config';
 import { useBenchmarkComparison, inferDefaultBenchmark, BENCHMARK_PERIODS } from '../hooks/useBenchmarkComparison';
 import { LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import styles from './StockDetailPage.module.css';
 
 function formatFundamentalQuarter(fundamental) {
   const period = fundamental?.period ? String(fundamental.period) : '';
@@ -260,11 +261,11 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
   return (
     <section className="panel panel--stock-detail">
       <div className="panel__header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
+        <div className={styles.headerContainer}>
           <button className="btn btn--ghost" onClick={() => onBack && onBack()} aria-label="Zurück">‹</button>
-          <div className="stock-header" style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className={`stock-header ${styles.stockHeader}`}>
+            <div className={styles.stockHeaderRow}>
+              <div className={styles.stockIdentity}>
                 <h2>{stock.name} ({stock.ticker_symbol})</h2>
                 
                 {
@@ -404,34 +405,13 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
               
               {/* Earnings Date Badge */}
               {calendarData && (calendarData.next_earnings_date || calendarData.earnings_date) && (
-                <div style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '8px 14px',
-                  background: 'linear-gradient(135deg, rgba(var(--brand-primary-rgb), 0.1) 0%, rgba(var(--brand-primary-dark-rgb), 0.06) 100%)',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(var(--brand-primary-rgb), 0.25)',
-                  boxShadow: '0 2px 6px rgba(var(--brand-primary-rgb), 0.08)',
-                  fontSize: '0.85rem',
-                  whiteSpace: 'nowrap'
-                }}>
+                <div className={styles.earningsBadge}>
                  
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                    <span style={{
-                      fontSize: '0.7rem',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      color: 'var(--text-muted)',
-                      fontWeight: '600'
-                    }}>
+                  <div className={styles.earningsDetails}>
+                    <span className={styles.earningsLabel}>
                       Earnings
                     </span>
-                    <span style={{ 
-                      color: 'var(--brand-primary-dark)',
-                      fontWeight: '700',
-                      fontSize: '0.85rem'
-                    }}>
+                    <span className={styles.earningsDate}>
                       {(() => {
                         const timestamp = calendarData.next_earnings_date || calendarData.earnings_date;
                         let date;
@@ -533,22 +513,22 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
 
             {activeTab === 'market_context' && (
               <div className="tab-panel">
-                <div style={{ display:'flex', flexWrap:'wrap', gap:'12px', marginBottom:'16px' }}>
+                <div className={styles.benchmarkControls}>
                   <div>
-                    <label style={{ fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em' }}>Benchmark</label><br />
+                    <label className={styles.fieldLabel}>Benchmark</label><br />
                     <input
                       value={benchmarkSymbol}
                       onChange={e => setBenchmarkSymbol(e.target.value.trim())}
-                      style={{ padding:'6px 10px', border:'1px solid var(--border-color)', borderRadius:6 }}
+                      className={styles.fieldInput}
                       placeholder="^GSPC"
                     />
                   </div>
                   <div>
-                    <label style={{ fontSize:'0.75rem', fontWeight:600, textTransform:'uppercase', letterSpacing:'0.05em' }}>Zeitraum</label><br />
+                    <label className={styles.fieldLabel}>Zeitraum</label><br />
                     <select
                       value={benchmarkPeriod}
                       onChange={e => setBenchmarkPeriod(e.target.value)}
-                      style={{ padding:'6px 10px', border:'1px solid var(--border-color)', borderRadius:6 }}
+                      className={styles.fieldInput}
                     >
                       {BENCHMARK_PERIODS.map(p => <option key={p} value={p}>{p}</option>)}
                     </select>
@@ -556,18 +536,18 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                 </div>
 
                 {benchmarkLoading && <div>Lade Benchmark Daten…</div>}
-                {benchmarkError && <div style={{ color:'var(--danger-color)' }}>Fehler: {String(benchmarkError.message || benchmarkError)}</div>}
+                {benchmarkError && <div className={styles.error}>Fehler: {String(benchmarkError.message || benchmarkError)}</div>}
 
                 {benchmarkData && !benchmarkLoading && !benchmarkError && (
                   <>
                     <div className="data-section">
                       <h3>Relative Performance</h3>
-                      <div style={{ width:'100%', height:300 }}>
+                      <div className={styles.benchmarkChart}>
                         <ResponsiveContainer>
                           <LineChart data={benchmarkData.relative_performance_series} margin={{ top:10, right:20, left:0, bottom:0 }}>
                             <CartesianGrid stroke="#eee" strokeDasharray="3 3" />
-                            <XAxis dataKey="date" tick={{ fontSize:12 }} minTickGap={24} />
-                            <YAxis tick={{ fontSize:12 }} domain={['auto','auto']} />
+                            <XAxis dataKey="date" minTickGap={24} />
+                            <YAxis domain={['auto','auto']} />
                             <Tooltip formatter={(val, name) => [val, name]} />
                             <Legend />
                             <Line type="monotone" dataKey="stock" stroke="#2563eb" dot={false} name={stock.ticker_symbol} />
@@ -921,7 +901,7 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                         if (Number.isNaN(num)) return '-';
                         const isHigh = num > 5;
                         return (
-                          <span style={isHigh ? { color: '#c62828', fontWeight: 600 } : {}}>
+                          <span className={isHigh ? styles.shortRatioHigh : undefined}>
                             {formatNumber(num, 2)}{isHigh ? ' ⚠️' : ''}
                           </span>
                         );

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Area } from 'recharts';
 import API_BASE from '../config';
 import { formatDisplayNumber } from '../utils/numberFormatting';
+import styles from './DrawdownChartTooltip.module.css';
 
 /**
  * DrawdownChartTooltip Component
@@ -79,15 +80,9 @@ function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
     const data = payload[0].payload;
     
     return (
-      <div style={{
-        background: 'white',
-        border: '1px solid #ddd',
-        borderRadius: '4px',
-        padding: '8px',
-        fontSize: '12px'
-      }}>
-        <div style={{ fontWeight: 'bold', marginBottom: '4px' }}>{data.date}</div>
-        <div style={{ color: data.drawdown < 0 ? '#ef4444' : '#666' }}>
+      <div className={styles.chartTooltip}>
+        <div className={styles.tooltipDate}>{data.date}</div>
+        <div className={data.drawdown < 0 ? styles.negative : styles.neutral}>
           Drawdown: {formatDisplayNumber(data.drawdown)}%
         </div>
       </div>
@@ -96,8 +91,7 @@ function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
 
   return (
     <div
-      className="metric-tooltip-container has-chart-tooltip"
-      style={{ position: 'relative', display: 'inline-block' }}
+      className={`metric-tooltip-container has-chart-tooltip ${styles.root}`}
     >
       <span 
         className="metric-tooltip-trigger"
@@ -119,16 +113,16 @@ function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
           </div>
           
           {loading ? (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#666' }}>
+            <div className={styles.loading}>
               Lädt...
             </div>
           ) : drawdownData && drawdownData.length > 0 ? (
             <>
-              <div style={{ marginBottom: '10px', fontSize: '12px', color: '#666' }}>
-                Maximum Drawdown: <strong style={{ color: '#ef4444' }}>{maxDrawdown != null ? formatDisplayNumber(maxDrawdown) : '-'}</strong>%
+              <div className={styles.summary}>
+                Maximum Drawdown: <strong className={styles.maxDrawdown}>{maxDrawdown != null ? formatDisplayNumber(maxDrawdown) : '-'}</strong>%
               </div>
               
-              <ResponsiveContainer width="100%" height={200}>
+              <ResponsiveContainer className={styles.chartContainer} width="100%" height={200}>
                 <LineChart data={drawdownData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
                   <defs>
                     <linearGradient id="drawdownGradient" x1="0" y1="0" x2="0" y2="1">
@@ -139,12 +133,10 @@ function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
                   <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 10 }}
                     interval="preserveStartEnd"
                     minTickGap={50}
                   />
                   <YAxis 
-                    tick={{ fontSize: 10 }}
                     tickFormatter={(value) => `${formatDisplayNumber(value, 0)}%`}
                   />
                   <Tooltip content={<CustomTooltipContent />} />
@@ -168,13 +160,13 @@ function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
                 </LineChart>
               </ResponsiveContainer>
               
-              <div style={{ fontSize: '11px', color: '#666', marginTop: '8px', lineHeight: '1.4' }}>
+              <div className={styles.explanation}>
                 Der Chart zeigt den prozentualen Rückgang vom jeweiligen Höchststand. 
                 Negative Werte bedeuten, dass der Kurs unter dem bisherigen Maximum liegt.
               </div>
             </>
           ) : (
-            <div style={{ padding: '20px', textAlign: 'center', color: '#999' }}>
+            <div className={styles.empty}>
               Keine Daten verfügbar
             </div>
           )}

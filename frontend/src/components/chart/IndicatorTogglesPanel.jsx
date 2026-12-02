@@ -1,4 +1,6 @@
 import React from 'react';
+import styles from './IndicatorTogglesPanel.module.css';
+import fibonacciStyles from './FibonacciLevels.module.css';
 
 /**
  * IndicatorTogglesPanel
@@ -86,15 +88,15 @@ export function IndicatorTogglesPanel({
         </label>
 
         {/* Event Markers */}
-        <label className="checkbox-label" style={{ color: '#3b82f6' }}>
+        <label className={`checkbox-label ${styles.dividendLabel}`}>
           <input type="checkbox" checked={showDividends} onChange={(e) => setShowDividends(e.target.checked)} />
           <span>Dividenden</span>
         </label>
-        <label className="checkbox-label" style={{ color: '#f97316' }}>
+        <label className={`checkbox-label ${styles.splitLabel}`}>
           <input type="checkbox" checked={showSplits} onChange={(e) => setShowSplits(e.target.checked)} />
           <span>Aktiensplits</span>
         </label>
-        <label className="checkbox-label" style={{ color: '#22c55e' }}>
+        <label className={`checkbox-label ${styles.earningsLabel}`}>
           <input type="checkbox" checked={showEarnings} onChange={(e) => setShowEarnings(e.target.checked)} />
           <span>Earnings</span>
         </label>
@@ -105,36 +107,26 @@ export function IndicatorTogglesPanel({
             <span className={`collapsible-toggle-icon ${fibonacciPanelExpanded ? 'expanded' : ''}`}></span>
             <label className="checkbox-label" onClick={(e) => e.stopPropagation()}>
               <input type="checkbox" checked={showFibonacci} onChange={(e) => setShowFibonacci(e.target.checked)} />
-              <span style={{ fontWeight: 'bold' }}>📐 Fibonacci Levels</span>
+              <span className={fibonacciStyles.title}>📐 Fibonacci Levels</span>
             </label>
           </div>
           <div className={`collapsible-content ${fibonacciPanelExpanded && showFibonacci && fibonacciData ? 'expanded' : ''}`}>
             {showFibonacci && fibonacciData && (
               <div>
-                <div style={{ marginBottom: '10px', display: 'flex', gap: '5px' }}>
+                <div className={fibonacciStyles.typeChoices}>
                   <button
                     onClick={() => setFibonacciType('retracement')}
-                    style={{
-                      padding: '5px 12px', fontSize: '12px', border: '1px solid #007bff', borderRadius: '4px',
-                      backgroundColor: fibonacciType === 'retracement' ? '#007bff' : 'white',
-                      color: fibonacciType === 'retracement' ? 'white' : '#007bff', cursor: 'pointer',
-                      fontWeight: fibonacciType === 'retracement' ? 'bold' : 'normal', transition: 'all var(--motion-short)'
-                    }}
+                    className={`${fibonacciStyles.typeButton} ${fibonacciStyles.retracementButton} ${fibonacciType === 'retracement' ? fibonacciStyles.retracementButtonActive : fibonacciStyles.retracementButtonInactive}`}
                   >📉 Retracement</button>
                   <button
                     onClick={() => setFibonacciType('extension')}
-                    style={{
-                      padding: '5px 12px', fontSize: '12px', border: '1px solid #28a745', borderRadius: '4px',
-                      backgroundColor: fibonacciType === 'extension' ? '#28a745' : 'white',
-                      color: fibonacciType === 'extension' ? 'white' : '#28a745', cursor: 'pointer',
-                      fontWeight: fibonacciType === 'extension' ? 'bold' : 'normal', transition: 'all var(--motion-short)'
-                    }}
+                    className={`${fibonacciStyles.typeButton} ${fibonacciStyles.extensionButton} ${fibonacciType === 'extension' ? fibonacciStyles.extensionButtonActive : fibonacciStyles.extensionButtonInactive}`}
                   >📈 Extension</button>
                 </div>
-                <div style={{ fontSize: '11px', backgroundColor: 'white', padding: '8px', borderRadius: '4px', border: '1px solid #dee2e6' }}>
+                <div className={fibonacciStyles.levelList}>
                   {fibonacciType === 'retracement' ? (
                     Object.entries(selectedFibLevels).map(([lvl, enabled]) => (
-                      <label key={lvl} style={{ marginRight: 8 }}>
+                      <label key={lvl} className={fibonacciStyles.compactLevelOption}>
                         <input
                           type="checkbox"
                           checked={enabled}
@@ -146,7 +138,7 @@ export function IndicatorTogglesPanel({
                     ))
                   ) : (
                     Object.entries(selectedExtensionLevels).map(([lvl, enabled]) => (
-                      <label key={lvl} style={{ marginRight: 8 }}>
+                      <label key={lvl} className={fibonacciStyles.compactLevelOption}>
                         <input
                           type="checkbox"
                           checked={enabled}

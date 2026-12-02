@@ -1,4 +1,5 @@
 import React from 'react';
+import styles from './FibonacciLevels.module.css';
 
 const FibonacciLevels = ({
   showFibonacci,
@@ -26,7 +27,7 @@ const FibonacciLevels = ({
             checked={showFibonacci}
             onChange={(e) => setShowFibonacci(e.target.checked)}
           />
-          <span style={{ fontWeight: 'bold' }}>📐 Fibonacci Levels</span>
+          <span className={styles.title}>📐 Fibonacci Levels</span>
         </label>
       </div>
       
@@ -34,69 +35,33 @@ const FibonacciLevels = ({
         {showFibonacci && fibonacciData && (
           <div>
             {/* Type Selection */}
-            <div style={{ 
-              marginBottom: '10px',
-              display: 'flex',
-              gap: '5px'
-            }}>
+            <div className={styles.typeChoices}>
               <button
                 onClick={() => setFibonacciType('retracement')}
-                style={{
-                  padding: '5px 12px',
-                  fontSize: '12px',
-                  border: '1px solid #007bff',
-                  borderRadius: '4px',
-                  backgroundColor: fibonacciType === 'retracement' ? '#007bff' : 'white',
-                  color: fibonacciType === 'retracement' ? 'white' : '#007bff',
-                  cursor: 'pointer',
-                  fontWeight: fibonacciType === 'retracement' ? 'bold' : 'normal',
-                  transition: 'all var(--motion-short)'
-                }}
+                className={`${styles.typeButton} ${styles.retracementButton} ${fibonacciType === 'retracement' ? styles.retracementButtonActive : styles.retracementButtonInactive}`}
               >
                 📉 Retracement
               </button>
               <button
                 onClick={() => setFibonacciType('extension')}
-                style={{
-                  padding: '5px 12px',
-                  fontSize: '12px',
-                  border: '1px solid #28a745',
-                  borderRadius: '4px',
-                  backgroundColor: fibonacciType === 'extension' ? '#28a745' : 'white',
-                  color: fibonacciType === 'extension' ? 'white' : '#28a745',
-                  cursor: 'pointer',
-                  fontWeight: fibonacciType === 'extension' ? 'bold' : 'normal',
-                  transition: 'all var(--motion-short)'
-                }}
+                className={`${styles.typeButton} ${styles.extensionButton} ${fibonacciType === 'extension' ? styles.extensionButtonActive : styles.extensionButtonInactive}`}
               >
                 📈 Extension
               </button>
             </div>
             
             {/* Level Selection */}
-            <div style={{ 
-              fontSize: '11px',
-              backgroundColor: 'white',
-              padding: '8px',
-              borderRadius: '4px',
-              border: '1px solid #dee2e6'
-            }}>
-              <div style={{ fontWeight: 'bold', marginBottom: '5px', color: '#495057' }}>
+            <div className={styles.levelList}>
+              <div className={styles.levelTitle}>
                 {fibonacciType === 'retracement' ? 'Retracement Levels:' : 'Extension Levels:'}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              <div className={styles.levelOptions}>
                 {fibonacciType === 'retracement' ? (
                   Object.keys(selectedFibLevels).map(level => (
-                    <label key={level} style={{ 
-                      display: 'flex', 
-                      alignItems: 'center',
-                      padding: '3px 8px',
-                      backgroundColor: selectedFibLevels[level] ? '#e3f2fd' : '#f8f9fa',
-                      border: '1px solid ' + (selectedFibLevels[level] ? '#2196f3' : '#dee2e6'),
-                      borderRadius: '3px',
-                      cursor: 'pointer',
-                      transition: 'all var(--motion-short)'
-                    }}>
+                    <label
+                      key={level}
+                      className={`${styles.levelOption} ${selectedFibLevels[level] ? styles.retracementLevelSelected : styles.retracementLevelUnselected}`}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedFibLevels[level]}
@@ -104,25 +69,19 @@ const FibonacciLevels = ({
                           ...selectedFibLevels,
                           [level]: e.target.checked
                         })}
-                        style={{ marginRight: '4px' }}
+                        className={styles.levelCheckbox}
                       />
-                      <span style={{ fontWeight: selectedFibLevels[level] ? 'bold' : 'normal' }}>
+                      <span className={selectedFibLevels[level] ? styles.levelValueSelected : styles.levelValueUnselected}>
                         {level}%
                       </span>
                     </label>
                   ))
                 ) : (
                   Object.keys(selectedExtensionLevels).map(level => (
-                    <label key={level} style={{ 
-                      display: 'flex', 
-                      alignItems: 'center',
-                      padding: '3px 8px',
-                      backgroundColor: selectedExtensionLevels[level] ? '#e8f5e9' : '#f8f9fa',
-                      border: '1px solid ' + (selectedExtensionLevels[level] ? '#4caf50' : '#dee2e6'),
-                      borderRadius: '3px',
-                      cursor: 'pointer',
-                      transition: 'all var(--motion-short)'
-                    }}>
+                    <label
+                      key={level}
+                      className={`${styles.levelOption} ${selectedExtensionLevels[level] ? styles.extensionLevelSelected : styles.extensionLevelUnselected}`}
+                    >
                       <input
                         type="checkbox"
                         checked={selectedExtensionLevels[level]}
@@ -130,9 +89,9 @@ const FibonacciLevels = ({
                           ...selectedExtensionLevels,
                           [level]: e.target.checked
                         })}
-                        style={{ marginRight: '4px' }}
+                        className={styles.levelCheckbox}
                       />
-                      <span style={{ fontWeight: selectedExtensionLevels[level] ? 'bold' : 'normal' }}>
+                      <span className={selectedExtensionLevels[level] ? styles.levelValueSelected : styles.levelValueUnselected}>
                         {level}%
                       </span>
                     </label>

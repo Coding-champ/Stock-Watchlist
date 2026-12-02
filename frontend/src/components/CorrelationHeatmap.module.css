@@ -1,0 +1,84 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.symbolField {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.periodField {
+  width: 140px;
+}
+
+.fieldLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fieldInput {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--danger-color);
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.matrixTable {
+  min-width: var(--matrix-min-width);
+  border-collapse: collapse;
+}
+
+.columnHeading,
+.rowHeading {
+  padding: 6px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.columnHeading {
+  font-size: 0.7rem;
+  transform: rotate(180deg);
+  writing-mode: vertical-rl;
+}
+
+.rowHeading {
+  font-size: 0.7rem;
+}
+
+.cornerHeading {
+  padding: 6px 8px;
+  font-size: 0.75rem;
+  text-align: left;
+}
+
+.cell {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  padding: 0;
+  border: 1px solid #fff;
+  background: var(--cell-background);
+  color: var(--cell-color);
+  font-size: 0.65rem;
+  font-weight: var(--cell-weight);
+  text-align: center;
+}
+
+.legend {
+  margin-top: 12px;
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}

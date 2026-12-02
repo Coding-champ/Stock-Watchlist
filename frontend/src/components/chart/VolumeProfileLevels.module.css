@@ -1,0 +1,22 @@
+.content {
+  flex: 1;
+}
+
+.label {
+  margin-top: 8px;
+}
+
+.details {
+  color: #666;
+  font-size: 11px;
+}
+
+.levelList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+:global(.checkbox-label) .title {
+  font-weight: bold;
+}

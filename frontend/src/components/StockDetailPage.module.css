@@ -1,0 +1,94 @@
+.headerContainer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.stockHeader {
+  flex: 1;
+}
+
+.stockHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.stockIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.earningsBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid rgba(var(--brand-primary-rgb), 0.25);
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(var(--brand-primary-rgb), 0.1) 0%, rgba(var(--brand-primary-dark-rgb), 0.06) 100%);
+  box-shadow: 0 2px 6px rgba(var(--brand-primary-rgb), 0.08);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.earningsDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.earningsLabel {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.earningsDate {
+  color: var(--brand-primary-dark);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.benchmarkControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fieldInput {
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.error {
+  color: var(--danger-color);
+}
+
+.benchmarkChart {
+  width: 100%;
+  height: 300px;
+}
+
+.benchmarkChart :global(.recharts-cartesian-axis-tick-value) {
+  font-size: 12px;
+}
+
+:global(.detail-item) .shortRatioHigh {
+  color: #c62828;
+  font-weight: 600;
+}

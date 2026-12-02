@@ -1,0 +1,74 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.error {
+  color: var(--danger-color);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.controlsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.controlsLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.modeButton {
+  padding: 6px 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  background: var(--brand-surface);
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.modeButtonActive {
+  background: var(--brand-surface-muted);
+  color: var(--brand-primary-dark);
+  font-weight: 600;
+}
+
+.chartBody {
+  height: 260px;
+}
+
+.chartBody :global(.recharts-cartesian-axis-tick-value) {
+  font-size: 12px;
+}
+
+.gaugeBody {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.gaugeChart {
+  width: 260px;
+  height: 200px;
+}
+
+.statGrid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 12px;
+}

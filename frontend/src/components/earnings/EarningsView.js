@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import '../../styles/skeletons.css';
 import API_BASE from '../../config';
 import { useQueryClient } from '@tanstack/react-query';
+import styles from './EarningsView.module.css';
 
 const EarningsView = () => {
   const [earnings, setEarnings] = useState([]);
@@ -310,10 +311,10 @@ const EarningsView = () => {
         <div className="panel__eyebrow">Earnings</div>
         <div className="panel__title">Earnings-Kalender</div>
         <div className="panel__subtitle">Ticker-Info und Earnings-Datum</div>
-        <div style={{ marginTop: '8px' }}>
-          <label style={{ fontSize: '0.9rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '8px'}}>
+        <div className={styles.groupByWrapper}>
+          <label className={styles.groupByLabel}>
             <input type="checkbox" checked={groupByDate} onChange={(e) => setGroupByDate(e.target.checked)} />
-            <span style={{ whiteSpace: 'nowrap' }}>Group by date</span>
+            <span className={styles.groupByText}>Group by date</span>
           </label>
         </div>
       </div>
@@ -327,12 +328,12 @@ const EarningsView = () => {
             <table className="table">
               <thead>
                 <tr>
-                  <th style={{ width: '180px' }}>Datum</th>
+                  <th className={styles.dateColumn}>Datum</th>
                   <th>Ticker</th>
                   <th>Name</th>
-                  <th style={{ width: '120px' }}>EPS Schätzung</th>
-                  <th style={{ width: '120px' }}>Berichtete EPS</th>
-                  <th style={{ width: '120px' }}>Surprise %</th>
+                  <th className={styles.epsColumn}>EPS Schätzung</th>
+                  <th className={styles.epsColumn}>Berichtete EPS</th>
+                  <th className={styles.epsColumn}>Surprise %</th>
                 </tr>
               </thead>
               {grouped.map(({ day, items }) => (
@@ -341,7 +342,7 @@ const EarningsView = () => {
                     <td colSpan={6} className="earnings-date-header">
                       {formatDateShort(day)} — {items.length} item(s)
                       {loadingByDay && loadingByDay[day] ? (
-                        <span style={{ marginLeft: 8 }} className="day-spinner" aria-hidden="true" />
+                        <span className="day-spinner" aria-hidden="true" />
                       ) : null}
                     </td>
                   </tr>
@@ -353,10 +354,10 @@ const EarningsView = () => {
                           {new Date(e.parsed_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} {timing.icon}
                         </td>
                         <td className="ticker">{e.ticker}</td>
-                        <td style={{ maxWidth: 420 }}>{e.name}</td>
-                        <td style={{ textAlign: 'right' }}>{e.eps_estimate ?? '-'}</td>
-                        <td style={{ textAlign: 'right' }}>{e.reported_eps ?? '-'}</td>
-                        <td style={{ textAlign: 'right' }}>{(e.surprise !== null && e.surprise !== undefined) ? String(e.surprise) : '-'}</td>
+                        <td className={styles.nameColumn}>{e.name}</td>
+                        <td className={styles.numericCell}>{e.eps_estimate ?? '-'}</td>
+                        <td className={styles.numericCell}>{e.reported_eps ?? '-'}</td>
+                        <td className={styles.numericCell}>{(e.surprise !== null && e.surprise !== undefined) ? String(e.surprise) : '-'}</td>
                       </tr>
                     );
                   })}
@@ -386,13 +387,13 @@ const EarningsView = () => {
                   return (
                     <tr key={`${e.ticker}-${e.date}-${idx}`}>
                       <td title={timing.title}>
-                        {new Date(e.parsed_date).toLocaleDateString()} {new Date(e.parsed_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} <span style={{ marginLeft: 6 }}>{timing.icon}</span>
+                        {new Date(e.parsed_date).toLocaleDateString()} {new Date(e.parsed_date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} <span className={styles.timingIcon}>{timing.icon}</span>
                       </td>
                       <td className="ticker">{e.ticker}</td>
-                      <td style={{ maxWidth: 420 }}>{e.name}</td>
-                      <td style={{ textAlign: 'right' }}>{e.eps_estimate ?? '-'}</td>
-                      <td style={{ textAlign: 'right' }}>{e.reported_eps ?? '-'}</td>
-                      <td style={{ textAlign: 'right' }}>{(e.surprise !== null && e.surprise !== undefined) ? String(e.surprise) : '-'}</td>
+                      <td className={styles.nameColumn}>{e.name}</td>
+                      <td className={styles.numericCell}>{e.eps_estimate ?? '-'}</td>
+                      <td className={styles.numericCell}>{e.reported_eps ?? '-'}</td>
+                      <td className={styles.numericCell}>{(e.surprise !== null && e.surprise !== undefined) ? String(e.surprise) : '-'}</td>
                     </tr>
                   );
                 })}

@@ -1,0 +1,34 @@
+.intervalControl {
+  margin-left: 12px;
+}
+
+.benchmarkControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.benchmarkDropdown {
+  min-width: 220px;
+}
+
+:global(.indicator-toggles).indicatorToggles {
+  margin-left: 0;
+}
+
+.skeletonBarShort {
+  width: 35%;
+}
+
+.skeletonBarLong {
+  width: 55%;
+}
+
+.skeletonRectLarge {
+  height: 160px;
+}
+
+.skeletonRectSmall {
+  height: 80px;
+}

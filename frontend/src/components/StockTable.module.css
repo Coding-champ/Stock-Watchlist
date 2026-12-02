@@ -1,0 +1,35 @@
+.priceActionIcon {
+  margin-left: 8px;
+}
+
+:global(.action-menu__list).menuPortal {
+  position: fixed;
+  top: var(--menu-top, 50%);
+  left: var(--menu-left, 50%);
+  right: auto;
+  width: var(--menu-width, min(320px, 92vw));
+  transform: translate(-50%, -50%);
+  z-index: 99999;
+}
+
+:global(.action-menu__list).menuPositioned {
+  transform: none;
+}
+
+:global(.action-menu__list).menuAbsolute {
+  position: absolute;
+}
+
+:global(.modal-content) p.modalNote {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-top: 12px;
+}
+
+:global(.modal-actions.modal-actions--right).modalActionsSpaced {
+  margin-top: 24px;
+}
+
+.transferFormGroup {
+  margin-top: 20px;
+}
