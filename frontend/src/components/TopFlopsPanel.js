@@ -3,21 +3,17 @@ import { useIndexTopFlops } from '../hooks/useIndexTopFlops';
 import { useApi } from '../hooks/useApi';
 import { formatPriceWithCurrencyCode } from '../utils/formatting';
 import { formatDisplayNumber } from '../utils/numberFormatting';
+import styles from './TopFlopsPanel.module.css';
 
 function ArrowPill({ dir }) {
   const up = dir === 'up';
-  const bg = up ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)';
-  const color = up ? '#16a34a' : '#dc2626';
   return (
-    <span style={{
-      display:'inline-flex', alignItems:'center', gap:6,
-      background:bg, color, padding:'4px 8px', borderRadius:999, fontWeight:600, fontSize:12
-    }}>
+    <span className={`${styles.pill} ${up ? styles.pillUp : styles.pillDown}`}>
       <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden>
         {up ? (
-          <path d="M12 5l6 6h-4v8h-4v-8H6l6-6z" fill={color}/>
+          <path d="M12 5l6 6h-4v8h-4v-8H6l6-6z" fill="currentColor" />
         ) : (
-          <path d="M12 19l-6-6h4V5h4v8h4l-6 6z" fill={color}/>
+          <path d="M12 19l-6-6h4V5h4v8h4l-6 6z" fill="currentColor" />
         )}
       </svg>
       {up ? 'Top' : 'Flop'}
@@ -25,57 +21,24 @@ function ArrowPill({ dir }) {
   );
 }
 
-function ItemCard({ item, positive }){
-  const color = positive ? '#16a34a' : '#dc2626';
-  const sectorBg = positive ? 'rgba(16,185,129,0.08)' : 'rgba(239,68,68,0.08)';
-  const sectorColor = positive ? '#059669' : '#b91c1c';
-  
+function ItemCard({ item, positive }) {
   return (
-    <div className="tf-card" style={{
-      background:'var(--panel-bg, #fff)', 
-      border:'1px solid var(--border-color,#eee)',
-      borderRadius:12, 
-      padding:14, 
-      display:'flex', 
-      justifyContent:'space-between', 
-      alignItems:'center',
-      boxShadow:'0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px 0 rgba(0,0,0,0.04)',
-      transition:'box-shadow 0.15s ease, transform 0.15s ease',
-      cursor:'default'
-    }}
-    onMouseEnter={(e) => {
-      e.currentTarget.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06)';
-      e.currentTarget.style.transform = 'translateY(-2px)';
-    }}
-    onMouseLeave={(e) => {
-      e.currentTarget.style.boxShadow = '0 1px 3px 0 rgba(0,0,0,0.08), 0 1px 2px 0 rgba(0,0,0,0.04)';
-      e.currentTarget.style.transform = 'translateY(0)';
-    }}
-    >
-      <div style={{display:'grid', gap:6, flex:1}}>
-        <div style={{fontWeight:600, fontSize:14}}>
-          {item.name} <span style={{color:'var(--text-muted)', fontWeight:400, fontSize:13}}>({item.ticker})</span>
+    <div className={styles.card}>
+      <div className={styles.cardMain}>
+        <div className={styles.stockTitle}>
+          {item.name} <span className={styles.stockTicker}>({item.ticker})</span>
         </div>
         {(item.sector || item.industry) && (
-          <span style={{
-            display:'inline-block',
-            background:sectorBg,
-            color:sectorColor,
-            padding:'2px 8px',
-            borderRadius:6,
-            fontSize:11,
-            fontWeight:500,
-            width:'fit-content'
-          }}>
+          <span className={`${styles.sectorBadge} ${positive ? styles.sectorPositive : styles.sectorNegative}`}>
             {item.sector || item.industry}
           </span>
         )}
       </div>
-      <div style={{textAlign:'right'}}>
-        <div style={{color, fontWeight:700, fontSize:16}}>
+      <div className={styles.cardMetrics}>
+        <div className={`${styles.changePct} ${positive ? styles.tonePositive : styles.toneNegative}`}>
           {item.change_pct > 0 ? '+' : ''}{formatDisplayNumber(item.change_pct)} %
         </div>
-        <div style={{fontSize:12, color:'var(--text-muted)', marginTop:2}}>
+        <div className={styles.lastPrice}>
           {formatPriceWithCurrencyCode(item.last_price, item.currency, item.ticker || item.ticker_symbol, { nullValue: '—' })}
         </div>
       </div>
@@ -85,65 +48,20 @@ function ItemCard({ item, positive }){
 
 function SkeletonCard() {
   return (
-    <div style={{
-      background:'var(--panel-bg, #fff)',
-      border:'1px solid var(--border-color,#eee)',
-      borderRadius:12,
-      padding:14,
-      display:'flex',
-      justifyContent:'space-between',
-      alignItems:'center',
-      boxShadow:'0 1px 3px 0 rgba(0,0,0,0.08)'
-    }}>
-      <div style={{display:'grid', gap:6, flex:1}}>
-        <div style={{
-          height:16,
-          width:'60%',
-          background:'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
-          backgroundSize:'200% 100%',
-          animation:'shimmer 1.5s infinite',
-          borderRadius:4
-        }} />
-        <div style={{
-          height:12,
-          width:'40%',
-          background:'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
-          backgroundSize:'200% 100%',
-          animation:'shimmer 1.5s infinite',
-          borderRadius:4
-        }} />
+    <div className={styles.skeletonCard}>
+      <div className={styles.cardMain}>
+        <div className={`${styles.skeletonShimmer} ${styles.skeletonTitle}`} />
+        <div className={`${styles.skeletonShimmer} ${styles.skeletonSubtitle}`} />
       </div>
-      <div style={{textAlign:'right'}}>
-        <div style={{
-          height:18,
-          width:60,
-          background:'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
-          backgroundSize:'200% 100%',
-          animation:'shimmer 1.5s infinite',
-          borderRadius:4,
-          marginBottom:4
-        }} />
-        <div style={{
-          height:12,
-          width:50,
-          background:'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
-          backgroundSize:'200% 100%',
-          animation:'shimmer 1.5s infinite',
-          borderRadius:4,
-          marginLeft:'auto'
-        }} />
+      <div className={styles.cardMetrics}>
+        <div className={`${styles.skeletonShimmer} ${styles.skeletonPct}`} />
+        <div className={`${styles.skeletonShimmer} ${styles.skeletonPrice}`} />
       </div>
-      <style>{`
-        @keyframes shimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-      `}</style>
     </div>
   );
 }
 
-export default function TopFlopsPanel({ symbol, limit=5, onOpenStock }){
+export default function TopFlopsPanel({ symbol, limit = 5, onOpenStock }) {
   const { data, isLoading, error } = useIndexTopFlops(symbol, limit, !!symbol);
   const { fetchApi } = useApi();
   const top = data?.top || [];
@@ -161,60 +79,50 @@ export default function TopFlopsPanel({ symbol, limit=5, onOpenStock }){
     }
   };
 
+  const columns = [
+    { key: 'top', dir: 'up', positive: true, items: top },
+    { key: 'flops', dir: 'down', positive: false, items: flops },
+  ];
+
   return (
-    <div className="panel" style={{ marginTop: 24 }}>
+    <div className={`panel ${styles.panelWrapper}`}>
       <div className="panel__title-group">
         <div className="panel__eyebrow">Tagesbewegungen</div>
         <div className="panel__title">Tops / Flops des Tages</div>
         <div className="panel__subtitle">{data?.date ? new Date(data.date).toLocaleDateString('de-DE') : ''}</div>
       </div>
       <div className="panel__body">
-        {error && <div style={{color:'var(--danger-color)'}}>Fehler: {String(error.message||error)}</div>}
-        {isLoading ? (
-          <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:18}}>
-            <div>
-              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8}}>
-                <ArrowPill dir="up"/>
+        {error && <div className={styles.errorText}>Fehler: {String(error.message || error)}</div>}
+        {(isLoading || !error) && (
+          <div className={styles.columnsGrid}>
+            {columns.map((col) => (
+              <div key={col.key}>
+                <div className={styles.columnHeader}>
+                  <ArrowPill dir={col.dir} />
+                </div>
+                <div className={styles.cardsList}>
+                  {isLoading
+                    ? Array.from({ length: limit }).map((_, i) => <SkeletonCard key={i} />)
+                    : col.items.slice(0, limit).map((it) => (
+                      <div
+                        key={it.ticker}
+                        onClick={onOpenStock ? () => handleStockClick(it.ticker) : undefined}
+                        onKeyDown={onOpenStock ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleStockClick(it.ticker);
+                          }
+                        } : undefined}
+                        role={onOpenStock ? 'button' : undefined}
+                        tabIndex={onOpenStock ? 0 : undefined}
+                        className={onOpenStock ? styles.cardClickable : undefined}
+                      >
+                        <ItemCard item={it} positive={col.positive} />
+                      </div>
+                    ))}
+                </div>
               </div>
-              <div style={{display:'grid', gap:10}}>
-                {Array.from({length:limit}).map((_, i) => <SkeletonCard key={i} />)}
-              </div>
-            </div>
-            <div>
-              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8}}>
-                <ArrowPill dir="down"/>
-              </div>
-              <div style={{display:'grid', gap:10}}>
-                {Array.from({length:limit}).map((_, i) => <SkeletonCard key={i} />)}
-              </div>
-            </div>
-          </div>
-        ) : !error && (
-          <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:18}}>
-            <div>
-              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8}}>
-                <ArrowPill dir="up"/>
-              </div>
-              <div style={{display:'grid', gap:10}}>
-                {top.slice(0, limit).map((it) => (
-                  <div key={it.ticker} onClick={() => handleStockClick(it.ticker)} style={{cursor: 'pointer'}}>
-                    <ItemCard item={it} positive={true} />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div>
-              <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8}}>
-                <ArrowPill dir="down"/>
-              </div>
-              <div style={{display:'grid', gap:10}}>
-                {flops.slice(0, limit).map((it) => (
-                  <div key={it.ticker} onClick={() => handleStockClick(it.ticker)} style={{cursor: 'pointer'}}>
-                    <ItemCard item={it} positive={false} />
-                  </div>
-                ))}
-              </div>
-            </div>
+            ))}
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ import MetricTooltip from './MetricTooltip';
 import DrawdownChartTooltip from './DrawdownChartTooltip';
 import './CalculatedMetrics.css';
 import '../styles/skeletons.css';
+import styles from './CalculatedMetricsTab.module.css';
 
 import API_BASE from '../config';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,11 +15,6 @@ import { formatDisplayNumber } from '../utils/numberFormatting';
  * Displays comprehensive calculated metrics for a stock
  */
 function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, chartLatestVwap = null }) {
-  // Debug: log mount/prop changes so devtools can confirm the component is active
-  // Remove these logs after verification
-  useEffect(() => {
-    // mount props change - no debug logging in production
-  }, [stockId, isActive, prefetch, chartLatestVwap]);
   const [metrics, setMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -319,15 +315,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
     return '→';
   };
 
-  const getRiskRatingColor = (rating) => {
-    const ratingColors = {
-      'low': '#22c55e',
-      'moderate': '#eab308',
-      'high': '#f97316',
-      'very_high': '#ef4444'
-    };
-    return ratingColors[rating] || '#6c757d';
-  };
+  const clampPercent = (val) => Math.max(0, Math.min(100, Number(val) || 0));
 
   const getRiskRatingLabel = (rating) => {
     const labels = {
@@ -354,78 +342,66 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
     return (
       <div className="calculated-metrics-container">
         <div className="calculated-metrics-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div className="skeleton skeleton-title" style={{ width: 160, height: 22 }} />
-            <div className="skeleton skeleton-subtitle" style={{ width: 90 }} />
+          <div className={styles.skeletonHeaderGroup}>
+            <div className={`skeleton skeleton-title ${styles.skeletonTitle}`} />
+            <div className={`skeleton skeleton-subtitle ${styles.skeletonSubtitle}`} />
           </div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <div className="skeleton skeleton-line" style={{ width: 90, height: 34, borderRadius: 6 }} />
-            <div className="skeleton skeleton-line" style={{ width: 120, height: 14 }} />
+          <div className={styles.skeletonHeaderActions}>
+            <div className={`skeleton skeleton-line ${styles.skeletonButton}`} />
+            <div className={`skeleton skeleton-line ${styles.skeletonUpdated}`} />
           </div>
         </div>
 
         <div className="metrics-phase-section">
           <div className="phase-section-header phase-1">
-            <div className="skeleton" style={{ width: 140, height: 18, borderRadius: 6 }} />
+            <div className={`skeleton ${styles.skeletonPhaseBadge}`} />
           </div>
           <div className="phase-section-body">
-            <div className="skeleton-line" style={{ width: '60%' }} />
-            <div className="skeleton-line" style={{ width: '40%' }} />
-            <div style={{ height: 12 }} />
+            <div className={`skeleton-line ${styles.skeletonW60}`} />
+            <div className={`skeleton-line ${styles.skeletonW40}`} />
+            <div className={styles.skeletonSpacer} />
             <div className="indicator-row">
-              <div className="indicator-label"><div className="skeleton-line" style={{ width: 140 }} /></div>
-              <div className="indicator-value"><div className="skeleton-line" style={{ width: 120 }} /></div>
+              <div className="indicator-label"><div className={`skeleton-line ${styles.skeletonW140}`} /></div>
+              <div className="indicator-value"><div className={`skeleton-line ${styles.skeletonW120}`} /></div>
             </div>
             <div className="indicator-row">
-              <div className="indicator-label"><div className="skeleton-line" style={{ width: 140 }} /></div>
-              <div className="indicator-value"><div className="skeleton-line" style={{ width: 120 }} /></div>
+              <div className="indicator-label"><div className={`skeleton-line ${styles.skeletonW140}`} /></div>
+              <div className="indicator-value"><div className={`skeleton-line ${styles.skeletonW120}`} /></div>
             </div>
           </div>
         </div>
 
         <div className="metrics-phase-section">
           <div className="phase-section-header phase-2">
-            <div className="skeleton" style={{ width: 140, height: 18, borderRadius: 6 }} />
+            <div className={`skeleton ${styles.skeletonPhaseBadge}`} />
           </div>
           <div className="phase-section-body">
             <div className="skeleton-grid">
-              <div className="skeleton-card">
-                <div className="skeleton-line" style={{ width: '50%', height: 18 }} />
-                <div style={{ height: 12 }} />
-                <div className="skeleton-line" style={{ width: '80%', height: 36 }} />
-              </div>
-              <div className="skeleton-card">
-                <div className="skeleton-line" style={{ width: '50%', height: 18 }} />
-                <div style={{ height: 12 }} />
-                <div className="skeleton-line" style={{ width: '80%', height: 36 }} />
-              </div>
-              <div className="skeleton-card">
-                <div className="skeleton-line" style={{ width: '50%', height: 18 }} />
-                <div style={{ height: 12 }} />
-                <div className="skeleton-line" style={{ width: '80%', height: 36 }} />
-              </div>
+              {[0, 1, 2].map((idx) => (
+                <div key={idx} className="skeleton-card">
+                  <div className={`skeleton-line ${styles.skeletonCardTitle}`} />
+                  <div className={styles.skeletonSpacer} />
+                  <div className={`skeleton-line ${styles.skeletonCardValue}`} />
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
         <div className="metrics-phase-section">
           <div className="phase-section-header phase-3">
-            <div className="skeleton" style={{ width: 140, height: 18, borderRadius: 6 }} />
+            <div className={`skeleton ${styles.skeletonPhaseBadge}`} />
           </div>
           <div className="phase-section-body">
             <div className="metrics-grid">
-              <div className="metric-box skeleton-card">
-                <div className="skeleton-line" style={{ width: '40%', height: 16 }} />
-                <div style={{ height: 12 }} />
-                <div className="skeleton-line" style={{ width: '90%', height: 14 }} />
-                <div className="skeleton-line" style={{ width: '60%', height: 14 }} />
-              </div>
-              <div className="metric-box skeleton-card">
-                <div className="skeleton-line" style={{ width: '40%', height: 16 }} />
-                <div style={{ height: 12 }} />
-                <div className="skeleton-line" style={{ width: '90%', height: 14 }} />
-                <div className="skeleton-line" style={{ width: '60%', height: 14 }} />
-              </div>
+              {[0, 1].map((idx) => (
+                <div key={idx} className="metric-box skeleton-card">
+                  <div className={`skeleton-line ${styles.skeletonBoxTitle}`} />
+                  <div className={styles.skeletonSpacer} />
+                  <div className={`skeleton-line ${styles.skeletonBoxLineLong}`} />
+                  <div className={`skeleton-line ${styles.skeletonBoxLineShort}`} />
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -491,28 +467,31 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
         </div>
         <div className="phase-section-body">
           {/* 52-Week Range */}
-          {basicIndicators.week_52_high && basicIndicators.week_52_low && basicIndicators.current_price && (
-            <div className="week52-range-container">
-              <div className="week52-range-label">52-Wochen Range</div>
-              <div className="week52-range-bar">
-                <div 
-                  className="week52-range-marker"
-                  style={{ 
-                    left: `${((basicIndicators.current_price - basicIndicators.week_52_low) / 
-                            (basicIndicators.week_52_high - basicIndicators.week_52_low)) * 100}%` 
-                  }}
-                />
+          {basicIndicators.week_52_high && basicIndicators.week_52_low && basicIndicators.current_price && (() => {
+            const rangeSpan = basicIndicators.week_52_high - basicIndicators.week_52_low;
+            const markerLeftPct = rangeSpan > 0
+              ? clampPercent(((basicIndicators.current_price - basicIndicators.week_52_low) / rangeSpan) * 100)
+              : 50;
+            return (
+              <div className="week52-range-container">
+                <div className="week52-range-label">52-Wochen Range</div>
+                <div className="week52-range-bar">
+                  <div
+                    className="week52-range-marker"
+                    style={{ left: `${markerLeftPct}%` }}
+                  />
+                </div>
+                <div className="week52-range-values">
+                  <span>Tief: {formatCurrency(basicIndicators.week_52_low)}</span>
+                  <span>Hoch: {formatCurrency(basicIndicators.week_52_high)}</span>
+                </div>
+                <div className="week52-current-value">
+                  Aktuell: {formatCurrency(basicIndicators.current_price)} 
+                  ({formatNumber(basicIndicators.percent_from_low, 1)}% vom Tief)
+                </div>
               </div>
-              <div className="week52-range-values">
-                <span>Tief: {formatCurrency(basicIndicators.week_52_low)}</span>
-                <span>Hoch: {formatCurrency(basicIndicators.week_52_high)}</span>
-              </div>
-              <div className="week52-current-value">
-                Aktuell: {formatCurrency(basicIndicators.current_price)} 
-                ({formatNumber(basicIndicators.percent_from_low, 1)}% vom Tief)
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Indicators */}
           <div className="indicator-row">
@@ -540,62 +519,51 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
           </div>
 
           {/* SMA Crossover Badge */}
-          {basicIndicators.sma_crossovers && basicIndicators.sma_crossovers.last_crossover_type && (
-            <div style={{ 
-              margin: '20px 0', 
-              padding: '15px', 
-              backgroundColor: basicIndicators.sma_crossovers.last_crossover_type === 'golden_cross' ? '#e8f5e9' : '#ffebee',
-              borderRadius: '8px',
-              borderLeft: `4px solid ${basicIndicators.sma_crossovers.last_crossover_type === 'golden_cross' ? '#4caf50' : '#f44336'}`
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', marginBottom: '10px' }}>
-                <span style={{ fontSize: '24px', marginRight: '10px' }}>
-                  {basicIndicators.sma_crossovers.last_crossover_type === 'golden_cross' ? '🌟' : '💀'}
-                </span>
-                <div>
-                  <div style={{ fontWeight: 'bold', fontSize: '16px', color: '#333' }}>
-                    {basicIndicators.sma_crossovers.last_crossover_type === 'golden_cross' ? 'Golden Cross' : 'Death Cross'}
-                  </div>
-                  <div style={{ fontSize: '12px', color: '#666' }}>
-                    {new Date(basicIndicators.sma_crossovers.last_crossover_date).toLocaleDateString('de-DE')}
-                    {basicIndicators.sma_crossovers.days_since_crossover !== null && 
-                      ` (vor ${basicIndicators.sma_crossovers.days_since_crossover} Tagen)`
-                    }
+          {basicIndicators.sma_crossovers && basicIndicators.sma_crossovers.last_crossover_type && (() => {
+            const crossover = basicIndicators.sma_crossovers;
+            const isGolden = crossover.last_crossover_type === 'golden_cross';
+            return (
+              <div className={`${styles.crossoverBox} ${isGolden ? styles.crossoverGolden : styles.crossoverDeath}`}>
+                <div className={styles.crossoverHeader}>
+                  <span className={styles.crossoverIcon}>
+                    {isGolden ? '🌟' : '💀'}
+                  </span>
+                  <div>
+                    <div className={styles.crossoverTitle}>
+                      {isGolden ? 'Golden Cross' : 'Death Cross'}
+                    </div>
+                    <div className={styles.crossoverDate}>
+                      {new Date(crossover.last_crossover_date).toLocaleDateString('de-DE')}
+                      {crossover.days_since_crossover !== null && 
+                        ` (vor ${crossover.days_since_crossover} Tagen)`
+                      }
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div style={{ fontSize: '13px', color: '#666' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
-                  <span>Preis beim Crossover:</span>
-                  <strong>{formatCurrency(basicIndicators.sma_crossovers.price_at_crossover)}</strong>
-                </div>
-                {basicIndicators.sma_crossovers.price_change_since_crossover !== null && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-                    <span>Performance seit Crossover:</span>
-                    <strong style={{ 
-                      color: basicIndicators.sma_crossovers.price_change_since_crossover >= 0 ? '#4caf50' : '#f44336' 
-                    }}>
-                      {basicIndicators.sma_crossovers.price_change_since_crossover >= 0 ? '+' : ''}
-                      {formatNumber(basicIndicators.sma_crossovers.price_change_since_crossover, 2)}%
-                    </strong>
+                <div className={styles.crossoverDetails}>
+                  <div className={styles.crossoverRow}>
+                    <span>Preis beim Crossover:</span>
+                    <strong>{formatCurrency(crossover.price_at_crossover)}</strong>
                   </div>
-                )}
+                  {crossover.price_change_since_crossover !== null && (
+                    <div className={styles.crossoverRowCompact}>
+                      <span>Performance seit Crossover:</span>
+                      <strong className={crossover.price_change_since_crossover >= 0 ? styles.crossoverPerfPositive : styles.crossoverPerfNegative}>
+                        {crossover.price_change_since_crossover >= 0 ? '+' : ''}
+                        {formatNumber(crossover.price_change_since_crossover, 2)}%
+                      </strong>
+                    </div>
+                  )}
+                </div>
+                <div className={styles.crossoverInfo}>
+                  💡 <strong>Info:</strong> {isGolden 
+                    ? 'SMA50 hat SMA200 von unten nach oben gekreuzt - typisches bullishes Signal'
+                    : 'SMA50 hat SMA200 von oben nach unten gekreuzt - typisches bearishes Signal'
+                  }
+                </div>
               </div>
-              <div style={{ 
-                marginTop: '12px', 
-                padding: '8px', 
-                backgroundColor: 'rgba(255,255,255,0.7)', 
-                borderRadius: '4px',
-                fontSize: '12px',
-                color: '#555'
-              }}>
-                💡 <strong>Info:</strong> {basicIndicators.sma_crossovers.last_crossover_type === 'golden_cross' 
-                  ? 'SMA50 hat SMA200 von unten nach oben gekreuzt - typisches bullishes Signal'
-                  : 'SMA50 hat SMA200 von oben nach unten gekreuzt - typisches bearishes Signal'
-                }
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="indicator-row">
             <div className="indicator-label">
@@ -609,7 +577,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
             <div className="indicator-value">
               {formatNumber(basicIndicators.volume_ratio, 2)}x
               {basicIndicators.volume_ratio && (
-                <span style={{ marginLeft: '8px', fontSize: '13px', color: '#666' }}>
+                <span className={styles.inlineNoteMd}>
                   ({formatNumber((basicIndicators.volume_ratio - 1) * 100, 0)}% {basicIndicators.volume_ratio > 1 ? 'über' : 'unter'} Durchschnitt)
                 </span>
               )}
@@ -662,7 +630,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
               <div className="score-bar">
                 <div 
                   className={`score-bar-fill ${getScoreClass(valuationScores.value_score)}`}
-                  style={{ width: `${valuationScores.value_score || 0}%` }}
+                  style={{ width: `${clampPercent(valuationScores.value_score)}%` }}
                 />
               </div>
               <div className={`score-badge ${getScoreClass(valuationScores.value_score)}`}>
@@ -693,7 +661,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
               <div className="score-bar">
                 <div 
                   className={`score-bar-fill ${getScoreClass(valuationScores.quality_score)}`}
-                  style={{ width: `${valuationScores.quality_score || 0}%` }}
+                  style={{ width: `${clampPercent(valuationScores.quality_score)}%` }}
                 />
               </div>
               <div className={`score-badge ${getScoreClass(valuationScores.quality_score)}`}>
@@ -724,7 +692,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
               <div className="score-bar">
                 <div 
                   className={`score-bar-fill ${getScoreClass(valuationScores.dividend_score)}`}
-                  style={{ width: `${valuationScores.dividend_score || 0}%` }}
+                  style={{ width: `${clampPercent(valuationScores.dividend_score)}%` }}
                 />
               </div>
               <div className={`score-badge ${getScoreClass(valuationScores.dividend_score)}`}>
@@ -813,10 +781,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   <span className="metric-item-value">
                     {formatNumber(advancedAnalysis.volatility_30d, 2, '%')}
                     {advancedAnalysis.volatility_rating && (
-                      <span 
-                        className={`metric-badge-small ${advancedAnalysis.volatility_rating.replace('_', '-')}`}
-                        style={{ background: getRiskRatingColor(advancedAnalysis.volatility_rating) }}
-                      >
+                      <span className={`metric-badge-small ${advancedAnalysis.volatility_rating.replace('_', '-')}`}>
                         {getRiskRatingLabel(advancedAnalysis.volatility_rating)}
                       </span>
                     )}
@@ -842,7 +807,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   <span className="metric-item-value">
                     {formatNumber(advancedAnalysis.beta, 2)}
                     {advancedAnalysis.beta && (
-                      <span style={{ marginLeft: '8px', fontSize: '12px', color: '#666' }}>
+                      <span className={styles.inlineNoteSm}>
                         ({formatNumber(Math.abs(advancedAnalysis.beta - 1) * 100, 0)}% {advancedAnalysis.beta > 1 ? 'volatiler' : 'stabiler'})
                       </span>
                     )}
@@ -884,7 +849,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   </div>
 
                   {vwapFallbackUsed && vwapData && (
-                    <div style={{ fontSize: '12px', color: '#666', marginTop: '8px' }}>
+                    <div className={styles.vwapNote}>
                       ℹ️ VWAP wurde clientseitig berechnet (letzte 20 Tage)
                     </div>
                   )}
@@ -892,8 +857,9 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   {(() => {
                     const currentPrice = currentPriceForVwap;
                     const vwap = vwapCurrent;
-                    const diffPercent = ((currentPrice - vwap) / vwap) * 100;
-                    const isAboveVwap = currentPrice > vwap;
+                    const hasComparison = currentPrice !== null && vwap !== 0;
+                    const diffPercent = hasComparison ? ((currentPrice - vwap) / vwap) * 100 : null;
+                    const isAboveVwap = hasComparison && currentPrice > vwap;
                     
                     return (
                       <>
@@ -901,28 +867,19 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                           <span className="metric-item-label">
                             Distance to VWAP
                           </span>
-                          <span className="metric-item-value" style={{ 
-                            color: (currentPrice !== null && isAboveVwap) ? '#27ae60' : '#e74c3c',
-                            fontWeight: 'bold'
-                          }}>
-                            {currentPrice !== null ? (isAboveVwap ? '+' : '') + formatNumber(diffPercent, 2) + (isAboveVwap ? ' ↑' : ' ↓') : 'n/a'}
+                          <span className={`metric-item-value ${isAboveVwap ? styles.vwapDistancePositive : styles.vwapDistanceNegative}`}>
+                            {hasComparison ? (isAboveVwap ? '+' : '') + formatNumber(diffPercent, 2) + (isAboveVwap ? ' ↑' : ' ↓') : 'n/a'}
                           </span>
                         </div>
                         
-                        <div style={{ 
-                          marginTop: '15px', 
-                          padding: '12px', 
-                          backgroundColor: (currentPrice !== null && isAboveVwap) ? '#e8f5e9' : '#ffebee', 
-                          borderRadius: '6px',
-                          borderLeft: `4px solid ${(currentPrice !== null && isAboveVwap) ? '#27ae60' : '#e74c3c'}`
-                        }}>
-                          <div style={{ fontSize: '13px', color: '#333', marginBottom: '8px' }}>
+                        <div className={`${styles.vwapSignalBox} ${isAboveVwap ? styles.vwapSignalBullish : styles.vwapSignalBearish}`}>
+                          <div className={styles.vwapSignalTitle}>
                             <strong>
-                              {(currentPrice !== null && isAboveVwap) ? '📈 Bullish Signal' : '📉 Bearish Signal'}
+                              {isAboveVwap ? '📈 Bullish Signal' : '📉 Bearish Signal'}
                             </strong>
                           </div>
-                          <div style={{ fontSize: '12px', color: '#666', lineHeight: '1.5' }}>
-                            {(currentPrice !== null && isAboveVwap) ? (
+                          <div className={styles.vwapSignalBody}>
+                            {isAboveVwap ? (
                               <>
                                 ✅ Preis über VWAP → Käufer dominieren<br/>
                                 ✅ Institutioneller Support vorhanden<br/>
@@ -938,15 +895,8 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                           </div>
                         </div>
                         
-                        <div style={{ 
-                          marginTop: '10px', 
-                          padding: '8px', 
-                          backgroundColor: '#f8f9fa', 
-                          borderRadius: '4px',
-                          fontSize: '12px',
-                          color: '#666'
-                        }}>
-                          💡 <strong>Trading Tip:</strong> {(currentPrice !== null && isAboveVwap) 
+                        <div className={styles.vwapTipBox}>
+                          💡 <strong>Trading Tip:</strong> {isAboveVwap 
                             ? 'Long-Positionen bevorzugen. Bei Rücksetzer auf VWAP als Entry nutzen.'
                             : 'Vorsicht bei Long-Positionen. Warten bis Preis über VWAP steigt.'}
                         </div>
@@ -974,83 +924,80 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                     </span>
                     <span className="metric-item-value">
                       {formatCurrency(advancedAnalysis.atr_current)}
-                      <span style={{ marginLeft: '8px', fontSize: '12px', color: '#666' }}>
+                      <span className={styles.inlineNoteSm}>
                         ({formatNumber(advancedAnalysis.atr_percentage, 2)}% des Preises)
                       </span>
                       {advancedAnalysis.volatility_rating && (
-                        <span 
-                          className={`metric-badge-small ${advancedAnalysis.volatility_rating.replace('_', '-')}`}
-                          style={{ background: getRiskRatingColor(advancedAnalysis.volatility_rating), marginLeft: '8px' }}
-                        >
+                        <span className={`metric-badge-small ${advancedAnalysis.volatility_rating.replace('_', '-')} ${styles.badgeOffset}`}>
                           {getRiskRatingLabel(advancedAnalysis.volatility_rating)}
                         </span>
                       )}
                     </span>
                   </div>
                   
-                  <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#f8f9fa', borderRadius: '6px' }}>
-                    <div style={{ fontWeight: 'bold', marginBottom: '8px', color: '#333' }}>
+                  <div className={styles.atrGroup}>
+                    <div className={styles.atrGroupTitle}>
                       📊 Stop-Loss Empfehlungen (Long Position):
                     </div>
-                    <div className="metric-item" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '8px', marginBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#f39c12' }}>
+                    <div className={`metric-item ${styles.atrRow}`}>
+                      <span className={`metric-item-label ${styles.atrStopConservative}`}>
                         🟡 Conservative (1.5x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#f39c12', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrStopConservative} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.stop_loss_conservative)}
                       </span>
                     </div>
-                    <div className="metric-item" style={{ borderBottom: '1px solid #e0e0e0', paddingBottom: '8px', marginBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#e67e22' }}>
+                    <div className={`metric-item ${styles.atrRow}`}>
+                      <span className={`metric-item-label ${styles.atrStopStandard}`}>
                         🟠 Standard (2x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#e67e22', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrStopStandard} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.stop_loss_standard)}
                       </span>
                     </div>
-                    <div className="metric-item" style={{ paddingBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#e74c3c' }}>
+                    <div className={`metric-item ${styles.atrRowLast}`}>
+                      <span className={`metric-item-label ${styles.atrStopAggressive}`}>
                         🔴 Aggressive (3x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#e74c3c', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrStopAggressive} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.stop_loss_aggressive)}
                       </span>
                     </div>
                   </div>
 
-                  <div style={{ marginTop: '15px', padding: '10px', backgroundColor: '#e8f5e9', borderRadius: '6px' }}>
-                    <div style={{ fontWeight: 'bold', marginBottom: '8px', color: '#333' }}>
+                  <div className={`${styles.atrGroup} ${styles.atrGroupProfit}`}>
+                    <div className={styles.atrGroupTitle}>
                       🎯 Take-Profit Empfehlungen:
                     </div>
-                    <div className="metric-item" style={{ borderBottom: '1px solid #c8e6c9', paddingBottom: '8px', marginBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#81c784' }}>
+                    <div className={`metric-item ${styles.atrRow} ${styles.atrRowProfit}`}>
+                      <span className={`metric-item-label ${styles.atrProfitConservative}`}>
                         Conservative (2x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#81c784', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrProfitConservative} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.take_profit_conservative)}
                       </span>
                     </div>
-                    <div className="metric-item" style={{ borderBottom: '1px solid #c8e6c9', paddingBottom: '8px', marginBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#66bb6a' }}>
+                    <div className={`metric-item ${styles.atrRow} ${styles.atrRowProfit}`}>
+                      <span className={`metric-item-label ${styles.atrProfitStandard}`}>
                         Standard (3x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#66bb6a', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrProfitStandard} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.take_profit_standard)}
                       </span>
                     </div>
-                    <div className="metric-item" style={{ paddingBottom: '8px' }}>
-                      <span className="metric-item-label" style={{ color: '#4caf50' }}>
+                    <div className={`metric-item ${styles.atrRowLast}`}>
+                      <span className={`metric-item-label ${styles.atrProfitAggressive}`}>
                         Aggressive (4x ATR)
                       </span>
-                      <span className="metric-item-value" style={{ color: '#4caf50', fontWeight: 'bold' }}>
+                      <span className={`metric-item-value ${styles.atrProfitAggressive} ${styles.atrValueBold}`}>
                         {formatCurrency(advancedAnalysis.take_profit_aggressive)}
                       </span>
                     </div>
                   </div>
 
                   {advancedAnalysis.risk_reward_ratio && (
-                    <div style={{ marginTop: '10px', padding: '8px', backgroundColor: '#fff3cd', borderRadius: '4px', textAlign: 'center' }}>
-                      <span style={{ fontSize: '13px', color: '#856404' }}>
+                    <div className={styles.riskRewardBanner}>
+                      <span className={styles.riskRewardText}>
                         ⚖️ <strong>Risk/Reward Ratio (2x:3x ATR):</strong> 1:{formatNumber(advancedAnalysis.risk_reward_ratio, 1)}
                       </span>
                     </div>
@@ -1103,7 +1050,7 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   <span className="metric-item-value">
                     {formatNumber(advancedAnalysis.alpha, 2, '%')}
                     {advancedAnalysis.alpha && (
-                      <span style={{ marginLeft: '8px' }}>
+                      <span className={styles.alphaIcon}>
                         {advancedAnalysis.alpha > 0 ? '🚀' : '📉'}
                       </span>
                     )}
@@ -1128,20 +1075,15 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
             <div className="metric-box">
               <div className="metric-box-title">⭐ Risk-Adjusted Score</div>
               <div className="metric-box-content">
-                <div style={{ 
-                  textAlign: 'center', 
-                  padding: '20px',
-                  background: '#f8f9fa',
-                  borderRadius: '8px'
-                }}>
-                  <div style={{ fontSize: '48px', fontWeight: '700', color: '#007bff', marginBottom: '10px' }}>
+                <div className={styles.riskScoreCard}>
+                  <div className={styles.riskScoreValue}>
                     {formatNumber(advancedAnalysis.risk_adjusted_performance_score, 1)}
-                    <span style={{ fontSize: '24px', color: '#999' }}>/100</span>
+                    <span className={styles.riskScoreDenominator}>/100</span>
                   </div>
-                  <div className="score-bar" style={{ maxWidth: '300px', margin: '0 auto 15px' }}>
+                  <div className={`score-bar ${styles.riskScoreBar}`}>
                     <div 
                       className={`score-bar-fill ${getScoreClass(advancedAnalysis.risk_adjusted_performance_score)}`}
-                      style={{ width: `${advancedAnalysis.risk_adjusted_performance_score || 0}%` }}
+                      style={{ width: `${clampPercent(advancedAnalysis.risk_adjusted_performance_score)}%` }}
                     />
                   </div>
                   <div className={`score-badge ${getScoreClass(advancedAnalysis.risk_adjusted_performance_score)}`}>
@@ -1150,28 +1092,20 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
                   
                   {/* Contributions */}
                   {advancedAnalysis.sharpe_contribution !== undefined && (
-                    <div style={{ marginTop: '20px', fontSize: '13px', color: '#666', textAlign: 'left' }}>
-                      <div style={{ fontWeight: '600', marginBottom: '8px' }}>Beiträge zum Score:</div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                        <span>Sharpe Ratio:</span>
-                        <strong>{formatNumber(advancedAnalysis.sharpe_contribution, 1)} Punkte</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                        <span>Alpha:</span>
-                        <strong>{formatNumber(advancedAnalysis.alpha_contribution, 1)} Punkte</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                        <span>Treynor Ratio:</span>
-                        <strong>{formatNumber(advancedAnalysis.treynor_contribution, 1)} Punkte</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                        <span>Sortino Ratio:</span>
-                        <strong>{formatNumber(advancedAnalysis.sortino_contribution, 1)} Punkte</strong>
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-                        <span>Information Ratio:</span>
-                        <strong>{formatNumber(advancedAnalysis.information_ratio_contribution, 1)} Punkte</strong>
-                      </div>
+                    <div className={styles.contributionsBox}>
+                      <div className={styles.contributionsTitle}>Beiträge zum Score:</div>
+                      {[
+                        ['Sharpe Ratio:', advancedAnalysis.sharpe_contribution],
+                        ['Alpha:', advancedAnalysis.alpha_contribution],
+                        ['Treynor Ratio:', advancedAnalysis.treynor_contribution],
+                        ['Sortino Ratio:', advancedAnalysis.sortino_contribution],
+                        ['Information Ratio:', advancedAnalysis.information_ratio_contribution],
+                      ].map(([label, val]) => (
+                        <div key={label} className={styles.contributionRow}>
+                          <span>{label}</span>
+                          <strong>{formatNumber(val, 1)} Punkte</strong>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>

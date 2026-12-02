@@ -1,0 +1,354 @@
+/* Scoped styles for CalculatedMetricsTab */
+
+/* Skeleton loader layout & sizing */
+.skeletonHeaderGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skeletonHeaderActions {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.skeletonSpacer {
+  height: var(--space-3);
+}
+
+.skeletonTitle {
+  width: 160px;
+  height: 22px;
+}
+
+.skeletonSubtitle {
+  width: 90px;
+}
+
+.skeletonButton {
+  width: 90px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonUpdated {
+  width: 120px;
+  height: 14px;
+}
+
+.skeletonPhaseBadge {
+  width: 140px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+}
+
+.skeletonW60 {
+  width: 60%;
+}
+
+.skeletonW40 {
+  width: 40%;
+}
+
+.skeletonW140 {
+  width: 140px;
+}
+
+.skeletonW120 {
+  width: 120px;
+}
+
+.skeletonCardTitle {
+  width: 50%;
+  height: 18px;
+}
+
+.skeletonCardValue {
+  width: 80%;
+  height: 36px;
+}
+
+.skeletonBoxTitle {
+  width: 40%;
+  height: 16px;
+}
+
+.skeletonBoxLineLong {
+  width: 90%;
+  height: 14px;
+}
+
+.skeletonBoxLineShort {
+  width: 60%;
+  height: 14px;
+}
+
+/* SMA Crossover card */
+.crossoverBox {
+  margin: var(--space-5) 0;
+  padding: 15px;
+  border-radius: 8px;
+  border-left: 4px solid transparent;
+}
+
+.crossoverGolden {
+  background-color: #e8f5e9;
+  border-left-color: #4caf50;
+}
+
+.crossoverDeath {
+  background-color: #ffebee;
+  border-left-color: #f44336;
+}
+
+.crossoverHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.crossoverIcon {
+  font-size: var(--text-2xl);
+  margin-right: 10px;
+}
+
+.crossoverTitle {
+  font-weight: var(--font-bold);
+  font-size: 16px;
+  color: #333;
+}
+
+.crossoverDate {
+  font-size: var(--text-xs);
+  color: #666;
+}
+
+.crossoverDetails {
+  font-size: var(--text-sm);
+  color: #666;
+}
+
+.crossoverRow {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.crossoverRowCompact {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+
+.crossoverPerfPositive {
+  color: #4caf50;
+}
+
+.crossoverPerfNegative {
+  color: #f44336;
+}
+
+.crossoverInfo {
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  background-color: var(--overlay-ghost);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  color: #555;
+}
+
+/* Inline secondary annotations */
+.inlineNoteMd {
+  margin-left: var(--space-2);
+  font-size: var(--text-sm);
+  color: #666;
+}
+
+.inlineNoteSm {
+  margin-left: var(--space-2);
+  font-size: var(--text-xs);
+  color: #666;
+}
+
+.badgeOffset {
+  margin-left: var(--space-2);
+}
+
+.alphaIcon {
+  margin-left: var(--space-2);
+}
+
+/* VWAP section */
+.vwapNote {
+  font-size: var(--text-xs);
+  color: #666;
+  margin-top: var(--space-2);
+}
+
+.vwapDistancePositive {
+  color: #27ae60;
+  font-weight: var(--font-bold);
+}
+
+.vwapDistanceNegative {
+  color: #e74c3c;
+  font-weight: var(--font-bold);
+}
+
+.vwapSignalBox {
+  margin-top: 15px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border-left: 4px solid transparent;
+}
+
+.vwapSignalBullish {
+  background-color: #e8f5e9;
+  border-left-color: #27ae60;
+}
+
+.vwapSignalBearish {
+  background-color: #ffebee;
+  border-left-color: #e74c3c;
+}
+
+.vwapSignalTitle {
+  font-size: var(--text-sm);
+  color: #333;
+  margin-bottom: var(--space-2);
+}
+
+.vwapSignalBody {
+  font-size: var(--text-xs);
+  color: #666;
+  line-height: 1.5;
+}
+
+.vwapTipBox {
+  margin-top: 10px;
+  padding: var(--space-2);
+  background-color: var(--hover-bg);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  color: #666;
+}
+
+/* ATR Stop-Loss & Take-Profit */
+.atrGroup {
+  margin-top: 15px;
+  padding: 10px;
+  background-color: var(--hover-bg);
+  border-radius: var(--radius-sm);
+}
+
+.atrGroupProfit {
+  background-color: #e8f5e9;
+}
+
+.atrGroupTitle {
+  font-weight: var(--font-bold);
+  margin-bottom: var(--space-2);
+  color: #333;
+}
+
+:global(.metric-item).atrRow {
+  border-bottom: 1px solid #e0e0e0;
+  padding-top: 0;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+:global(.metric-item).atrRowProfit {
+  border-bottom-color: #c8e6c9;
+}
+
+:global(.metric-item).atrRowLast {
+  border-bottom: none;
+  padding-bottom: var(--space-2);
+  margin-bottom: 0;
+}
+
+.atrStopConservative {
+  color: #f39c12;
+}
+
+.atrStopStandard {
+  color: #e67e22;
+}
+
+.atrStopAggressive {
+  color: #e74c3c;
+}
+
+.atrProfitConservative {
+  color: #81c784;
+}
+
+.atrProfitStandard {
+  color: #66bb6a;
+}
+
+.atrProfitAggressive {
+  color: #4caf50;
+}
+
+.atrValueBold {
+  font-weight: var(--font-bold);
+}
+
+.riskRewardBanner {
+  margin-top: 10px;
+  padding: var(--space-2);
+  background-color: #fff3cd;
+  border-radius: var(--radius-xs);
+  text-align: center;
+}
+
+.riskRewardText {
+  font-size: var(--text-sm);
+  color: #856404;
+}
+
+/* Risk-Adjusted Score */
+.riskScoreCard {
+  text-align: center;
+  padding: var(--space-5);
+  background: var(--hover-bg);
+  border-radius: 8px;
+}
+
+.riskScoreValue {
+  font-size: 48px;
+  font-weight: var(--font-bold);
+  color: #007bff;
+  margin-bottom: 10px;
+}
+
+.riskScoreDenominator {
+  font-size: 24px;
+  color: #999;
+}
+
+:global(.score-bar).riskScoreBar {
+  max-width: 300px;
+  margin: 0 auto 15px;
+}
+
+.contributionsBox {
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+  color: #666;
+  text-align: left;
+}
+
+.contributionsTitle {
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--space-2);
+}
+
+.contributionRow {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+}

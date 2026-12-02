@@ -1,0 +1,177 @@
+/* Scoped styles for TopFlopsPanel */
+
+.panelWrapper {
+  margin-top: var(--space-6);
+}
+
+.errorText {
+  color: var(--danger-color);
+}
+
+.columnsGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 768px) {
+  .columnsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.columnHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.cardsList {
+  display: grid;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-semibold);
+  font-size: var(--text-xs);
+}
+
+.pillUp {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--success-color);
+}
+
+.pillDown {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger-color);
+}
+
+.card,
+.skeletonCard {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.card {
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.cardClickable {
+  cursor: pointer;
+}
+
+.cardClickable:hover .card,
+.card:hover {
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.cardMain {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+}
+
+.stockTitle {
+  font-weight: var(--font-semibold);
+  font-size: var(--text-base);
+}
+
+.stockTicker {
+  color: var(--text-muted);
+  font-weight: var(--font-normal);
+  font-size: var(--text-sm);
+}
+
+.sectorBadge {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: var(--font-medium);
+  width: fit-content;
+}
+
+.sectorPositive {
+  background: rgba(16, 185, 129, 0.08);
+  color: #059669;
+}
+
+.sectorNegative {
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--danger-text);
+}
+
+.cardMetrics {
+  text-align: right;
+}
+
+.changePct {
+  font-weight: var(--font-bold);
+  font-size: 16px;
+}
+
+.tonePositive {
+  color: var(--success-color);
+}
+
+.toneNegative {
+  color: var(--danger-color);
+}
+
+.lastPrice {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Skeleton shimmer */
+.skeletonShimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-xs);
+}
+
+.skeletonTitle {
+  height: 16px;
+  width: 60%;
+}
+
+.skeletonSubtitle {
+  height: 12px;
+  width: 40%;
+}
+
+.skeletonPct {
+  height: 18px;
+  width: 60px;
+  margin-bottom: var(--space-1);
+}
+
+.skeletonPrice {
+  height: 12px;
+  width: 50px;
+  margin-left: auto;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
