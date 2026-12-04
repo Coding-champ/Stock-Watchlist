@@ -2,7 +2,7 @@
 
 They pin the current behaviour so the router can be split safely.
 """
-from datetime import date
+from datetime import date, datetime
 
 from fastapi.testclient import TestClient
 
@@ -62,6 +62,22 @@ def test_list_stocks_in_watchlist_ordered_by_position(client, make_watchlist, ma
     assert [s["ticker_symbol"] for s in body] == ["FIRST", "SECOND"]
     assert all(s["watchlist_id"] == watchlist.id for s in body)
     assert [s["position"] for s in body] == [0, 1]
+    assert all(s["watchlist_added_at"] for s in body)
+
+
+def test_list_stocks_in_watchlist_includes_membership_timestamp(client, db_session, make_watchlist, make_stock):
+    watchlist = make_watchlist()
+    stock = make_stock("SAP", watchlist=watchlist)
+    entry = db_session.query(models.StockInWatchlist).filter_by(
+        watchlist_id=watchlist.id, stock_id=stock.id
+    ).one()
+    entry.created_at = datetime(2024, 1, 2, 12, 30)
+    db_session.flush()
+
+    response = client.get("/stocks/", params={"watchlist_id": watchlist.id})
+
+    assert response.status_code == 200
+    assert response.json()[0]["watchlist_added_at"] == "2024-01-02T12:30:00"
 
 
 def test_get_stock_not_found(client):

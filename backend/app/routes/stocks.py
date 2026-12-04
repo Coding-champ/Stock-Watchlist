@@ -231,8 +231,20 @@ def get_stocks(
         
         # Convert to Stock objects for response
         stocks = []
+        watchlist_context_fields = {
+            'watchlist_id',
+            'position',
+            'observation_reasons',
+            'observation_notes',
+            'exchange',
+            'currency',
+            'watchlist_added_at',
+        }
         for stock_dict in stocks_data:
-            stock = StockModel(**{k: v for k, v in stock_dict.items() if k not in ['watchlist_id', 'position', 'observation_reasons', 'observation_notes', 'exchange', 'currency']})
+            stock = StockModel(**{
+                k: v for k, v in stock_dict.items()
+                if k not in watchlist_context_fields
+            })
             # Attach watchlist context for API compatibility
             stock.watchlist_id = stock_dict.get('watchlist_id')
             stock.position = stock_dict.get('position')
@@ -240,6 +252,7 @@ def get_stocks(
             stock.observation_notes = stock_dict.get('observation_notes')
             stock.exchange = stock_dict.get('exchange')
             stock.currency = stock_dict.get('currency')
+            stock.watchlist_added_at = stock_dict.get('watchlist_added_at')
             
             # Get latest stock data from new price_data table
             latest_data = _get_latest_stock_data(db, stock.id)
@@ -517,6 +530,7 @@ def get_stock(
             stock.observation_notes = watchlist_entry.observation_notes
             stock.exchange = watchlist_entry.exchange
             stock.currency = watchlist_entry.currency
+            stock.watchlist_added_at = watchlist_entry.created_at
     
     # Get latest stock data from new price_data table
     latest_data = _get_latest_stock_data(db, stock_id)
@@ -1079,6 +1093,7 @@ def update_stock(
             db_stock.observation_notes = watchlist_entry.observation_notes
             db_stock.exchange = watchlist_entry.exchange
             db_stock.currency = watchlist_entry.currency
+            db_stock.watchlist_added_at = watchlist_entry.created_at
     
     return db_stock
 

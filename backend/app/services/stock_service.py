@@ -248,6 +248,7 @@ class StockService:
                     "currency": entry.currency,
                     "observation_reasons": entry.observation_reasons,
                     "observation_notes": entry.observation_notes,
+                    "watchlist_added_at": entry.created_at,
                     "created_at": stock.created_at,
                     "updated_at": stock.updated_at
                 }

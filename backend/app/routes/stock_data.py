@@ -36,15 +36,22 @@ def get_stock_data(
     stock_id: int,
     skip: int = 0, 
     limit: int = 100, 
+    start_date: Optional[date] = Query(None, description="Return price data from this date onward"),
     db: Session = Depends(get_db)
 ):
     """Get historical price data for a stock from the database"""
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
     
     # Get historical data from stock_price_data table
-    price_data = db.query(StockPriceDataModel).filter(
+    query = db.query(StockPriceDataModel).filter(
         StockPriceDataModel.stock_id == stock_id
-    ).order_by(desc(StockPriceDataModel.date)).offset(skip).limit(limit).all()
+    )
+    if start_date:
+        price_data = query.filter(
+            StockPriceDataModel.date >= start_date
+        ).order_by(StockPriceDataModel.date).all()
+    else:
+        price_data = query.order_by(desc(StockPriceDataModel.date)).offset(skip).limit(limit).all()
     
     # Convert to StockData schema
     stock_data_list = []

@@ -501,6 +501,7 @@ class Stock(StockBase):
     observation_notes: Optional[str] = None  # From StockInWatchlist
     exchange: Optional[str] = None  # From StockInWatchlist
     currency: Optional[str] = None  # From StockInWatchlist
+    watchlist_added_at: Optional[datetime] = None
     expiry_enabled: bool = False
     expiry_date: Optional[datetime] = None
     created_at: datetime

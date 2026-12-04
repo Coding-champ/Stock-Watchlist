@@ -1,4 +1,5 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import StockTable from './StockTable';
 
@@ -9,7 +10,8 @@ beforeEach(() => {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve([
-          { current_price: 123.45, timestamp: 1690000000 }
+          { current_price: 100, timestamp: '2024-01-01T00:00:00' },
+          { current_price: 110, timestamp: '2024-01-02T00:00:00' }
         ])
       });
     }
@@ -27,29 +29,37 @@ beforeEach(() => {
 
 afterEach(() => {
   global.fetch = undefined;
+  jest.restoreAllMocks();
 });
 
 test('renders BMW.DE with euro currency symbol and localized quote type', async () => {
+  jest.spyOn(Date, 'now').mockReturnValue(new Date('2024-01-03T12:00:00').getTime());
+
   const stock = {
     id: 1,
     name: 'Bayerische Motoren Werke AG',
     ticker_symbol: 'BMW.DE',
-    exchange: 'BMW.DE'
+    exchange: 'BMW.DE',
+    created_at: '2020-01-01T00:00:00',
+    watchlist_added_at: '2024-01-01T12:00:00'
   };
 
+  const queryClient = new QueryClient();
   const { container } = render(
-    <StockTable
-      stocks={[stock]}
-      watchlists={[]}
-      currentWatchlistId={null}
-      onStockClick={() => {}}
-      onDeleteStock={() => {}}
-      onMoveStock={() => {}}
-      onCopyStock={() => {}}
-      onUpdateMarketData={() => {}}
-      onShowChart={() => {}}
-      onShowToast={() => {}}
-    />
+    <QueryClientProvider client={queryClient}>
+      <StockTable
+        stocks={[stock]}
+        watchlists={[]}
+        currentWatchlistId={null}
+        onStockClick={() => {}}
+        onDeleteStock={() => {}}
+        onMoveStock={() => {}}
+        onCopyStock={() => {}}
+        onUpdateMarketData={() => {}}
+        onShowChart={() => {}}
+        onShowToast={() => {}}
+      />
+    </QueryClientProvider>
   );
 
   // Wait for the component to finish async fetches and render price (not the '-' placeholder)
@@ -62,6 +72,16 @@ test('renders BMW.DE with euro currency symbol and localized quote type', async 
 
   const priceEl = container.querySelector('.stock-card__price-value');
   expect(priceEl.textContent).toMatch(/€/);
+
+  const sparklineRequest = global.fetch.mock.calls.find(([url]) => String(url).includes('/stock-data/1'));
+  expect(String(sparklineRequest[0])).toContain('start_date=2024-01-01');
+
+  await waitFor(() => {
+    const watchlistMetric = Array.from(container.querySelectorAll('.performance-metric'))
+      .find((metric) => metric.querySelector('.performance-metric__label')?.textContent === 'Watchlist');
+    expect(watchlistMetric.querySelector('.performance-metric__value').textContent).toBe('+10,00 %');
+    expect(watchlistMetric.querySelector('.performance-metric__hint').textContent).toBe('2 Tage');
+  });
 
   // Subtitle should contain the localized label (default fallback is 'Aktie') and the ticker
   const subtitleRegex = /Aktie\s*·\s*Ticker\s*BMW\.DE/;

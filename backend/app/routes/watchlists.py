@@ -115,6 +115,7 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
             "updated_at": stock.updated_at,
             "watchlist_id": entry.watchlist_id,
             "position": entry.position,
+            "watchlist_added_at": entry.created_at,
             "observation_reasons": entry.observation_reasons or [],
             "observation_notes": entry.observation_notes,
             "exchange": entry.exchange,

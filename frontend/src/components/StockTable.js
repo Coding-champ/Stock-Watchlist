@@ -17,6 +17,17 @@ const PERFORMANCE_SORT_KEYS = {
   WEEK: 'week_performance'
 };
 
+function getSparklineCacheKey(stock) {
+  return `${stock.id}:${stock.watchlist_added_at || ''}`;
+}
+
+function getSparklineSeriesForStock(stock, seriesById) {
+  const series = seriesById[stock.id];
+  return series && series.watchlistAddedAt === (stock.watchlist_added_at || null)
+    ? series
+    : null;
+}
+
 const OBSERVATION_REASON_LABELS = {
   chart_technical: 'Charttechnische Indikatoren',
   earnings: 'Earnings Berichte',
@@ -48,7 +59,7 @@ function StockTable({
   const [sparklineSeries, setSparklineSeries] = useState({});
   const [extendedDataMap, setExtendedDataMap] = useState({});
   const fetchedExtendedIdsRef = useRef(new Set());
-  const fetchedSparklineIdsRef = useRef(new Set());
+  const fetchedSparklineKeysRef = useRef(new Set());
   const [alertModalStock, setAlertModalStock] = useState(null);
   const [editObservationsStock, setEditObservationsStock] = useState(null);
   
@@ -195,7 +206,7 @@ function StockTable({
 
   const getPerformanceScore = (stock, key) => {
     const latestData = stock.latest_data || stock.latestData || {};
-    const sparkData = sparklineSeries[stock.id]?.values || [];
+    const sparkData = getSparklineSeriesForStock(stock, sparklineSeries)?.values || [];
     const displayPrice = typeof latestData.current_price === 'number'
       ? latestData.current_price
       : (sparkData.length ? sparkData[sparkData.length - 1] : null);
@@ -404,12 +415,12 @@ function StockTable({
   useEffect(() => {
     if (!stocks || stocks.length === 0) {
       setSparklineSeries({});
-      fetchedSparklineIdsRef.current.clear();
+      fetchedSparklineKeysRef.current.clear();
       return;
     }
 
     // Only fetch sparklines for stocks we haven't fetched yet
-    const pendingStocks = stocks.filter((stock) => !fetchedSparklineIdsRef.current.has(stock.id));
+    const pendingStocks = stocks.filter((stock) => !fetchedSparklineKeysRef.current.has(getSparklineCacheKey(stock)));
     if (pendingStocks.length === 0) {
       return;
     }
@@ -420,7 +431,11 @@ function StockTable({
       const responses = await Promise.all(
         pendingStocks.map(async (stock) => {
           try {
-            const url = `${API_BASE}/stock-data/${stock.id}?limit=${SPARKLINE_POINT_LIMIT}`;
+            const watchlistAddedAt = stock.watchlist_added_at || null;
+            const query = watchlistAddedAt
+              ? `?start_date=${encodeURIComponent(watchlistAddedAt.slice(0, 10))}`
+              : `?limit=${SPARKLINE_POINT_LIMIT}`;
+            const url = `${API_BASE}/stock-data/${stock.id}${query}`;
             const response = await fetch(url);
             if (!response.ok) {
               throw new Error(`Request failed: ${response.status}`);
@@ -430,6 +445,8 @@ function StockTable({
             const ordered = filtered.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
             return {
               id: stock.id,
+              cacheKey: getSparklineCacheKey(stock),
+              watchlistAddedAt,
               values: ordered.map((entry) => entry.current_price),
               timestamps: ordered.map((entry) => entry.timestamp)
             };
@@ -445,9 +462,9 @@ function StockTable({
       }
 
       const updates = {};
-      responses.forEach(({ id, values, timestamps }) => {
-        fetchedSparklineIdsRef.current.add(id);
-        updates[id] = { values, timestamps };
+      responses.forEach(({ id, cacheKey, watchlistAddedAt, values, timestamps }) => {
+        fetchedSparklineKeysRef.current.add(cacheKey);
+        updates[id] = { values, timestamps, watchlistAddedAt };
       });
 
       setSparklineSeries((prev) => ({ ...prev, ...updates }));
@@ -594,8 +611,9 @@ function StockTable({
 
   const enrichedStocks = sortedStocks.map((stock) => {
     const latestData = stock.latest_data || stock.latestData || {};
-    const priceTimestamp = latestData.timestamp || (sparklineSeries[stock.id]?.timestamps?.slice(-1)[0] || null);
-    const sparkData = sparklineSeries[stock.id]?.values || [];
+    const sparkline = getSparklineSeriesForStock(stock, sparklineSeries);
+    const priceTimestamp = latestData.timestamp || (sparkline?.timestamps?.slice(-1)[0] || null);
+    const sparkData = sparkline?.values || [];
     const displayPrice = typeof latestData.current_price === 'number'
       ? latestData.current_price
       : (sparkData.length ? sparkData[sparkData.length - 1] : null);
@@ -626,7 +644,7 @@ function StockTable({
       ? ((displayPrice - priceData.fifty_two_week_low) / (priceData.fifty_two_week_high - priceData.fifty_two_week_low)) * 100
       : null;
     
-  const watchlistDuration = formatWatchlistDuration(stock.created_at);
+  const watchlistDuration = formatWatchlistDuration(stock.watchlist_added_at);
     const chartId = `sparkline-${stock.id}`;
     const observationReasons = Array.isArray(stock.observation_reasons) ? stock.observation_reasons : [];
     const observationNote = typeof stock.observation_notes === 'string' ? stock.observation_notes : null;
