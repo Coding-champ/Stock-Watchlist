@@ -25,9 +25,15 @@ function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onW
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const payload = {
+        ...formData,
+        expiry_date: formData.expiry_enabled && formData.expiry_date
+          ? new Date(`${formData.expiry_date}T23:59:59`).toISOString()
+          : null
+      };
       const created = await fetchApi(`/watchlists/`, {
         method: 'POST',
-        body: formData,
+        body: payload,
         onError: (err) => {
           if (onShowToast) {
             onShowToast(`Erstellung fehlgeschlagen · ${err.message || 'Fehler'}`, 'error');
