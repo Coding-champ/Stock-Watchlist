@@ -12,6 +12,7 @@ from backend.app.models import (
 )
 from backend.app.database import get_db
 from backend.app.services.stock_query_service import StockQueryService
+from backend.app.services.stock_service import get_watchlist_entry_timestamp
 from datetime import datetime
 import logging
 
@@ -38,7 +39,10 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
     
     # OPTIMIZATION: Use eager loading to fetch stocks in one query instead of N+1
     stocks_in_watchlist = db.query(StockInWatchlistModel)\
-        .options(joinedload(StockInWatchlistModel.stock))\
+        .options(
+            joinedload(StockInWatchlistModel.stock),
+            joinedload(StockInWatchlistModel.watchlist),
+        )\
         .filter(StockInWatchlistModel.watchlist_id == watchlist_id)\
         .order_by(StockInWatchlistModel.position)\
         .all()
@@ -115,7 +119,7 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
             "updated_at": stock.updated_at,
             "watchlist_id": entry.watchlist_id,
             "position": entry.position,
-            "watchlist_added_at": entry.created_at,
+            "watchlist_added_at": get_watchlist_entry_timestamp(entry),
             "observation_reasons": entry.observation_reasons or [],
             "observation_notes": entry.observation_notes,
             "exchange": entry.exchange,

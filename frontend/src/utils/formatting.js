@@ -171,15 +171,15 @@ export function formatPercent(value) {
 
 /**
  * Format watchlist duration in days
- * @param {string|Date} createdAt - The creation timestamp
+ * @param {string|Date} watchlistAddedAt - The watchlist entry timestamp
  * @returns {string|null} Formatted duration string or null
  */
-export function formatWatchlistDuration(createdAt) {
-  if (!createdAt) {
+export function formatWatchlistDuration(watchlistAddedAt) {
+  if (!watchlistAddedAt) {
     return null;
   }
 
-  const created = new Date(createdAt);
+  const created = new Date(watchlistAddedAt);
   if (Number.isNaN(created.getTime())) {
     return null;
   }

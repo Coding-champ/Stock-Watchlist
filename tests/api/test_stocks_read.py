@@ -67,6 +67,7 @@ def test_list_stocks_in_watchlist_ordered_by_position(client, make_watchlist, ma
 
 def test_list_stocks_in_watchlist_includes_membership_timestamp(client, db_session, make_watchlist, make_stock):
     watchlist = make_watchlist()
+    watchlist.created_at = datetime(2023, 1, 1, 12, 0)
     stock = make_stock("SAP", watchlist=watchlist)
     entry = db_session.query(models.StockInWatchlist).filter_by(
         watchlist_id=watchlist.id, stock_id=stock.id
@@ -78,6 +79,22 @@ def test_list_stocks_in_watchlist_includes_membership_timestamp(client, db_sessi
 
     assert response.status_code == 200
     assert response.json()[0]["watchlist_added_at"] == "2024-01-02T12:30:00"
+
+
+def test_watchlist_added_at_is_not_before_watchlist_creation(client, db_session, make_watchlist, make_stock):
+    watchlist = make_watchlist()
+    stock = make_stock("LEGACY", watchlist=watchlist)
+    entry = db_session.query(models.StockInWatchlist).filter_by(
+        watchlist_id=watchlist.id, stock_id=stock.id
+    ).one()
+    watchlist.created_at = datetime(2026, 1, 1, 8, 0)
+    entry.created_at = datetime(2025, 11, 3, 8, 0)
+    db_session.flush()
+
+    response = client.get("/stocks/", params={"watchlist_id": watchlist.id})
+
+    assert response.status_code == 200
+    assert response.json()[0]["watchlist_added_at"] == "2026-01-01T08:00:00"
 
 
 def test_get_stock_not_found(client):

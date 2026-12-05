@@ -1,17 +1,17 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import StockTable from './StockTable';
+import StockTable from '../../components/StockTable';
 
 // Mock global fetch used by StockTable for sparklines and extended data
 beforeEach(() => {
   global.fetch = jest.fn((url) => {
-    if (String(url).includes('/stock-data/1')) {
+    if (String(url).includes('/stocks/1/price-history')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve([
-          { current_price: 100, timestamp: '2024-01-01T00:00:00' },
-          { current_price: 110, timestamp: '2024-01-02T00:00:00' }
+          { close: 100, date: '2024-01-01' },
+          { close: 110, date: '2024-01-02' }
         ])
       });
     }
@@ -73,7 +73,7 @@ test('renders BMW.DE with euro currency symbol and localized quote type', async 
   const priceEl = container.querySelector('.stock-card__price-value');
   expect(priceEl.textContent).toMatch(/€/);
 
-  const sparklineRequest = global.fetch.mock.calls.find(([url]) => String(url).includes('/stock-data/1'));
+  const sparklineRequest = global.fetch.mock.calls.find(([url]) => String(url).includes('/stocks/1/price-history'));
   expect(String(sparklineRequest[0])).toContain('start_date=2024-01-01');
 
   await waitFor(() => {

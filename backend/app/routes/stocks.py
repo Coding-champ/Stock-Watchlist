@@ -28,7 +28,7 @@ from backend.app.services.yfinance_service import (
     calculate_technical_indicators
 )
 from backend.app.services.cache_service import StockDataCacheService
-from backend.app.services.stock_service import StockService
+from backend.app.services.stock_service import StockService, get_watchlist_entry_timestamp
 from backend.app.services.historical_price_service import HistoricalPriceService
 from backend.app.services.fundamental_data_service import FundamentalDataService
 from backend.app.services.technical_indicators_service import calculate_rsi as ta_calculate_rsi, calculate_macd as ta_calculate_macd
@@ -530,7 +530,7 @@ def get_stock(
             stock.observation_notes = watchlist_entry.observation_notes
             stock.exchange = watchlist_entry.exchange
             stock.currency = watchlist_entry.currency
-            stock.watchlist_added_at = watchlist_entry.created_at
+            stock.watchlist_added_at = get_watchlist_entry_timestamp(watchlist_entry)
     
     # Get latest stock data from new price_data table
     latest_data = _get_latest_stock_data(db, stock_id)
@@ -1093,7 +1093,7 @@ def update_stock(
             db_stock.observation_notes = watchlist_entry.observation_notes
             db_stock.exchange = watchlist_entry.exchange
             db_stock.currency = watchlist_entry.currency
-            db_stock.watchlist_added_at = watchlist_entry.created_at
+            db_stock.watchlist_added_at = get_watchlist_entry_timestamp(watchlist_entry)
     
     return db_stock
 

@@ -7,7 +7,7 @@ import StockCard from './StockCard';
 import ActionMenu from './ActionMenu';
 import DeleteConfirmationModal from './DeleteConfirmationModal';
 import TransferModal from './TransferModal';
-import { useStockData } from '../hooks/useStockData';
+import { getSparklineSeriesForStock, useStockData } from '../hooks/useStockData';
 import { useStockSelection } from '../hooks/useStockSelection';
 import { useStockSorting } from '../hooks/useStockSorting';
 import { useActionMenu } from '../hooks/useActionMenu';
@@ -174,8 +174,9 @@ function StockTable({
 
   const enrichedStocks = sortedStocks.map((stock) => {
     const latestData = stock.latest_data || stock.latestData || {};
-    const priceTimestamp = latestData.timestamp || (sparklineSeries[stock.id]?.timestamps?.slice(-1)[0] || null);
-    const sparkData = sparklineSeries[stock.id]?.values || [];
+    const sparkline = getSparklineSeriesForStock(stock, sparklineSeries);
+    const priceTimestamp = latestData.timestamp || (sparkline?.timestamps?.slice(-1)[0] || null);
+    const sparkData = sparkline?.values || [];
     const displayPrice = typeof latestData.current_price === 'number'
       ? latestData.current_price
       : (sparkData.length ? sparkData[sparkData.length - 1] : null);
@@ -204,7 +205,7 @@ function StockTable({
       ? ((displayPrice - priceData.fifty_two_week_low) / (priceData.fifty_two_week_high - priceData.fifty_two_week_low)) * 100
       : null;
 
-    const watchlistDuration = formatWatchlistDuration(stock.created_at);
+    const watchlistDuration = formatWatchlistDuration(stock.watchlist_added_at);
     const chartId = `sparkline-${stock.id}`;
     const observationReasons = Array.isArray(stock.observation_reasons) ? stock.observation_reasons : [];
     const observationNote = typeof stock.observation_notes === 'string' ? stock.observation_notes : null;

@@ -17,6 +17,16 @@ from backend.app.services.fundamental_data_service import FundamentalDataService
 logger = logging.getLogger(__name__)
 
 
+def get_watchlist_entry_timestamp(entry: StockInWatchlist) -> Optional[datetime]:
+    watchlist_created_at = entry.watchlist.created_at if entry.watchlist else None
+    # Legacy migration could copy the stock's timestamp onto the association.
+    if watchlist_created_at and (
+        entry.created_at is None or entry.created_at < watchlist_created_at
+    ):
+        return watchlist_created_at
+    return entry.created_at
+
+
 class StockService:
     """Service for managing stocks and their watchlist associations"""
     
@@ -221,7 +231,8 @@ class StockService:
             entries = self.db.query(StockInWatchlist).filter(
                 StockInWatchlist.watchlist_id == watchlist_id
             ).options(
-                joinedload(StockInWatchlist.stock)
+                joinedload(StockInWatchlist.stock),
+                joinedload(StockInWatchlist.watchlist),
             ).order_by(StockInWatchlist.position).all()
             
             # Format for API compatibility
@@ -248,7 +259,7 @@ class StockService:
                     "currency": entry.currency,
                     "observation_reasons": entry.observation_reasons,
                     "observation_notes": entry.observation_notes,
-                    "watchlist_added_at": entry.created_at,
+                    "watchlist_added_at": get_watchlist_entry_timestamp(entry),
                     "created_at": stock.created_at,
                     "updated_at": stock.updated_at
                 }

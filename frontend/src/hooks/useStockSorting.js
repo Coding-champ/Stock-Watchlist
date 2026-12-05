@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { calculatePerformance, normalizeSortScore } from '../utils/calculations';
 import { PERFORMANCE_SORT_KEYS } from '../constants/stockTable';
+import { getSparklineSeriesForStock } from './useStockData';
 
 const LATEST_DATA_SORT_KEYS = new Set(['current_price', 'pe_ratio', 'rsi', 'volatility']);
 
@@ -9,7 +10,7 @@ export function useStockSorting(sparklineSeries, extendedDataMap) {
 
   const getPerformanceScore = (stock, key) => {
     const latestData = stock.latest_data || stock.latestData || {};
-    const sparkData = sparklineSeries[stock.id]?.values || [];
+    const sparkData = getSparklineSeriesForStock(stock, sparklineSeries)?.values || [];
     const displayPrice = typeof latestData.current_price === 'number'
       ? latestData.current_price
       : (sparkData.length ? sparkData[sparkData.length - 1] : null);

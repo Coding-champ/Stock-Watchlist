@@ -9,20 +9,33 @@ function extractPriceRows(payload) {
   return [];
 }
 
+function getSparklineCacheKey(stock) {
+  return `${stock.id}:${stock.watchlist_added_at || ''}`;
+}
+
+export function getSparklineSeriesForStock(stock, seriesById) {
+  const series = seriesById[stock.id];
+  return series && series.watchlistAddedAt === (stock.watchlist_added_at || null)
+    ? series
+    : null;
+}
+
 export function useStockData(stocks) {
   const [sparklineSeries, setSparklineSeries] = useState({});
   const [extendedDataMap, setExtendedDataMap] = useState({});
   const fetchedExtendedIdsRef = useRef(new Set());
-  const fetchedSparklineIdsRef = useRef(new Set());
+  const fetchedSparklineKeysRef = useRef(new Set());
 
   useEffect(() => {
     if (!stocks || stocks.length === 0) {
       setSparklineSeries({});
-      fetchedSparklineIdsRef.current.clear();
+      fetchedSparklineKeysRef.current.clear();
       return undefined;
     }
 
-    const pendingStocks = stocks.filter((stock) => !fetchedSparklineIdsRef.current.has(stock.id));
+    const pendingStocks = stocks.filter((stock) => (
+      !fetchedSparklineKeysRef.current.has(getSparklineCacheKey(stock))
+    ));
     if (pendingStocks.length === 0) {
       return undefined;
     }
@@ -32,8 +45,12 @@ export function useStockData(stocks) {
     const loadSparklines = async () => {
       const responses = await Promise.all(
         pendingStocks.map(async (stock) => {
+          const watchlistAddedAt = stock.watchlist_added_at || null;
           try {
-            const url = `${API_BASE}/stocks/${stock.id}/price-history?limit=${SPARKLINE_POINT_LIMIT}`;
+            const query = watchlistAddedAt
+              ? `?start_date=${encodeURIComponent(watchlistAddedAt.slice(0, 10))}`
+              : `?limit=${SPARKLINE_POINT_LIMIT}`;
+            const url = `${API_BASE}/stocks/${stock.id}/price-history${query}`;
             const response = await fetch(url, {
               headers: { Accept: 'application/json' },
             });
@@ -51,12 +68,20 @@ export function useStockData(stocks) {
 
             return {
               id: stock.id,
+              cacheKey: getSparklineCacheKey(stock),
+              watchlistAddedAt,
               values: rows.map((entry) => entry.price),
               timestamps: rows.map((entry) => entry.timestamp),
             };
           } catch (error) {
             console.error(`Fehler beim Laden der Kursverlaufdaten für Aktie ${stock.id}:`, error);
-            return { id: stock.id, values: [], timestamps: [] };
+            return {
+              id: stock.id,
+              cacheKey: getSparklineCacheKey(stock),
+              watchlistAddedAt,
+              values: [],
+              timestamps: [],
+            };
           }
         })
       );
@@ -66,9 +91,9 @@ export function useStockData(stocks) {
       }
 
       const updates = {};
-      responses.forEach(({ id, values, timestamps }) => {
-        fetchedSparklineIdsRef.current.add(id);
-        updates[id] = { values, timestamps };
+      responses.forEach(({ id, cacheKey, watchlistAddedAt, values, timestamps }) => {
+        fetchedSparklineKeysRef.current.add(cacheKey);
+        updates[id] = { values, timestamps, watchlistAddedAt };
       });
 
       setSparklineSeries((prev) => ({ ...prev, ...updates }));
