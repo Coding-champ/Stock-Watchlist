@@ -1,4 +1,3 @@
-import React from 'react';
 import { formatPercent, formatSignedCurrency } from '../utils/formatting';
 
 function PerformanceMetric({ label, data, hint, stock }) {

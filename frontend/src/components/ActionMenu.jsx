@@ -1,4 +1,3 @@
-import React from 'react';
 import { createPortal } from 'react-dom';
 import styles from './StockTable.module.css';
 
@@ -15,8 +14,6 @@ function ActionMenu({
   setAlertModalStock,
   setEditObservationsStock,
   onUpdateMarketData,
-  onShowChart,
-  onStockClick,
   openTransferPanel,
   transferContext,
   handleTransferSelectionChange,
@@ -76,22 +73,6 @@ function ActionMenu({
               onClick={(event) => {
                 event.stopPropagation();
                 closeMenu();
-                if (typeof onShowChart === 'function') {
-                  onShowChart(stock);
-                } else if (typeof onStockClick === 'function') {
-                  onStockClick(stock);
-                }
-              }}
-            >
-              <span>Chart anzeigen</span>
-            </button>
-            <button
-              type="button"
-              className="action-menu__item"
-              role="menuitem"
-              onClick={(event) => {
-                event.stopPropagation();
-                closeMenu();
                 setAlertModalStock(stock);
               }}
             >
@@ -107,7 +88,7 @@ function ActionMenu({
                 setEditObservationsStock(stock);
               }}
             >
-              <span>Beobachtungen bearbeiten</span>
+              <span>Notizen bearbeiten</span>
             </button>
             <button
               type="button"

@@ -1,4 +1,3 @@
-import React from 'react';
 import { formatPrice } from '../utils/currencyUtils';
 import { formatTime } from '../utils/formatting';
 import { getInitials } from '../utils/tableHelpers';
