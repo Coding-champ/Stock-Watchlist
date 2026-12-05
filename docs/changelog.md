@@ -1,5 +1,14 @@
 ## Change Log
 
+### 2026-12-05 (Vorbereitungen für weiteres Refactoring)
+- CI-Pipeline etabliert: ruff, pytest und ESLint
+- Endpoint /peers: Gibt echten Werte oder eine leere Liste zurück. Keine Mockdaten.
+- Der Produktions-Build funktioniert jetzt: nach npm run build erreicht das Frontend die API unter derselben Adresse.
+- Die Index-Statistiken nutzen die normale API-Basis statt fest eingetragener Ports.
+- Alerts vom Typ ma_cross, percent_from_sma, trailing_stop, earnings und volume_spike können nun ausgelöst werden - vorher nicht erreichbar.
+- Warmup-Berechnung korrigiert: einige Chart-Indikatoren haben am linken Rand wieder Werte.
+- Kopieren in eine Watchlist, in der die Aktie schon ist, gibt jetzt 409 zurück statt 201.
+
 ### 2026-12-05 (Priorität-1-Refactoring)
 - Theme-Vertrag vereinheitlicht: Doppelte Theme-Definition im Backend konsolidiert, einheitliches Array-Format mit abgestimmten CSS-Design-Tokens (`variables`) bereitgestellt und Theme-Ladevorgang im Frontend normalisiert
 - API-Verträge korrigiert: Aufrufe von nicht existierendem `/stock-data/:id` auf `/stocks/:id/price-history` umgestellt, `limit`-Parameter validiert und Detail-/Extended-Data-Antworten um strukturierte Kennzahlen-Gruppen ergänzt
