@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import API_BASE from '../../config';
 import { DISPLAY_DECIMAL_PLACES, DISPLAY_LOCALE, formatDisplayNumber } from '../../utils/numberFormatting';
+import ConfirmDialogModal from '../ConfirmDialogModal';
 import './PortfolioView.css';
 
 const EMPTY_FORM = {
@@ -35,6 +36,8 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
   const [buyForm, setBuyForm] = useState({ quantity: '', purchase_price: '' });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [pendingDeleteHolding, setPendingDeleteHolding] = useState(null);
+  const [deletingHolding, setDeletingHolding] = useState(false);
 
   const loadPortfolio = useCallback(async () => {
     try {
@@ -106,19 +109,27 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
     }
   };
 
-  const deleteHolding = async (holding) => {
-    if (!window.confirm(`${holding.ticker_symbol} vollständig aus dem Portfolio löschen?`)) return;
+  const deleteHolding = (holding) => {
+    setPendingDeleteHolding(holding);
+  };
+
+  const confirmDeleteHolding = async () => {
+    if (!pendingDeleteHolding) return;
     try {
-      const response = await fetch(`${API_BASE}/portfolio/holdings/${holding.id}`, { method: 'DELETE' });
+      setDeletingHolding(true);
+      const response = await fetch(`${API_BASE}/portfolio/holdings/${pendingDeleteHolding.id}`, { method: 'DELETE' });
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.detail || `HTTP ${response.status}`);
       }
+      setPendingDeleteHolding(null);
       showToast?.('Position gelöscht', 'success');
       await loadPortfolio();
     } catch (error) {
       console.error('Error deleting portfolio holding:', error);
       showToast?.(error.message || 'Position konnte nicht gelöscht werden', 'error');
+    } finally {
+      setDeletingHolding(false);
     }
   };
 
@@ -240,6 +251,17 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
           </div>
         )}
       </section>
+      <ConfirmDialogModal
+        isOpen={Boolean(pendingDeleteHolding)}
+        title="Position löschen?"
+        message={pendingDeleteHolding ? `${pendingDeleteHolding.ticker_symbol} vollständig aus dem Portfolio löschen?` : ''}
+        note="Diese Aktion kann nicht rückgängig gemacht werden."
+        confirmLabel="Löschen"
+        confirmBusyLabel="Wird gelöscht..."
+        isBusy={deletingHolding}
+        onClose={() => setPendingDeleteHolding(null)}
+        onConfirm={confirmDeleteHolding}
+      />
     </main>
   );
 }

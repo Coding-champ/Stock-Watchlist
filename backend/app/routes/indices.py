@@ -611,7 +611,7 @@ def remove_constituent(
 @router.get("/{ticker_symbol}/statistics")
 def get_index_statistics(
     ticker_symbol: str,
-    risk_free_rate: float = Query(0.04, description="Annual risk-free rate (default 4%)"),
+    risk_free_rate: float = Query(0.04, ge=0, le=1, description="Annual risk-free rate (default 4%)"),
     db: Session = Depends(get_db)
 ):
     """

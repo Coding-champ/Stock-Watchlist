@@ -229,8 +229,6 @@ function CalculatedMetricsTab({ stockId, isActive = true, prefetch = false, char
     } catch (err) {
       // Don't treat AbortError as an error state the user needs to see
       if (err && err.name === 'AbortError') {
-        // aborted - no further state updates
-        // console.log('loadMetrics aborted');
         return;
       }
       console.error('Error loading calculated metrics:', err);

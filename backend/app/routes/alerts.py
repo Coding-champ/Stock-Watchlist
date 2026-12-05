@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from backend.app import schemas
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/alerts", tags=["alerts"])
 
 @router.get("/", response_model=List[schemas.Alert])
 def get_alerts(
-    stock_id: Optional[int] = None,
+    stock_id: Optional[int] = Query(None, ge=1, description="Filter by stock ID"),
     is_active: Optional[bool] = None,
     skip: int = 0,
     limit: int = 100,

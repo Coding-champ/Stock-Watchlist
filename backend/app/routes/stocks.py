@@ -214,7 +214,7 @@ def _normalize_observation_notes(note: Optional[str]) -> Optional[str]:
 
 @router.get("/", response_model=List[schemas.Stock])
 def get_stocks(
-    watchlist_id: Optional[int] = None,
+    watchlist_id: Optional[int] = Query(None, ge=1, description="Watchlist ID to filter stocks"),
     sort_by: Optional[str] = Query(None, description="Field to sort by"),
     sort_order: Optional[str] = Query("asc", description="Sort order: asc or desc"),
     skip: int = 0,
@@ -509,7 +509,7 @@ def list_stocks_performance(
 @router.get("/{stock_id}", response_model=schemas.Stock)
 def get_stock(
         stock_id: int,
-        watchlist_id: Optional[int] = None,
+        watchlist_id: Optional[int] = Query(None, ge=1, description="Watchlist context"),
         background_tasks: BackgroundTasks = None,
         db: Session = Depends(get_db)
     ):
@@ -1016,7 +1016,7 @@ def create_stock(
 def update_stock(
     stock_id: int,
     stock: schemas.StockUpdate,
-    watchlist_id: Optional[int] = Query(None, description="Watchlist context for observation data"),
+    watchlist_id: Optional[int] = Query(None, ge=1, description="Watchlist context for observation data"),
     db: Session = Depends(get_db)
 ):
     """
@@ -1084,7 +1084,7 @@ def update_stock(
 def move_stock(
     stock_id: int,
     move_data: schemas.StockMove,
-    source_watchlist_id: int = Query(..., description="Source watchlist ID"),
+    source_watchlist_id: int = Query(..., ge=1, description="Source watchlist ID"),
     db: Session = Depends(get_db)
 ):
     """Move a stock to another watchlist"""
@@ -1128,7 +1128,7 @@ def move_stock(
 def copy_stock(
     stock_id: int,
     copy_data: schemas.StockCopy,
-    source_watchlist_id: int = Query(..., description="Source watchlist ID"),
+    source_watchlist_id: int = Query(..., ge=1, description="Source watchlist ID"),
     db: Session = Depends(get_db)
 ):
     """Copy a stock to another watchlist"""
@@ -1170,7 +1170,7 @@ def copy_stock(
 @router.delete("/{stock_id}", status_code=204)
 def delete_stock(
     stock_id: int, 
-    watchlist_id: Optional[int] = Query(None, description="If provided, only remove from this watchlist"),
+    watchlist_id: Optional[int] = Query(None, ge=1, description="If provided, only remove from this watchlist"),
     delete_completely: bool = Query(False, description="Delete stock completely from database"),
     db: Session = Depends(get_db)
 ):
@@ -1681,7 +1681,7 @@ def get_stock_extended_data(
 @router.get("/{stock_id}/detailed", response_model=schemas.StockWithExtendedData)
 def get_stock_detailed(
     stock_id: int, 
-    watchlist_id: Optional[int] = Query(None, description="Optional watchlist context"),
+    watchlist_id: Optional[int] = Query(None, ge=1, description="Optional watchlist context"),
     force_refresh: bool = Query(False, description="Force refresh cache"),
     db: Session = Depends(get_db)
 ):
@@ -1962,7 +1962,7 @@ def get_stock_detailed(
 )
 def get_stock_with_calculated_metrics(
     stock_id: int, 
-    watchlist_id: Optional[int] = Query(None, description="Optional watchlist context"),
+    watchlist_id: Optional[int] = Query(None, ge=1, description="Optional watchlist context"),
     period: str = Query("1y", description="Historical data period: '1mo', '3mo', '6mo', '1y', '2y'"),
     force_refresh: bool = Query(False, description="Force cache refresh"),
     db: Session = Depends(get_db)

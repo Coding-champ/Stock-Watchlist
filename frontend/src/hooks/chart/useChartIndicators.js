@@ -63,7 +63,6 @@ export function useChartIndicators({
   // Invalidate cache when period/date range changes
   useEffect(() => {
     if (previousCacheKeyRef.current !== cacheKey) {
-      console.log(`[useChartIndicators] Cache invalidated: ${previousCacheKeyRef.current} → ${cacheKey}`);
       setIndicators({});
       indicatorsRef.current = {};
       inFlightIndicatorsRef.current.clear();

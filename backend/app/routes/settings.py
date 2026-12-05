@@ -38,6 +38,9 @@ THEMES = [
             "--brand-tab-hover-border": "rgba(124, 58, 237, 0.3)",
             "--brand-tab-active": "#7c3aed",
             "--brand-tab-active-bg": "rgba(124, 58, 237, 0.08)",
+            "--brand-surface": "#ffffff",
+            "--text-main": "#1f2937",
+            "--text-muted": "#6b7280",
         },
     ),
     schemas.ThemePalette(
@@ -64,6 +67,9 @@ THEMES = [
             "--brand-border": "rgba(234, 88, 12, 0.18)",
             "--brand-border-strong": "rgba(154, 52, 18, 0.38)",
             "--brand-surface-muted": "#fff7ed",
+            "--brand-surface": "#ffffff",
+            "--text-main": "#1f2937",
+            "--text-muted": "#6b7280",
         },
     ),
 ]

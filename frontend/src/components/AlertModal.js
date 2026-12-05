@@ -328,7 +328,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {isEarningsAlert && (
             <div className="form-group">
               <p className={styles.earningsInfo}>
-                📅 <strong>Earnings-Alarm:</strong> Sie werden benachrichtigt, wenn der nächste Earnings-Termin im gewählten Zeitraum liegt.
+                📅 <strong>Earnings-Alarm:</strong> Du wirst benachrichtigt, wenn der nächste Earnings-Termin im gewählten Zeitraum liegt.
               </p>
             </div>
           )}
@@ -337,7 +337,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           {isComposite && (
             <div className="form-group">
               <p className={styles.compositeInfo}>
-                ⚠️ <strong>Composite Alarme:</strong> Diese Funktion ist noch in Entwicklung. Erstellen Sie mehrere einzelne Alarme als Workaround.
+                ⚠️ <strong>Composite Alarme:</strong> Diese Funktion ist noch in Entwicklung. Erstelle mehrere einzelne Alarme als Workaround.
               </p>
             </div>
           )}
@@ -409,7 +409,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
         {/* Info-Hinweis */}
         <div className="info-hint">
           💡 <strong>Hinweis:</strong> Der Alarm wird ausgelöst, wenn die Bedingung erfüllt ist.
-          {!isEditMode && ' Sie können mehrere Alarme für eine Aktie erstellen.'}
+          {!isEditMode && ' Du kannst mehrere Alarme für eine Aktie erstellen.'} /* Wenn nicht im Bearbeitungsmodus */
         </div>
         </div>
       </div>

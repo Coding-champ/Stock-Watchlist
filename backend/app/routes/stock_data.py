@@ -29,46 +29,6 @@ router = APIRouter(prefix="/stock-data", tags=["stock-data"])
 logger = logging.getLogger(__name__)
 
 
-
-
-@router.get("/{stock_id}", response_model=List[schemas.StockData])
-def get_stock_data(
-    stock_id: int,
-    skip: int = 0, 
-    limit: int = 100, 
-    start_date: Optional[date] = Query(None, description="Return price data from this date onward"),
-    db: Session = Depends(get_db)
-):
-    """Get historical price data for a stock from the database"""
-    stock = StockQueryService(db).get_stock_id_or_404(stock_id)
-    
-    # Get historical data from stock_price_data table
-    query = db.query(StockPriceDataModel).filter(
-        StockPriceDataModel.stock_id == stock_id
-    )
-    if start_date:
-        price_data = query.filter(
-            StockPriceDataModel.date >= start_date
-        ).order_by(StockPriceDataModel.date).all()
-    else:
-        price_data = query.order_by(desc(StockPriceDataModel.date)).offset(skip).limit(limit).all()
-    
-    # Convert to StockData schema
-    stock_data_list = []
-    for price in price_data:
-        stock_data_list.append(schemas.StockData(
-            id=price.id,
-            stock_id=stock_id,
-            current_price=price.close,
-            pe_ratio=None,  # Not available in price data
-            rsi=None,
-            volatility=None,
-            timestamp=datetime.combine(price.date, datetime.min.time())
-        ))
-    
-    return stock_data_list
-
-
 def _get_chart_service(db: Session = Depends(get_db)) -> ChartDataService:
     return ChartDataService(db)
 

@@ -3,6 +3,7 @@ import { getAlertTypeLabel, getConditionLabel, getUnitForAlertType, formatNumber
 import { useAlerts } from '../../hooks/useAlerts';
 import API_BASE from '../../config';
 import { useQueryClient } from '@tanstack/react-query';
+import ConfirmDialogModal from '../ConfirmDialogModal';
 import styles from './AlertsView.module.css';
 
 function AlertsView({ showToast }) {
@@ -11,6 +12,8 @@ function AlertsView({ showToast }) {
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'inactive', 'triggered'
   const [sortBy, setSortBy] = useState('created'); // 'created', 'triggered', 'stock', 'type'
+  const [pendingDeleteAlertId, setPendingDeleteAlertId] = useState(null);
+  const [deletingAlert, setDeletingAlert] = useState(false);
 
   const loadAllData = useCallback(async () => {
     try {
@@ -50,8 +53,19 @@ function AlertsView({ showToast }) {
     await toggleAlert(alert);
   };
 
-  const handleDeleteAlert = async (alertId) => {
-    await deleteAlert(alertId);
+  const handleDeleteAlert = (alertId) => {
+    setPendingDeleteAlertId(alertId);
+  };
+
+  const confirmDeleteAlert = async () => {
+    if (!pendingDeleteAlertId) return;
+    try {
+      setDeletingAlert(true);
+      await deleteAlert(pendingDeleteAlertId);
+      setPendingDeleteAlertId(null);
+    } finally {
+      setDeletingAlert(false);
+    }
   };
 
   const handleCheckAll = async () => {
@@ -313,6 +327,17 @@ function AlertsView({ showToast }) {
           })}
         </div>
       )}
+      <ConfirmDialogModal
+        isOpen={Boolean(pendingDeleteAlertId)}
+        title="Alarm löschen?"
+        message="Möchten Sie diesen Alarm wirklich löschen?"
+        note="Diese Aktion kann nicht rückgängig gemacht werden."
+        confirmLabel="Löschen"
+        confirmBusyLabel="Wird gelöscht..."
+        isBusy={deletingAlert}
+        onClose={() => setPendingDeleteAlertId(null)}
+        onConfirm={confirmDeleteAlert}
+      />
     </div>
   );
 }

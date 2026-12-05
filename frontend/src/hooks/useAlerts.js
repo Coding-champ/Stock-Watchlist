@@ -52,11 +52,7 @@ export function useAlerts(stockId = null, showToast = null) {
   }, [loadAlerts, showToast, fetchApi]);
 
   // Delete alert
-  const deleteAlert = useCallback(async (alertId, skipConfirm = false) => {
-    if (!skipConfirm && !window.confirm('Möchten Sie diesen Alarm wirklich löschen?')) {
-      return false;
-    }
-
+  const deleteAlert = useCallback(async (alertId) => {
     try {
       await fetchApi(`/alerts/${alertId}`, {
         method: 'DELETE',

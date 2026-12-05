@@ -8,6 +8,7 @@ import FundamentalsTimeSeriesTab from './FundamentalsTimeSeriesTab';
 import SectorComparisonTab from './SectorComparisonTab';
 import AlertModal from './AlertModal';
 import StockModal from './StockModal';
+import ConfirmDialogModal from './ConfirmDialogModal';
 import { getUnitForAlertType, getAlertTypeLabel, getConditionLabel, formatNumber, formatPrice } from '../utils/currencyUtils';
 import { useAlerts } from '../hooks/useAlerts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -35,7 +36,7 @@ function formatFundamentalQuarter(fundamental) {
 
 function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvestmentCheck }) {
   const [chartLatestVwap, setChartLatestVwap] = useState(null);
-  const { alerts, loadAlerts, toggleAlert, deleteAlert } = useAlerts(stock.id);
+  const { alerts, loadAlerts, toggleAlert, deleteAlert } = useAlerts(stock.id, onShowToast);
   const queryClient = useQueryClient();
   const [extendedData, setExtendedData] = useState(null);
   const [latestFundamentals, setLatestFundamentals] = useState(null);
@@ -44,6 +45,8 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('chart');
   const [alertModalConfig, setAlertModalConfig] = useState(null);
+  const [pendingDeleteAlertId, setPendingDeleteAlertId] = useState(null);
+  const [deletingAlert, setDeletingAlert] = useState(false);
   const [showAlertPopover, setShowAlertPopover] = useState(false);
   const alertPopoverRef = useRef(null);
   const [benchmarkSymbol, setBenchmarkSymbol] = useState(() => inferDefaultBenchmark(stock.country));
@@ -147,8 +150,19 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
     }
   }, [stock.id, queryClient]);
 
-  const handleDeleteAlert = async (alertId) => {
-    await deleteAlert(alertId);
+  const handleDeleteAlert = (alertId) => {
+    setPendingDeleteAlertId(alertId);
+  };
+
+  const confirmDeleteAlert = async () => {
+    if (!pendingDeleteAlertId) return;
+    try {
+      setDeletingAlert(true);
+      await deleteAlert(pendingDeleteAlertId);
+      setPendingDeleteAlertId(null);
+    } finally {
+      setDeletingAlert(false);
+    }
   };
 
   const handleToggleAlert = async (alert) => {
@@ -1060,6 +1074,18 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
               }}
             />
           )}
+
+          <ConfirmDialogModal
+            isOpen={Boolean(pendingDeleteAlertId)}
+            title="Alarm löschen?"
+            message="Möchten Sie diesen Alarm wirklich löschen?"
+            note="Diese Aktion kann nicht rückgängig gemacht werden."
+            confirmLabel="Löschen"
+            confirmBusyLabel="Wird gelöscht..."
+            isBusy={deletingAlert}
+            onClose={() => setPendingDeleteAlertId(null)}
+            onConfirm={confirmDeleteAlert}
+          />
         </div>
       </div>
     </section>

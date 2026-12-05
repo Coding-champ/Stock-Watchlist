@@ -90,64 +90,7 @@ function VolumeProfileOverlay({
   const baseHeight = chartHeight - chartMargin.top - chartMargin.bottom;
   const effectiveHeight = baseHeight + heightAdjustment;
   const topOffset = chartMargin.top;
-  
-  // Minimal debug output (enable for calibration)
-  const DEBUG_MODE = false;
-  
-  if (DEBUG_MODE) {
-    console.log('🎯 OVERLAY POSITIONING:');
-    console.log('   chartHeight=' + chartHeight + ', margins=' + JSON.stringify(chartMargin));
-    console.log('   baseHeight=' + baseHeight + 'px, heightAdjustment=' + heightAdjustment + 'px');
-    console.log('   effectiveHeight=' + effectiveHeight + 'px, topOffset=' + topOffset + 'px');
-    console.log('   💡 TIP: If bars are too HIGH, use negative heightAdjustment (e.g., -10)');
-    console.log('   💡 TIP: If bars are too LOW, use positive heightAdjustment (e.g., +10)');
-    console.log('   This should match Recharts internal plotting area!');
-  }
-  
-  if (DEBUG_MODE) {
-    // Debug logging
-    console.log('=== Volume Profile Overlay Debug ===');
-    console.log('Chart Settings:', {
-      chartHeight,
-      chartMargin,
-      effectiveHeight,
-      topOffset
-    });
-    console.log('Price Range (Chart):', {
-      minPrice: minPrice.toFixed(2),
-      maxPrice: maxPrice.toFixed(2),
-      priceRangeValue: priceRangeValue.toFixed(2)
-    });
-    console.log('Price Range (Backend):', profileData.price_range);
-    console.log('Key Levels:', {
-      poc: profileData.poc.toFixed(2),
-      vah: profileData.value_area.high.toFixed(2),
-      val: profileData.value_area.low.toFixed(2)
-    });
-    console.log('Bins:', {
-      binSize: profileData.bin_size.toFixed(2),
-      numBins: profileData.price_levels.length,
-      firstBinCenter: profileData.price_levels[0]?.toFixed(2),
-      lastBinCenter: profileData.price_levels[profileData.price_levels.length - 1]?.toFixed(2)
-    });
-    
-    // Calculate where POC should appear in pixels
-    const pocYPosition = ((maxPrice - profileData.poc) / priceRangeValue) * effectiveHeight;
-    const vahYPosition = ((maxPrice - profileData.value_area.high) / priceRangeValue) * effectiveHeight;
-    const valYPosition = ((maxPrice - profileData.value_area.low) / priceRangeValue) * effectiveHeight;
-    
-    console.log('Expected Label Positions (px from top of effective area):', {
-      poc: pocYPosition.toFixed(2) + 'px',
-      vah: vahYPosition.toFixed(2) + 'px',
-      val: valYPosition.toFixed(2) + 'px'
-    });
-    console.log('Label container will be positioned:', {
-      top: topOffset + 'px',
-      height: effectiveHeight + 'px'
-    });
-    console.log('===================================');
-  }
-  
+
   // Normalize volumes for display
   const maxVolume = Math.max(...profileData.volumes);
   
@@ -182,20 +125,7 @@ function VolumeProfileOverlay({
       const barBottomPx = ((maxPrice - binBottom) / priceRangeValue) * effectiveHeight; // pixels from top
       const barHeightPx = barBottomPx - barTopPx; // height in pixels
       const barWidth = (volume / maxVolume) * 80; // % of max width (max 80% to make bars thinner)
-      
-      // Debug first few bars (only in DEBUG_MODE)
-      if (DEBUG_MODE && index < 3) {
-        console.log(`Bar ${index}:`, {
-          price: price.toFixed(2),
-          binTop: binTop.toFixed(2),
-          binBottom: binBottom.toFixed(2),
-          barTopPx: barTopPx.toFixed(2),
-          barBottomPx: barBottomPx.toFixed(2),
-          barHeightPx: barHeightPx.toFixed(2),
-          clippedToRange: binTop !== (price + (profileData.bin_size / 2)) || binBottom !== (price - (profileData.bin_size / 2))
-        });
-      }
-      
+
       // Final safety check - skip if bar has no height
       if (barHeightPx <= 0 || barTopPx < 0 || barBottomPx > effectiveHeight) {
         return null;

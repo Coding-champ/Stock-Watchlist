@@ -1,26 +1,40 @@
-## Change Log
+# Change Log
+
+### 2026-12-05 (Priorität-1-Abschluss)
+
+- **Extended-Data-Schema vervollständigt**: `price_data.previous_close`, `balance_sheet` und `fiscal_year_data` im Detail-Payload ergänzt.
+- **Serverseitige Validierung**: Explizite Allowlists für `PUT /settings` (`theme`, `display_mode`, `default_page`), positive ID-Prüfung für `:id`-Routen sowie Bereichsgrenzen für Query-Limits und Screener-Filter ergänzt.
+- **Query-Parameter-Guards**: `watchlist_id`, `source_watchlist_id`, `stock_id` (Alerts) mit `ge=1`; `risk_free_rate` mit `ge=0, le=1`; Pagination-Limits (`limit`, `page`) mit `ge=1, le=1000` validiert.
+- **Fehler-Handling**: `useApi` extrahiert `detail`/`message` aus JSON-Fehlerantworten für lesbare Toasts (statt rohem JSON).
+- **Bestätigungs-Modals & Log-Bereinigung**: Verbliebene `window.confirm`-Dialoge (Portfolio, Admin, Alarme) durch einheitliches `ConfirmDialogModal` ersetzt und restliche Debug-`console.log`-Ausgaben entfernt.
+- **Legacy-Endpunkt**: Alte Route `/stock-data/:id` entfernt; Test auf `/stocks/:id/price-history` migriert.
+- **ActionMenu**: Unbenutzter `onShowChart`-Prop entfernt.
 
 ### 2026-12-05 (Vorbereitungen für weiteres Refactoring)
-- CI-Pipeline etabliert: ruff, pytest und ESLint
-- Endpoint /peers: Gibt echten Werte oder eine leere Liste zurück. Keine Mockdaten.
-- Der Produktions-Build funktioniert jetzt: nach npm run build erreicht das Frontend die API unter derselben Adresse.
+
+- **CI-Pipeline etabliert**: ruff, pytest und ESLint
+- **Endpoint /peers**: Gibt echten Werte oder eine leere Liste zurück. Keine Mockdaten.
+- **Produktions-Build funktioniert jetzt**: nach npm run build erreicht das Frontend die API unter derselben Adresse.
 - Die Index-Statistiken nutzen die normale API-Basis statt fest eingetragener Ports.
 - Alerts vom Typ ma_cross, percent_from_sma, trailing_stop, earnings und volume_spike können nun ausgelöst werden - vorher nicht erreichbar.
-- Warmup-Berechnung korrigiert: einige Chart-Indikatoren haben am linken Rand wieder Werte.
+- **Warmup-Berechnung korrigiert**: einige Chart-Indikatoren haben am linken Rand wieder Werte.
 - Kopieren in eine Watchlist, in der die Aktie schon ist, gibt jetzt 409 zurück statt 201.
 
 ### 2026-12-05 (Priorität-1-Refactoring)
-- Theme-Vertrag vereinheitlicht: Doppelte Theme-Definition im Backend konsolidiert, einheitliches Array-Format mit abgestimmten CSS-Design-Tokens (`variables`) bereitgestellt und Theme-Ladevorgang im Frontend normalisiert
-- API-Verträge korrigiert: Aufrufe von nicht existierendem `/stock-data/:id` auf `/stocks/:id/price-history` umgestellt, `limit`-Parameter validiert und Detail-/Extended-Data-Antworten um strukturierte Kennzahlen-Gruppen ergänzt
-- Watchlist-Tabelle modularisiert: Alle zehn zuvor ungenutzten Tabellen-Hooks und UI-Komponenten (Datenabruf, Auswahl, Sortierung, Aktionsmenü, Karten, Sparkline, Performance-Kachel, Lösch- und Transfer-Modals) repariert und sauber in die Tabelle integriert
-- Validierung & Bereinigung: Allowlist-Prüfung für Einstellungen (`theme`, `display_mode`, `default_page`), sichere `http:`/`https:`-Link-Prüfung für Investor-Relations-URLs sowie Entfernung von Debug-`console.log`-Resten und `window.alert`-Fallbacks
+
+- **Theme-Vertrag vereinheitlicht**: Doppelte Theme-Definition im Backend konsolidiert, einheitliches Array-Format mit abgestimmten CSS-Design-Tokens (`variables`) bereitgestellt und Theme-Ladevorgang im Frontend normalisiert
+- **API-Verträge korrigiert**: Aufrufe von nicht existierendem `/stock-data/:id` auf `/stocks/:id/price-history` umgestellt, `limit`-Parameter validiert und Detail-/Extended-Data-Antworten um strukturierte Kennzahlen-Gruppen ergänzt
+- **Watchlist-Tabelle modularisiert**: Alle zehn zuvor ungenutzten Tabellen-Hooks und UI-Komponenten (Datenabruf, Auswahl, Sortierung, Aktionsmenü, Karten, Sparkline, Performance-Kachel, Lösch- und Transfer-Modals) repariert und sauber in die Tabelle integriert
+- **Validierung & Bereinigung**: Allowlist-Prüfung für Einstellungen (`theme`, `display_mode`, `default_page`), sichere `http:`/`https:`-Link-Prüfung für Investor-Relations-URLs sowie Entfernung von Debug-`console.log`-Resten und `window.alert`-Fallbacks
 
 ### 2025-10-10 (v2.2)
+
 - ➕ Neue Alert-Typen: Trailing, ROC, Zeitfenster (7.6–7.9)
 - ➕ Watchlist-UX: Notizen/Tags, Heatmap, Custom Columns (13.4–13.6)
 - ➕ Seasonality & Relative Strength (12.4);
 
 ### 2025-10-09 (v2.1)
+
 - Volume Profile Overlay implementiert
 - Backend period_days Limit erhöht (365 → 3650 Tage)
 - Render-Loop Bugs behoben
@@ -28,6 +42,7 @@
 - Pending: Feintuning der vertikalen Ausrichtung
 
 ### 2025-10-08 (v2.0)
+
 - Initial feature planning document created
 - RSI, MACD, Volume Profile features defined
 - Alert system expanded

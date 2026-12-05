@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import API_BASE from '../config';
+import ConfirmDialogModal from './ConfirmDialogModal';
 import './AdminView.css';
 
 const emptyForm = {
@@ -24,6 +25,7 @@ function AdminView({ showToast }) {
   const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
+  const [pendingArchiveAsset, setPendingArchiveAsset] = useState(null);
 
   const loadAssets = useCallback(async () => {
     setLoading(true);
@@ -109,12 +111,18 @@ function AdminView({ showToast }) {
     }
   };
 
-  const archiveAsset = async (asset) => {
-    if (!window.confirm(`${asset.name} archivieren? Die Daten bleiben erhalten.`)) return;
+  const archiveAsset = (asset) => {
+    setPendingArchiveAsset(asset);
+  };
+
+  const confirmArchiveAsset = async () => {
+    if (!pendingArchiveAsset) return;
+    const asset = pendingArchiveAsset;
     setBusyId(asset.id);
     try {
       const response = await fetch(`${API_BASE}/admin/assets/${asset.id}`, { method: 'DELETE' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setPendingArchiveAsset(null);
       await loadAssets();
       showToast(`${asset.name} wurde archiviert`, 'success');
     } catch (error) {
@@ -260,6 +268,17 @@ function AdminView({ showToast }) {
           </form>
         </div>
       )}
+      <ConfirmDialogModal
+        isOpen={Boolean(pendingArchiveAsset)}
+        title="Asset archivieren?"
+        message={pendingArchiveAsset ? `${pendingArchiveAsset.name} wirklich archivieren?` : ''}
+        note="Historische Kurs- und Fundamentaldaten bleiben erhalten und können jederzeit wieder aktiviert werden."
+        confirmLabel="Archivieren"
+        confirmBusyLabel="Wird archiviert..."
+        isBusy={Boolean(pendingArchiveAsset && busyId === pendingArchiveAsset.id)}
+        onClose={() => setPendingArchiveAsset(null)}
+        onConfirm={confirmArchiveAsset}
+      />
     </main>
   );
 }
