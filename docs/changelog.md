@@ -1,4 +1,10 @@
-## 📝 Change Log
+## Change Log
+
+### 2026-12-05 (Priorität-1-Refactoring)
+- Theme-Vertrag vereinheitlicht: Doppelte Theme-Definition im Backend konsolidiert, einheitliches Array-Format mit abgestimmten CSS-Design-Tokens (`variables`) bereitgestellt und Theme-Ladevorgang im Frontend normalisiert
+- API-Verträge korrigiert: Aufrufe von nicht existierendem `/stock-data/:id` auf `/stocks/:id/price-history` umgestellt, `limit`-Parameter validiert und Detail-/Extended-Data-Antworten um strukturierte Kennzahlen-Gruppen ergänzt
+- Watchlist-Tabelle modularisiert: Alle zehn zuvor ungenutzten Tabellen-Hooks und UI-Komponenten (Datenabruf, Auswahl, Sortierung, Aktionsmenü, Karten, Sparkline, Performance-Kachel, Lösch- und Transfer-Modals) repariert und sauber in die Tabelle integriert
+- Validierung & Bereinigung: Allowlist-Prüfung für Einstellungen (`theme`, `display_mode`, `default_page`), sichere `http:`/`https:`-Link-Prüfung für Investor-Relations-URLs sowie Entfernung von Debug-`console.log`-Resten und `window.alert`-Fallbacks
 
 ### 2025-10-10 (v2.2)
 - ➕ Neue Alert-Typen: Trailing, ROC, Zeitfenster (7.6–7.9)
@@ -6,11 +12,11 @@
 - ➕ Seasonality & Relative Strength (12.4);
 
 ### 2025-10-09 (v2.1)
-- ✅ Volume Profile Overlay implementiert
-- ✅ Backend period_days Limit erhöht (365 → 3650 Tage)
-- ✅ Render-Loop Bugs behoben
-- 🔧 Kalibrierungs-System für Overlay-Ausrichtung hinzugefügt
-- 📌 Pending: Feintuning der vertikalen Ausrichtung
+- Volume Profile Overlay implementiert
+- Backend period_days Limit erhöht (365 → 3650 Tage)
+- Render-Loop Bugs behoben
+- Kalibrierungs-System für Overlay-Ausrichtung hinzugefügt
+- Pending: Feintuning der vertikalen Ausrichtung
 
 ### 2025-10-08 (v2.0)
 - Initial feature planning document created
