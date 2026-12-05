@@ -128,22 +128,14 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
 
       // Fetch calendar/earnings data
       try {
-        console.log('Fetching calendar data for stock ID:', stock.id);
         const calUrl = `${API_BASE}/stocks/${stock.id}/calendar`;
-        console.log('Calendar URL:', calUrl);
-        
         const calJson = await queryClient.fetchQuery(['api', calUrl], async () => {
           const resp = await fetch(calUrl);
-          console.log('Calendar API response status:', resp.status);
           if (!resp.ok) throw new Error(`Request failed: ${resp.status}`);
-          const json = await resp.json();
-          console.log('Calendar API response data:', json);
-          return json;
+          return resp.json();
         }, { staleTime: 300000 });
 
-        console.log('Calendar data received:', calJson);
         setCalendarData(calJson);
-        console.log('Calendar data state set');
       } catch (e) {
         console.error('Could not load calendar data:', e);
       }
@@ -189,15 +181,17 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
 
     (async () => {
       try {
-        const resp = await fetch(`${API_BASE}/stock-data/${stock.id}?limit=2`, { signal: controller.signal });
+        const resp = await fetch(`${API_BASE}/stocks/${stock.id}/price-history?limit=2`, { signal: controller.signal });
         if (!resp.ok) return;
         const json = await resp.json();
-        const raw = Array.isArray(json) ? json : [];
-        const filtered = raw.filter((e) => e && e.current_price != null);
-        const ordered = filtered.slice().sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const raw = Array.isArray(json)
+          ? json
+          : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.price_series) ? json.price_series : []));
+        const filtered = raw.filter((e) => e && (e.close ?? e.price ?? e.current_price) != null);
+        const ordered = filtered.slice().sort((a, b) => new Date(a.date || a.timestamp) - new Date(b.date || b.timestamp));
         if (ordered.length >= 2 && mounted) {
-          const first = Number(ordered[ordered.length - 2].current_price);
-          const last = Number(ordered[ordered.length - 1].current_price);
+          const first = Number(ordered[ordered.length - 2].close ?? ordered[ordered.length - 2].price ?? ordered[ordered.length - 2].current_price);
+          const last = Number(ordered[ordered.length - 1].close ?? ordered[ordered.length - 1].price ?? ordered[ordered.length - 1].current_price);
           if (!Number.isNaN(first) && !Number.isNaN(last)) {
             const absolute = last - first;
             const relative = first !== 0 ? (absolute / first) * 100 : 0;
@@ -977,7 +971,13 @@ function StockDetailPage({ stock, onBack, watchlistId, onShowToast, onOpenInvest
                     </div>
                     <div className="detail-item">
                       <strong>Investor Relations</strong>
-                      {<a href={irWebsite} target="_blank" rel="noreferrer">{irWebsite}</a> || '-'}
+                      {typeof irWebsite === 'string' && /^https?:\/\//i.test(irWebsite.trim()) ? (
+                        <a href={irWebsite.trim()} target="_blank" rel="noopener noreferrer">
+                          {irWebsite.trim()}
+                        </a>
+                      ) : (
+                        '-'
+                      )}
                     </div>
                   </div>
                 </div>

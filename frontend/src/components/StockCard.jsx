@@ -6,10 +6,10 @@ import { getLocalizedQuoteType } from '../utils/quoteTypeLabel';
 import { OBSERVATION_REASON_LABELS } from '../constants/stockTable';
 import Sparkline from './Sparkline';
 import PerformanceMetric from './PerformanceMetric';
+import styles from './StockTable.module.css';
 
 function StockCard({
   stock,
-  entry,
   extendedDataMap,
   sparkData,
   displayPrice,
@@ -32,13 +32,12 @@ function StockCard({
   setOpenMenuId,
   onStockClick,
   onUpdateMarketData,
-  toggleMenu
+  toggleMenu,
 }) {
   const trimmedObservationNote = observationNote && observationNote.trim();
 
   return (
     <div
-      key={stock.id}
       className={`stock-card ${openMenuId === stock.id ? 'stock-card--menu-open' : ''} ${selectionMode ? 'stock-card--selectable' : ''} ${selectedStockIds.has(stock.id) ? 'stock-card--selected' : ''}`}
       onClick={() => {
         if (selectionMode) {
@@ -62,9 +61,8 @@ function StockCard({
         }
       }}
     >
-      {/* Checkbox for multi-selection */}
       {selectionMode && (
-        <div 
+        <div
           className="stock-card__checkbox"
           onClick={(e) => {
             e.stopPropagation();
@@ -79,7 +77,7 @@ function StockCard({
           />
         </div>
       )}
-      
+
       <div className="stock-card__identity">
         <div className="stock-avatar" aria-hidden="true">
           {getInitials(stock)}
@@ -87,15 +85,14 @@ function StockCard({
         <div className="stock-card__meta">
           <div className="stock-card__title">{stock.name}</div>
           <div className="stock-card__subtitle">
-          {(() => {
-            // Try several locations where quote_type may be provided
-            const ext = extendedDataMap[stock.id];
-            const extQuote = ext && ext.price_data && ext.price_data.quote_type;
-            const latestQuote = (stock.latest_data && stock.latest_data.quote_type) || (stock.latestData && stock.latestData.quote_type);
-            const top = stock.quote_type || stock.fast_info?.quote_type || stock.quoteType || stock.quoteType;
-            const localized = getLocalizedQuoteType(extQuote || latestQuote || top);
-            return `${localized} · Ticker ${stock.ticker_symbol}`;
-          })()}
+            {(() => {
+              const ext = extendedDataMap[stock.id];
+              const extQuote = ext && ext.price_data && ext.price_data.quote_type;
+              const latestQuote = (stock.latest_data && stock.latest_data.quote_type) || (stock.latestData && stock.latestData.quote_type);
+              const top = stock.quote_type || stock.fast_info?.quote_type || stock.quoteType;
+              const localized = getLocalizedQuoteType(extQuote || latestQuote || top);
+              return `${localized} · Ticker ${stock.ticker_symbol}`;
+            })()}
           </div>
           <div className="stock-card__tags">
             <span>{stock.ticker_symbol}</span>
@@ -130,22 +127,23 @@ function StockCard({
           {onUpdateMarketData && (() => {
             const latest = stock.latest_data || stock.latestData || {};
             if (latest.__updating) {
-              return <span className="icon-spinner" aria-hidden="true" style={{ marginLeft: 8 }}>⟳</span>;
+              return <span className={`icon-spinner ${styles.priceActionIcon}`} aria-hidden="true">⟳</span>;
             }
             if (latest.__failed) {
               return (
                 <button
                   type="button"
-                  className="icon-retry"
-                  onClick={(e) => { e.stopPropagation(); onUpdateMarketData(stock.id); }}
+                  className={`icon-retry ${styles.priceActionIcon}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdateMarketData(stock.id);
+                  }}
                   title="Erneut versuchen"
-                  style={{ marginLeft: 8 }}
                 >
                   ↺
                 </button>
               );
             }
-
             return null;
           })()}
         </span>
@@ -153,7 +151,7 @@ function StockCard({
           <div className="stock-card__price-range-container">
             <div className="stock-card__price-range-bar">
               <div className="stock-card__price-range-track">
-                <div 
+                <div
                   className="stock-card__price-range-marker"
                   style={{ left: `${Math.max(0, Math.min(100, fiftyTwoWeekPosition))}%` }}
                 >
@@ -213,7 +211,6 @@ function StockCard({
             >
               ⋮
             </button>
-            {/* menu is rendered via portal to avoid being clipped by overflow: hidden ancestors */}
           </div>
         )}
       </div>

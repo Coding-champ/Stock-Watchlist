@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { calculatePerformance, normalizeSortScore } from '../utils/calculations';
 import { PERFORMANCE_SORT_KEYS } from '../constants/stockTable';
 
+const LATEST_DATA_SORT_KEYS = new Set(['current_price', 'pe_ratio', 'rsi', 'volatility']);
+
 export function useStockSorting(sparklineSeries, extendedDataMap) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
 
@@ -67,19 +69,21 @@ export function useStockSorting(sparklineSeries, extendedDataMap) {
       return sortConfig.direction === 'asc' ? sorted : sorted.reverse();
     }
 
-    // Fallback to simple property sort
     return [...stocks].sort((a, b) => {
-      const aVal = a[sortConfig.key];
-      const bVal = b[sortConfig.key];
+      let aValue;
+      let bValue;
 
-      if (aVal == null && bVal == null) return 0;
-      if (aVal == null) return 1;
-      if (bVal == null) return -1;
-
-      if (sortConfig.direction === 'asc') {
-        return aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+      if (LATEST_DATA_SORT_KEYS.has(sortConfig.key)) {
+        aValue = (a.latest_data?.[sortConfig.key] ?? a.latestData?.[sortConfig.key]) || 0;
+        bValue = (b.latest_data?.[sortConfig.key] ?? b.latestData?.[sortConfig.key]) || 0;
+      } else {
+        aValue = a[sortConfig.key] || '';
+        bValue = b[sortConfig.key] || '';
       }
-      return aVal < bVal ? 1 : aVal > bVal ? -1 : 0;
+
+      if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
+      if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
+      return 0;
     });
   };
 
@@ -97,6 +101,6 @@ export function useStockSorting(sparklineSeries, extendedDataMap) {
     handleSort,
     getSortedStocks,
     applySortPreset,
-    isSortPresetActive
+    isSortPresetActive,
   };
 }

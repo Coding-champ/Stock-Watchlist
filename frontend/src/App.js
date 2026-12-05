@@ -99,9 +99,17 @@ function App() {
         ]);
         if (!settingsResponse.ok || !themesResponse.ok) throw new Error('Settings API unavailable');
         const loadedSettings = await settingsResponse.json();
+        const themesPayload = await themesResponse.json();
+        const normalizedThemes = Array.isArray(themesPayload)
+          ? themesPayload
+          : Object.entries(themesPayload?.themes || {}).map(([id, theme]) => ({
+              id,
+              name: theme?.name || id,
+              variables: theme?.variables || theme?.colors || {},
+            }));
         setSettings(loadedSettings);
-        setActiveView(loadedSettings.default_page);
-        setThemes(await themesResponse.json());
+        setActiveView(loadedSettings.default_page || 'overview');
+        setThemes(normalizedThemes);
       } catch (error) {
         console.error('Error loading application settings:', error);
       }
@@ -110,10 +118,15 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const selectedTheme = themes.find((theme) => theme.id === settings.theme);
-    selectedTheme?.variables && Object.entries(selectedTheme.variables).forEach(([name, value]) => {
-      document.documentElement.style.setProperty(name, value);
-    });
+    const selectedTheme = Array.isArray(themes)
+      ? themes.find((theme) => theme.id === settings.theme)
+      : null;
+    const variables = selectedTheme?.variables || selectedTheme?.colors;
+    if (variables) {
+      Object.entries(variables).forEach(([name, value]) => {
+        document.documentElement.style.setProperty(name, value);
+      });
+    }
   }, [settings.theme, themes]);
 
   useEffect(() => {

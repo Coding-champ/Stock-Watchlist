@@ -19,34 +19,30 @@ function Sparkline({ data, id, width = 140, height = 48, color = 'var(--brand-pr
     index === 0 ? `M ${point.x},${point.y}` : `${acc} L ${point.x},${point.y}`
   ), '');
 
-  const closedPathD = `${pathD} L ${width},${height} L 0,${height} Z`;
+  const areaD = `${pathD} L ${width},${height} L 0,${height} Z`;
+  const gradientId = `${id}-gradient`;
+  const lastPoint = points[points.length - 1];
 
   return (
-    <svg
-      className="sparkline"
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id={`gradient-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor={color} stopOpacity="0.3" />
-          <stop offset="100%" stopColor={color} stopOpacity="0.05" />
-        </linearGradient>
-      </defs>
-      <path
-        d={closedPathD}
-        fill={`url(#gradient-${id})`}
-        stroke="none"
-      />
-      <path
-        d={pathD}
-        fill="none"
-        stroke={color}
-        strokeWidth="2"
-      />
-    </svg>
+    <div className="sparkline" aria-hidden="true">
+      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={areaD} fill={`url(#${gradientId})`} className="sparkline__area" />
+        <path d={pathD} stroke={color} strokeWidth="2" className="sparkline__line" />
+        <circle
+          cx={lastPoint.x}
+          cy={lastPoint.y}
+          r={3.5}
+          fill={color}
+          className="sparkline__dot"
+        />
+      </svg>
+    </div>
   );
 }
 

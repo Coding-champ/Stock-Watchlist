@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import styles from './StockTable.module.css';
 
 function ActionMenu({
   openMenuId,
@@ -10,16 +11,19 @@ function ActionMenu({
   watchlists,
   currentWatchlistId,
   setOpenMenuId,
+  setMenuCoords,
   setAlertModalStock,
   setEditObservationsStock,
   onUpdateMarketData,
+  onShowChart,
+  onStockClick,
   openTransferPanel,
   transferContext,
   handleTransferSelectionChange,
   handleCancelTransfer,
   handleConfirmTransfer,
   setSelectionMode,
-  setSelectedStockIds
+  setSelectedStockIds,
 }) {
   if (typeof document === 'undefined' || openMenuId === null) {
     return null;
@@ -27,21 +31,16 @@ function ActionMenu({
 
   return createPortal(
     <div
-      className="action-menu__list action-menu__list--portal"
+      className={`action-menu__list action-menu__list--portal ${styles.menuPortal} ${menuCoords ? styles.menuPositioned : ''} ${menuCoords && menuCoords.absolute ? styles.menuAbsolute : ''}`}
       role="menu"
-      style={{
-        position: (menuCoords && menuCoords.absolute) ? 'absolute' : 'fixed',
-        top: `${(menuCoords && menuCoords.top) ? `${menuCoords.top}px` : '50%'}`,
-        left: `${(menuCoords && menuCoords.left) ? `${menuCoords.left}px` : '50%'}`,
-        width: `${(menuCoords && menuCoords.width) ? `${menuCoords.width}px` : 'min(320px, 92vw)'}`,
-        transform: `${menuCoords ? 'none' : 'translate(-50%, -50%)'}`,
-        zIndex: 99999
-      }}
+      style={menuCoords ? {
+        '--menu-top': menuCoords.top ? `${menuCoords.top}px` : '50%',
+        '--menu-left': menuCoords.left ? `${menuCoords.left}px` : '50%',
+        '--menu-width': menuCoords.width ? `${menuCoords.width}px` : 'min(320px, 92vw)',
+      } : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {(() => {
-        // Try to locate the stock entry robustly: prefer enrichedStocks (full data),
-        // fall back to raw stocks array if needed (may happen when filters changed).
         let entry = enrichedStocks.find((en) => en.stock.id === openMenuId) || null;
         if (!entry) {
           const raw = stocks.find((s) => s.id === openMenuId);
@@ -51,7 +50,7 @@ function ActionMenu({
               latestData: raw.latest_data || raw.latestData || {},
               sparkData: sparklineSeries[raw.id]?.values || [],
               displayPrice: (raw.latest_data?.current_price || raw.latestData?.current_price) || null,
-              priceTimestamp: raw.latest_data?.timestamp || raw.latestData?.timestamp || null
+              priceTimestamp: raw.latest_data?.timestamp || raw.latestData?.timestamp || null,
             };
           }
         }
@@ -60,10 +59,13 @@ function ActionMenu({
         const availableTargets = stock ? watchlists.filter((wl) => wl.id !== currentWatchlistId) : [];
 
         if (!stock) {
-          return (
-            <div className="action-menu__item">Nicht verfügbar</div>
-          );
+          return <div className="action-menu__item">Nicht verfügbar</div>;
         }
+
+        const closeMenu = () => {
+          setOpenMenuId(null);
+          if (setMenuCoords) setMenuCoords(null);
+        };
 
         return (
           <>
@@ -72,6 +74,13 @@ function ActionMenu({
               className="action-menu__item"
               role="menuitem"
               onClick={(event) => {
+                event.stopPropagation();
+                closeMenu();
+                if (typeof onShowChart === 'function') {
+                  onShowChart(stock);
+                } else if (typeof onStockClick === 'function') {
+                  onStockClick(stock);
+                }
               }}
             >
               <span>Chart anzeigen</span>
@@ -82,7 +91,7 @@ function ActionMenu({
               role="menuitem"
               onClick={(event) => {
                 event.stopPropagation();
-                setOpenMenuId(null);
+                closeMenu();
                 setAlertModalStock(stock);
               }}
             >
@@ -94,7 +103,7 @@ function ActionMenu({
               role="menuitem"
               onClick={(event) => {
                 event.stopPropagation();
-                setOpenMenuId(null);
+                closeMenu();
                 setEditObservationsStock(stock);
               }}
             >
@@ -106,7 +115,7 @@ function ActionMenu({
               role="menuitem"
               onClick={(event) => {
                 event.stopPropagation();
-                setOpenMenuId(null);
+                closeMenu();
                 if (onUpdateMarketData) {
                   onUpdateMarketData(stock.id);
                 }
@@ -184,8 +193,7 @@ function ActionMenu({
               role="menuitem"
               onClick={(event) => {
                 event.stopPropagation();
-                setOpenMenuId(null);
-                // Activate selection mode and pre-select this stock
+                closeMenu();
                 setSelectionMode(true);
                 setSelectedStockIds(new Set([stock.id]));
               }}
