@@ -3,6 +3,31 @@ import { useQueryClient } from '@tanstack/react-query';
 import API_BASE from '../config';
 
 /**
+ * Extract a user-friendly error message from a fetch Response.
+ * Tries to parse JSON and read the "detail" field; falls back to raw text.
+ * @param {Response} response
+ * @returns {Promise<string>}
+ */
+async function errorFromResponse(response) {
+  const text = await response.text();
+  if (!text) {
+    return `HTTP ${response.status}`;
+  }
+  try {
+    const json = JSON.parse(text);
+    if (json && typeof json.detail === 'string') {
+      return json.detail;
+    }
+    if (json && typeof json.message === 'string') {
+      return json.message;
+    }
+  } catch (_) {
+    // not JSON, fall through
+  }
+  return `HTTP ${response.status}: ${text}`;
+}
+
+/**
  * Custom Hook for standardized API calls with React Query integration
  * Provides consistent error handling, automatic deduplication, and caching
  * 
@@ -57,8 +82,8 @@ export function useApi() {
           async () => {
             const response = await fetch(url, fetchOptions);
             if (!response.ok) {
-              const errorText = await response.text();
-              throw new Error(`HTTP ${response.status}: ${errorText}`);
+              const message = await errorFromResponse(response);
+              throw new Error(message);
             }
             return response.json();
           },
@@ -71,8 +96,8 @@ export function useApi() {
       const response = await fetch(url, fetchOptions);
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`HTTP ${response.status}: ${errorText}`);
+        const message = await errorFromResponse(response);
+        throw new Error(message);
       }
 
       const data = await response.json();
