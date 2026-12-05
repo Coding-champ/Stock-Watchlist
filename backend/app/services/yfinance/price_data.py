@@ -8,6 +8,7 @@ import numpy as np
 from datetime import datetime, timedelta
 from typing import Dict, Any, Optional, List
 import logging
+import re
 
 from .client import _get_extended_period
 from backend.app.utils.json_serialization import clean_for_json
@@ -25,6 +26,35 @@ from backend.app.utils.time_series_utils import (
 logger = logging.getLogger(__name__)
 
 
+
+
+_FIXED_WARMUP_BARS = {
+    'rsi': 14,
+    'macd': 35,  # 26-period slow EMA + 9-period signal line
+    'atr': 14,
+    'atr_14': 14,
+    'ichimoku': 52,
+}
+
+
+def _estimate_required_warmup_bars(indicators: Optional[List[str]]) -> int:
+    """Number of bars needed before the first visible bar so all indicators have values."""
+    required = 0
+    for indicator in indicators or []:
+        name = indicator.lower() if isinstance(indicator, str) else ''
+        if name in _FIXED_WARMUP_BARS:
+            bars = _FIXED_WARMUP_BARS[name]
+        elif name.startswith(('sma', 'ema')):
+            match = re.search(r"(\d+)", name)
+            bars = int(match.group(1)) if match else 50
+        elif 'bollinger' in name:
+            bars = 20
+        elif 'stoch' in name:
+            bars = 14
+        else:
+            bars = 0
+        required = max(required, bars)
+    return required
 
 
 def _period_to_days(period: str) -> int:
@@ -542,7 +572,7 @@ def get_chart_data(
             # Ensure the filtered (visible) start has enough prior warmup bars
             # so that indicators (SMA/RSI/etc.) are numeric at the first visible index.
             try:
-                required_warmup = _estimate_required_warmup_bars(indicators) or 0  # noqa: F821  known bug, fix in follow-up
+                required_warmup = _estimate_required_warmup_bars(indicators)
             except Exception:
                 required_warmup = 0
             # Ensure volume MA warmup is accounted for when volume is included

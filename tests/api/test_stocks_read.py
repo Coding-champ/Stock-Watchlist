@@ -4,10 +4,7 @@ They pin the current behaviour so the router can be split safely.
 """
 from datetime import date, datetime
 
-from fastapi.testclient import TestClient
-
 from backend.app import models
-from backend.app.main import app
 
 
 def test_list_stocks_empty(client):
@@ -205,16 +202,14 @@ def test_peers_uses_market_cap_from_cache(client, make_stock, add_extended_cache
 
     body = client.get(f"/stocks/{stock.id}/peers").json()
 
-    assert body["used_mock"] is False
+    assert "used_mock" not in body
     assert [(p["ticker"], p["value"]) for p in body["peers"]] == [("MSFT", 3000), ("ORCL", 400)]
 
 
-def test_peers_mock_fallback_currently_fails(client, make_stock):
-    # Known bug: the mock fallback hits an UnboundLocalError (local `datetime`
-    # import inside the peer loop) and returns 500 instead of invented peers.
+def test_peers_without_candidates_returns_empty_list(client, make_stock):
     stock = make_stock("LONELY", sector="Utilities")
-    raw_client = TestClient(app, raise_server_exceptions=False)
 
-    response = raw_client.get(f"/stocks/{stock.id}/peers", params={"limit": 3})
+    body = client.get(f"/stocks/{stock.id}/peers", params={"limit": 3}).json()
 
-    assert response.status_code == 500
+    assert body["peers"] == []
+    assert "used_mock" not in body

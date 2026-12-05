@@ -38,7 +38,6 @@ function SectorComparisonTab({ stockId }) {
   const [by, setBy] = useState('sector');
   const [limit, setLimit] = useState(8);
   const [peers, setPeers] = useState(null);
-  const [usedMock, setUsedMock] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [perfPeriod, setPerfPeriod] = useState('1m');
@@ -60,7 +59,6 @@ function SectorComparisonTab({ stockId }) {
       .then(data => {
         if (!mounted) return;
         setPeers(data.peers || []);
-        setUsedMock(Boolean(data.mock));
       })
       .catch(err => {
         if (!mounted) return;
@@ -170,9 +168,6 @@ function SectorComparisonTab({ stockId }) {
           </select>
         </div>
       </div>
-        </div>
-        <div>
-          {usedMock && <span className="mock-badge">Mockdaten</span>}
         </div>
       {loading && <div className="loading">Lade Vergleichsdaten...</div>}
       {error && <div className="error">{error}</div>}
