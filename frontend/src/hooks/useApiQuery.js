@@ -92,7 +92,7 @@ export function useApiQuery(pathOrUrl, options = {}) {
   const url = resolveApiUrl(pathOrUrl);
   return useQuery(
     queryKey || ['api', url],
-    ({ signal }) => apiJson(url, { signal }),
+    ({ signal }) => apiJson(pathOrUrl, { signal }),
     {
       staleTime: 60 * 1000,
       refetchOnWindowFocus: false,
