@@ -219,26 +219,84 @@
   border: 2px solid #ffc107;
 }
 
-/* Export Buttons */
-.export-buttons {
-  display: flex;
-  gap: 8px;
+/* Chart export menu */
+.export-menu {
+  position: relative;
+  width: fit-content;
 }
 
-.export-button {
-  padding: 6px 12px;
-  background: #28a745;
-  color: white;
-  border: none;
+.export-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 7px;
+  color: #495057;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--motion-short) ease, border-color var(--motion-short) ease;
+}
+
+.export-trigger:hover,
+.export-trigger[aria-expanded="true"] {
+  background: #f0f0f0;
+  border-color: #007bff;
+}
+
+.export-trigger:focus-visible,
+.export-option:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+}
+
+.export-trigger svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.export-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  min-width: 112px;
+  flex-direction: column;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.export-option {
+  padding: 8px 10px;
+  color: #343a40;
+  background: transparent;
+  border: 0;
   border-radius: 4px;
   cursor: pointer;
   font-size: 13px;
-  font-weight: 500;
-  transition: background var(--motion-short) ease;
+  text-align: left;
 }
 
-.export-button:hover {
-  background: #218838;
+.export-option:hover {
+  background: #f0f0f0;
+}
+
+.export-option:disabled,
+.export-option:disabled:hover {
+  color: #9ca3af;
+  background: transparent;
+  cursor: not-allowed;
 }
 
 /* Chart Section */
@@ -426,8 +484,7 @@
   
   .period-buttons,
   .chart-type-buttons,
-  .indicator-toggles,
-  .export-buttons {
+  .indicator-toggles {
     width: 100%;
     justify-content: space-between;
   }

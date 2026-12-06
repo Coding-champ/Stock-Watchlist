@@ -60,6 +60,27 @@ const CHART_TYPES = {
   CANDLESTICK: 'candlestick'
 };
 
+const createNiceLinearScale = (minValue, maxValue) => {
+  const range = maxValue - minValue;
+  if (!Number.isFinite(range) || range <= 0) {
+    return null;
+  }
+
+  const roughStep = range / 5;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const normalizedStep = roughStep / magnitude;
+  const stepFactor = normalizedStep <= 1 ? 1 : normalizedStep <= 2 ? 2 : normalizedStep <= 5 ? 5 : 10;
+  const step = Math.max(1, stepFactor * magnitude);
+  const domainMin = Math.floor(minValue / step) * step;
+  const domainMax = Math.ceil(maxValue / step) * step;
+  const tickCount = Math.round((domainMax - domainMin) / step);
+  const ticks = Array.from({ length: tickCount + 1 }, (_, index) => (
+    Number((domainMin + index * step).toPrecision(12))
+  ));
+
+  return { domain: [domainMin, domainMax], ticks };
+};
+
 function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
   const [chartData, setChartData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -388,6 +409,25 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
     return [Math.max(0.01, minIdx * (1 - pad)), maxIdx * (1 + pad)];
   }, [chartData, isPercentageView, chartType, minPrice, maxPrice]);
 
+  const linearAxisScale = useMemo(() => {
+    if (isPercentageView && chartType === CHART_TYPES.LINE) {
+      const percentScale = createNiceLinearScale(
+        (displayDomain[0] - 1) * 100,
+        (displayDomain[1] - 1) * 100
+      );
+      if (!percentScale) {
+        return null;
+      }
+
+      return {
+        domain: percentScale.domain.map(value => 1 + value / 100),
+        ticks: percentScale.ticks.map(value => 1 + value / 100)
+      };
+    }
+
+    return createNiceLinearScale(minPrice, maxPrice);
+  }, [isPercentageView, chartType, displayDomain, minPrice, maxPrice]);
+
   // Early returns AFTER all hooks
   if (loading) {
     // Render a skeleton-styled placeholder instead of the global spinner.
@@ -691,11 +731,16 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 minTickGap={50}
               />
               <YAxis 
-                domain={displayDomain}
+                domain={isLogScale || !linearAxisScale ? displayDomain : linearAxisScale.domain}
                 scale={isLogScale ? 'log' : undefined}
-                tickFormatter={(value) => isPercentageView
-                  ? `${value === 1 ? '0.00%' : `${((value - 1) * 100 > 0 ? '+' : '')}${((value - 1) * 100).toFixed(2)}%`}`
-                  : formatPrice(value, stock)}
+                ticks={isLogScale ? undefined : linearAxisScale?.ticks}
+                tickFormatter={(value) => {
+                  if (isPercentageView) {
+                    const percentage = Math.round((value - 1) * 100);
+                    return `${percentage > 0 ? '+' : ''}${percentage}%`;
+                  }
+                  return formatPrice(value, stock, 0);
+                }}
               />
               <Tooltip 
                 content={<ChartTooltip 
@@ -963,9 +1008,10 @@ function StockChart({ stock, isEmbedded = false, onLatestVwap }) {
                 minTickGap={50}
               />
               <YAxis 
-                domain={[minPrice, maxPrice]}
+                domain={isLogScale || !linearAxisScale ? [minPrice, maxPrice] : linearAxisScale.domain}
                 scale={isLogScale ? 'log' : undefined}
-                tickFormatter={(value) => formatPrice(value, stock)}
+                ticks={isLogScale ? undefined : linearAxisScale?.ticks}
+                tickFormatter={(value) => formatPrice(value, stock, 0)}
               />
               <Tooltip 
                 content={<ChartTooltip 

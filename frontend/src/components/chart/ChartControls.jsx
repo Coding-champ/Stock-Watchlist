@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export function ChartControls({
   periods,
@@ -21,6 +21,35 @@ export function ChartControls({
   exportToPNG,
   exportToCSV
 }) {
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef(null);
+  const exportButtonRef = useRef(null);
+
+  useEffect(() => {
+    if (!isExportMenuOpen) {
+      return undefined;
+    }
+
+    const handleClickOutside = (event) => {
+      if (!exportMenuRef.current?.contains(event.target)) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsExportMenuOpen(false);
+        exportButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isExportMenuOpen]);
+
   return (
     <div className="chart-controls">
       <div className="control-group">
@@ -124,9 +153,55 @@ export function ChartControls({
 
       <div className="control-group">
         <label>Export:</label>
-        <div className="export-buttons">
-          <button onClick={exportToPNG} className="export-button">🖼️ PNG</button>
-          <button onClick={exportToCSV} className="export-button">📄 CSV</button>
+        <div className="export-menu" ref={exportMenuRef}>
+          <button
+            ref={exportButtonRef}
+            type="button"
+            className="export-trigger"
+            aria-label="Exportoptionen öffnen"
+            aria-haspopup="menu"
+            aria-expanded={isExportMenuOpen}
+            onClick={() => setIsExportMenuOpen((isOpen) => !isOpen)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4" />
+            </svg>
+          </button>
+          {isExportMenuOpen && (
+            <div className="export-dropdown" role="menu" aria-label="Exportformat wählen">
+              <button
+                type="button"
+                className="export-option"
+                role="menuitem"
+                onClick={() => {
+                  setIsExportMenuOpen(false);
+                  exportToPNG();
+                }}
+              >
+                PNG
+              </button>
+              <button
+                type="button"
+                className="export-option"
+                role="menuitem"
+                onClick={() => {
+                  setIsExportMenuOpen(false);
+                  exportToCSV();
+                }}
+              >
+                CSV
+              </button>
+              <button
+                type="button"
+                className="export-option"
+                role="menuitem"
+                disabled
+                title="PDF-Export ist noch nicht verfügbar"
+              >
+                PDF
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
