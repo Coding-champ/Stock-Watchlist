@@ -1,8 +1,8 @@
-.investment-check {
+.root {
   width: 100%;
 }
 
-.investment-check__shell {
+.shell {
   padding: 28px;
   border: 1px solid var(--brand-border);
   border-radius: var(--radius-large);
@@ -10,27 +10,27 @@
   box-shadow: var(--shadow-muted);
 }
 
-.investment-check__gate {
+.gate {
   max-width: 720px;
 }
 
-.investment-check__gate p {
+.gate p {
   margin: 14px 0 24px;
   color: var(--text-muted);
 }
 
-.investment-check__header,
-.investment-check__card-heading,
-.investment-check__status-line,
-.investment-check__actions,
-.investment-check__result-row {
+.header,
+.cardHeading,
+.statusLine,
+.actions,
+.resultRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
 
-.investment-check__eyebrow {
+.eyebrow {
   color: var(--brand-primary-dark);
   font-size: 0.78rem;
   font-weight: 700;
@@ -38,13 +38,13 @@
   text-transform: uppercase;
 }
 
-.investment-check h2 {
+.root h2 {
   margin: 4px 0 0;
   color: var(--brand-primary-dark);
 }
 
-.investment-check__reset,
-.investment-check__button {
+.resetButton,
+.button {
   border: 1px solid var(--brand-border);
   border-radius: 10px;
   padding: 10px 14px;
@@ -55,18 +55,18 @@
   font-weight: 600;
 }
 
-.investment-check__button--primary {
+.buttonPrimary {
   border-color: var(--brand-primary);
   background: var(--brand-primary);
   color: white;
 }
 
-.investment-check__button:disabled {
+.button:disabled {
   cursor: wait;
   opacity: 0.6;
 }
 
-.investment-check__stepper {
+.stepper {
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -74,7 +74,7 @@
   margin: 38px 0 10px;
 }
 
-.investment-check__step {
+.step {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -88,13 +88,13 @@
   font: inherit;
 }
 
-.investment-check__step.is-compact {
+.isCompact {
   min-width: 10px;
   width: 10px;
   cursor: default;
 }
 
-.investment-check__step.is-compact .investment-check__circle {
+.isCompact .circle {
   width: 8px;
   height: 8px;
   border: 0;
@@ -103,7 +103,7 @@
   font-size: 0;
 }
 
-.investment-check__circle {
+.circle {
   display: grid;
   width: 56px;
   height: 56px;
@@ -115,44 +115,45 @@
   font-weight: 700;
 }
 
-.investment-check__step.is-current .investment-check__circle {
+.isCurrent .circle {
   border-color: var(--brand-primary);
   background: var(--brand-primary);
   color: white;
   box-shadow: 0 0 0 6px var(--brand-surface);
 }
 
-.investment-check__step.is-complete .investment-check__circle {
+.isComplete .circle {
   border-color: #166534;
   background: #166534;
   color: white;
 }
 
-.investment-check__label {
+.label {
   max-width: 120px;
   color: var(--brand-primary-dark);
   font-size: 0.82rem;
   text-align: center;
 }
 
-.investment-check__connector {
+.connector {
   margin-top: 21px;
   color: #a1a1aa;
   letter-spacing: 3px;
 }
 
-.investment-check__connector.is-complete {
+.connectorComplete {
   color: #166534;
 }
 
-.investment-check__progress {
+.progress {
   margin: 0 0 14px;
   color: var(--text-muted);
   text-align: right;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
-.investment-check__freshness-warning {
+.freshnessWarning {
   margin-bottom: 14px;
   padding: 12px 14px;
   border: 1px solid #fcd34d;
@@ -162,7 +163,7 @@
   font-size: 0.9rem;
 }
 
-.investment-check__error-warning {
+.errorWarning {
   margin-bottom: 14px;
   padding: 12px 14px;
   border: 1px solid #fecaca;
@@ -172,7 +173,7 @@
   font-size: 0.9rem;
 }
 
-.investment-check__card {
+.card {
   min-height: 260px;
   padding: 28px;
   border-radius: 4px;
@@ -180,17 +181,17 @@
   box-shadow: var(--shadow-soft);
 }
 
-.investment-check__card h3 {
+.card h3 {
   margin: 0;
   color: var(--text-main);
 }
 
-.investment-check__card-heading > span {
+.cardHeading > span {
   color: var(--text-muted);
   font-weight: 700;
 }
 
-.investment-check__input-form {
+.inputForm {
   display: grid;
   grid-template-columns: 1fr 1fr auto;
   gap: 14px;
@@ -198,13 +199,13 @@
   margin-top: 32px;
 }
 
-.investment-check__input-form p {
+.inputForm p {
   grid-column: 1 / -1;
   margin: 0 0 8px;
   color: var(--text-main);
 }
 
-.investment-check__input-form label {
+.inputForm label {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -213,7 +214,7 @@
   font-weight: 600;
 }
 
-.investment-check__input-form input {
+.inputForm input {
   padding: 11px 12px;
   border: 1px solid var(--brand-border);
   border-radius: 10px;
@@ -221,111 +222,112 @@
   font: inherit;
 }
 
-.investment-check__step-content {
+.stepContent {
   margin-top: 28px;
 }
 
-.investment-check__status-line {
+.statusLine {
   max-width: 360px;
   color: var(--text-muted);
 }
 
-.investment-check__status {
+.status {
   border-radius: 999px;
   padding: 5px 10px;
   font-size: 0.8rem;
 }
 
-.investment-check__status--neutral {
+.statusNeutral {
   background: #f3f4f6;
   color: var(--text-muted);
 }
 
-.investment-check__data-list {
+.dataList {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   margin: 24px 0;
 }
 
-.investment-check__data-list div {
+.dataList div {
   padding: 12px;
   border: 1px solid var(--brand-border);
   border-radius: 10px;
   background: var(--brand-surface-muted);
 }
 
-.investment-check__data-list dt {
+.dataList dt {
   color: var(--text-muted);
   font-size: 0.78rem;
   text-transform: capitalize;
 }
 
-.investment-check__data-list dd {
+.dataList dd {
   margin: 5px 0 0;
   color: var(--text-main);
   font-weight: 700;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
-.investment-check__muted {
+.muted {
   color: var(--text-muted);
 }
 
-.investment-check__actions {
+.actions {
   justify-content: flex-end;
   margin-top: 18px;
 }
 
-.investment-check__result-list {
+.resultList {
   margin-top: 24px;
 }
 
-.investment-check__result-row {
+.resultRow {
   padding: 12px 0;
   border-bottom: 1px solid var(--brand-border);
 }
 
 @media (max-width: 900px) {
-  .investment-check__stepper {
+  .stepper {
     gap: 4px;
   }
 
-  .investment-check__step {
+  .step {
     min-width: 65px;
   }
 
-  .investment-check__connector {
+  .connector {
     letter-spacing: 0;
   }
 }
 
 @media (max-width: 650px) {
-  .investment-check__shell {
+  .shell {
     padding: 18px;
   }
 
-  .investment-check__stepper {
+  .stepper {
     justify-content: space-between;
   }
 
-  .investment-check__input-form {
+  .inputForm {
     grid-template-columns: 1fr;
   }
 
-  .investment-check__input-form p {
+  .inputForm p {
     grid-column: auto;
   }
 
-  .investment-check__input-form .investment-check__button {
+  .inputForm .button {
     width: 100%;
   }
 
-  .investment-check__step.is-visible {
+  .isVisible {
     min-width: 70px;
   }
 
-  .investment-check__circle {
+  .circle {
     width: 44px;
     height: 44px;
   }

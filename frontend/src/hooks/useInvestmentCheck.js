@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
 import { apiJson } from './useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
 import { useUI } from '../context/UIContext';
@@ -51,15 +50,11 @@ export function useInvestmentCheck({ showToast: propShowToast, initialIdentifier
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60000);
     try {
-      const response = await fetch(`${API_BASE}/investment-check`, {
+      return await apiJson('/investment-check', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: id, quantity: qty }),
+        body: { identifier: id, quantity: qty },
         signal: controller.signal,
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
-      return data;
     } finally {
       clearTimeout(timeout);
     }

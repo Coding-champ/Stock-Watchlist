@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import API_BASE from '../config';
+import { apiJson } from './useApiQuery';
 import { SPARKLINE_POINT_LIMIT } from '../constants/stockTable';
 
 function extractPriceRows(payload) {
@@ -50,14 +50,9 @@ export function useStockData(stocks) {
             const query = watchlistAddedAt
               ? `?start_date=${encodeURIComponent(watchlistAddedAt.slice(0, 10))}`
               : `?limit=${SPARKLINE_POINT_LIMIT}`;
-            const url = `${API_BASE}/stocks/${stock.id}/price-history${query}`;
-            const response = await fetch(url, {
+            const payload = await apiJson(`/stocks/${stock.id}/price-history${query}`, {
               headers: { Accept: 'application/json' },
             });
-            if (!response.ok) {
-              throw new Error(`Request failed: ${response.status}`);
-            }
-            const payload = await response.json();
             const rows = extractPriceRows(payload)
               .map((entry) => ({
                 price: entry?.close ?? entry?.price ?? entry?.current_price,
@@ -124,14 +119,9 @@ export function useStockData(stocks) {
       const responses = await Promise.all(
         pendingStocks.map(async (stock) => {
           try {
-            const url = `${API_BASE}/stocks/${stock.id}/detailed`;
-            const response = await fetch(url, {
+            const data = await apiJson(`/stocks/${stock.id}/detailed`, {
               headers: { Accept: 'application/json' },
             });
-            if (!response.ok) {
-              throw new Error(`Request failed: ${response.status}`);
-            }
-            const data = await response.json();
             return { id: stock.id, extended: data?.extended_data || null };
           } catch (error) {
             console.error(`Fehler beim Laden erweiterter Daten für Aktie ${stock.id}:`, error);

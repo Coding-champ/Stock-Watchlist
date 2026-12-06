@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import './FundamentalsTimeSeriesTab.css';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
 import { formatNumber } from '../../utils/currencyUtils';
 import { metricLabel } from '../../utils/metricLabels';
+import styles from './FundamentalsTimeSeriesTab.module.css';
 import {
   Bar,
   BarChart,
@@ -121,10 +121,10 @@ function FundamentalsTimeSeriesTab({ stockId }) {
   };
 
   return (
-    <div className="fundamentals-timeseries-tab">
-      <section className="fundamentals-timeseries-section">
+    <div className={styles.tab}>
+      <section className={styles.section}>
         <h3>Bewertungskennzahlen</h3>
-        <div className="timeseries-controls">
+        <div className={styles.controls}>
           <label>Kennzahl:</label>
           <select value={valuationMetric} onChange={(event) => setValuationMetric(event.target.value)}>
             <option value="pe_ratio">KGV (P/E)</option>
@@ -147,9 +147,9 @@ function FundamentalsTimeSeriesTab({ stockId }) {
         />
       </section>
 
-      <section className="fundamentals-timeseries-section">
+      <section className={styles.section}>
         <h3>Finanzkennzahlen</h3>
-        <div className="timeseries-controls">
+        <div className={styles.controls}>
           <label>Darstellung:</label>
           <select value={financialFrequency} onChange={(event) => setFinancialFrequency(event.target.value)}>
             <option value="annual">Jährlich</option>
@@ -165,10 +165,10 @@ function FundamentalsTimeSeriesTab({ stockId }) {
             <option value="5y">5 Jahre</option>
             <option value="10y">10 Jahre</option>
           </select>
-          {financialFrequency === 'quarterly' && <span className="control-hint">letzte 5 Quartale</span>}
+          {financialFrequency === 'quarterly' && <span className={styles.controlHint}>letzte 5 Quartale</span>}
         </div>
 
-        <div className="metric-selection">
+        <div className={styles.metricSelection}>
           {FINANCIAL_GROUPS.map((group) => (
             <fieldset key={group.key}>
               <legend>{group.label}</legend>
@@ -186,15 +186,19 @@ function FundamentalsTimeSeriesTab({ stockId }) {
           ))}
         </div>
 
-        {selectedMetrics.length > 0 && financialQuery.isLoading && <div className="loading">Lade Finanzkennzahlen...</div>}
-        {selectedMetrics.length > 0 && financialQuery.error && <div className="error">Fehler beim Laden der Finanzkennzahlen</div>}
+        {selectedMetrics.length > 0 && financialQuery.isLoading && (
+          <div className={styles.statusMessage}>Lade Finanzkennzahlen...</div>
+        )}
+        {selectedMetrics.length > 0 && financialQuery.error && (
+          <div className={styles.statusMessage}>Fehler beim Laden der Finanzkennzahlen</div>
+        )}
         {!financialQuery.isLoading && !financialQuery.error && !financialSeries.length && (
-          <div className="no-data">
+          <div className={styles.statusMessage}>
             Keine Finanzkennzahlen für die gewählte Darstellung verfügbar.
           </div>
         )}
         {!financialQuery.isLoading && !financialQuery.error && financialSeries.length > 0 && (
-          <div className="financial-charts">
+          <div className={styles.financialCharts}>
             {FINANCIAL_GROUPS.map((group) => {
               const metrics = group.metrics.filter((metric) => selectedMetrics.includes(metric));
               if (!metrics.length) return null;
@@ -215,11 +219,11 @@ function FundamentalsTimeSeriesTab({ stockId }) {
 }
 
 function ValuationChart({ data, metric, loading, error }) {
-  if (loading) return <div className="loading">Lade Daten...</div>;
-  if (error) return <div className="error">{error}</div>;
-  if (!data || !data.length) return <div className="no-data">Keine Bewertungsdaten verfügbar.</div>;
+  if (loading) return <div className={styles.statusMessage}>Lade Daten...</div>;
+  if (error) return <div className={styles.statusMessage}>{error}</div>;
+  if (!data || !data.length) return <div className={styles.statusMessage}>Keine Bewertungsdaten verfügbar.</div>;
   return (
-    <div className="timeseries-chart">
+    <div className={styles.timeseriesChart}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
           <XAxis
@@ -241,7 +245,7 @@ function ValuationChart({ data, metric, loading, error }) {
 
 function FinancialChart({ title, data, metrics }) {
   return (
-    <div className="financial-chart">
+    <div className={styles.financialChart}>
       <h4>{title}</h4>
       <ResponsiveContainer width="100%" height={320}>
         <BarChart
@@ -285,8 +289,8 @@ function FinancialChart({ title, data, metrics }) {
 function ValueTooltip({ active, payload, label, metrics }) {
   if (!active || !payload || !payload.length) return null;
   return (
-    <div className="chart-tooltip">
-      <div className="chart-tooltip__date">{formatTooltipDate(label)}</div>
+    <div className={styles.chartTooltip}>
+      <div className={styles.chartTooltipDate}>{formatTooltipDate(label)}</div>
       {metrics.map((metric) => {
         const item = payload.find((entry) => entry.dataKey === metric)
           || (metrics.length === 1 ? payload[0] : null);

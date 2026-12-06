@@ -1,14 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
-
-async function fetchJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.json();
-}
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 
 export function formatFundamentalQuarter(fundamental) {
   const period = fundamental?.period ? String(fundamental.period) : '';
@@ -33,22 +26,22 @@ export function useStockDetailData(stockId, initialStock = null) {
   const enabled = Boolean(stockId);
 
   const detailedQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stocks/${stockId}/detailed`],
+    queryKey: queryKeys.stocks.detail(stockId),
     enabled,
     staleTime: 300000,
     refetchOnWindowFocus: false,
-    queryFn: () => fetchJson(`${API_BASE}/stocks/${stockId}/detailed`)
+    queryFn: ({ signal }) => apiJson(`/stocks/${stockId}/detailed`, { signal })
   });
 
   const fundamentalsQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stocks/${stockId}/fundamentals?periods=1`],
+    queryKey: queryKeys.stocks.fundamentals(stockId, { periods: 1 }),
     enabled,
     staleTime: 300000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(`${API_BASE}/stocks/${stockId}/fundamentals?periods=1`);
+        return await apiJson(`/stocks/${stockId}/fundamentals?periods=1`, { signal });
       } catch {
         return null;
       }
@@ -56,14 +49,14 @@ export function useStockDetailData(stockId, initialStock = null) {
   });
 
   const calendarQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stocks/${stockId}/calendar`],
+    queryKey: queryKeys.stocks.calendar(stockId),
     enabled,
     staleTime: 300000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(`${API_BASE}/stocks/${stockId}/calendar`);
+        return await apiJson(`/stocks/${stockId}/calendar`, { signal });
       } catch {
         return null;
       }
@@ -126,14 +119,14 @@ export function useStockDetailData(stockId, initialStock = null) {
   }, [extendedData]);
 
   const priceHistoryFallbackQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stocks/${stockId}/price-history?limit=2`],
+    queryKey: queryKeys.stocks.priceHistory(stockId, { limit: 2 }),
     enabled: enabled && detailedQuery.isFetched && !changeFromExtended,
     staleTime: 60000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        const json = await fetchJson(`${API_BASE}/stocks/${stockId}/price-history?limit=2`);
+        const json = await apiJson(`/stocks/${stockId}/price-history?limit=2`, { signal });
         const raw = Array.isArray(json)
           ? json
           : (Array.isArray(json?.data) ? json.data : (Array.isArray(json?.price_series) ? json.price_series : []));

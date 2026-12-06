@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 
 /**
  * Fetch comprehensive statistics for an index
@@ -9,17 +10,14 @@ import API_BASE from '../config';
  */
 export function useIndexStatistics(tickerSymbol, riskFreeRate = 0.04) {
   return useQuery({
-    queryKey: ['index-statistics', tickerSymbol, riskFreeRate],
-    queryFn: async () => {
-      const response = await fetch(`${API_BASE}/indices/${encodeURIComponent(tickerSymbol)}/statistics?risk_free_rate=${riskFreeRate}`, { cache: 'no-store' });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.detail || `Failed to fetch statistics for ${tickerSymbol} (${response.status})`);
-      }
-      return response.json();
-    },
+    queryKey: queryKeys.indices.statistics(tickerSymbol, riskFreeRate),
+    queryFn: ({ signal }) =>
+      apiJson(`/indices/${encodeURIComponent(tickerSymbol)}/statistics?risk_free_rate=${riskFreeRate}`, {
+        cache: 'no-store',
+        signal,
+      }),
     enabled: !!tickerSymbol,
     retry: 2,
-    staleTime: 5 * 60 * 1000, // Statistics are relatively stable, cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 }

@@ -1,168 +1,164 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import API_BASE from '../config';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiJson } from '../hooks/useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
+import { useUI } from '../context/UIContext';
 import { formatDisplayNumber } from '../utils/numberFormatting';
 
+const PAGE_LIMIT = 60;
+
 function PerformanceGallery({ period, onToast }) {
-  const [items, setItems] = useState([]);
-  const [error, setError] = useState(null);
-  const [quickWatchlistId, setQuickWatchlistId] = useState(null);
+  const ui = useUI();
+  const notify = onToast || ui.showToast;
+  const queryClient = useQueryClient();
+
   const [busyTicker, setBusyTicker] = useState(null);
-  const [favoritedTickers, setFavoritedTickers] = useState(new Set());
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [loading, setLoading] = useState(false); // initial load
-  const [loadingMore, setLoadingMore] = useState(false); // pagination
   const containerRef = useRef(null);
   const loadMoreRef = useRef(null);
-  const PAGE_LIMIT = 60;
 
-  const fetchPage = useCallback(async (targetPage, replace = false) => {
-    const isFirst = targetPage === 1 && replace;
-    if (isFirst) setLoading(true); else setLoadingMore(true);
-    try {
-      setError(null);
-      const url = `${API_BASE}/stocks/performance?period=${encodeURIComponent(period)}&points=24&sort=desc&page=${targetPage}&limit=${PAGE_LIMIT}&includeSignals=true`;
-      const res = await fetch(url);
-      const text = await res.text();
-      if (!res.ok) {
-        console.error('Performance fetch failed', res.status, text);
-        throw new Error(`HTTP ${res.status} ${text?.slice(0,180)}`);
-      }
-      const json = text ? JSON.parse(text) : { items: [] };
-      const newItems = Array.isArray(json.items) ? json.items : [];
-      setHasMore(newItems.length === PAGE_LIMIT);
-      setItems((prev) => replace ? newItems : prev.concat(newItems));
-    } catch (e) {
-      setError('Konnte Performance nicht laden');
-    } finally {
-      if (isFirst) setLoading(false); else setLoadingMore(false);
+  const performanceQuery = useInfiniteQuery(
+    queryKeys.stocks.performance(period, 'infinite', PAGE_LIMIT),
+    ({ pageParam = 1, signal }) =>
+      apiJson(
+        `/stocks/performance?period=${encodeURIComponent(period)}&points=24&sort=desc&page=${pageParam}&limit=${PAGE_LIMIT}&includeSignals=true`,
+        { signal }
+      ),
+    {
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
+      getNextPageParam: (lastPage, allPages) => {
+        const count = Array.isArray(lastPage?.items) ? lastPage.items.length : 0;
+        return count === PAGE_LIMIT ? allPages.length + 1 : undefined;
+      },
     }
-  }, [period]);
+  );
 
-  // Reset and load first page whenever period changes
-  useEffect(() => {
-    setItems([]);
-    setPage(1);
-    setHasMore(true);
-    fetchPage(1, true);
-  }, [period, fetchPage]);
+  const items = useMemo(
+    () => (performanceQuery.data?.pages || []).flatMap((page) => (Array.isArray(page?.items) ? page.items : [])),
+    [performanceQuery.data]
+  );
 
-  useEffect(() => {
-    let cancel = false;
-    async function loadFavorites() {
-      try {
-        const listRes = await fetch(`${API_BASE}/watchlists/`);
-        if (!listRes.ok) return;
-        const lists = await listRes.json();
-        const quickList = Array.isArray(lists) ? lists.find((wl) => (wl.name || '').toLowerCase() === 'quick insights') : null;
-        if (!quickList?.id) return;
-        setQuickWatchlistId(quickList.id);
-
-        const stocksRes = await fetch(`${API_BASE}/stocks/?watchlist_id=${quickList.id}`);
-        if (!stocksRes.ok) return;
-        const stocks = await stocksRes.json();
-        if (!cancel && Array.isArray(stocks)) {
-          setFavoritedTickers(new Set(stocks.map(s => s.ticker_symbol)));
-        }
-      } catch (e) {
-        console.error('Load favorites error', e);
-      }
+  const watchlistsQuery = useQuery(
+    queryKeys.watchlists.all(),
+    ({ signal }) => apiJson('/watchlists/', { signal }),
+    {
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
     }
-    loadFavorites();
-    return () => { cancel = true; };
-  }, []);
+  );
+
+  const quickWatchlist = useMemo(() => {
+    const lists = Array.isArray(watchlistsQuery.data) ? watchlistsQuery.data : [];
+    return lists.find((wl) => (wl.name || '').toLowerCase() === 'quick insights') || null;
+  }, [watchlistsQuery.data]);
+
+  const quickWatchlistId = quickWatchlist?.id || null;
+
+  const quickStocksQuery = useQuery(
+    queryKeys.stocks.inWatchlist(quickWatchlistId),
+    ({ signal }) => apiJson(`/stocks/?watchlist_id=${quickWatchlistId}`, { signal }),
+    {
+      enabled: Boolean(quickWatchlistId),
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const favoritedTickers = useMemo(() => {
+    const stocks = Array.isArray(quickStocksQuery.data) ? quickStocksQuery.data : [];
+    return new Set(stocks.map((s) => s.ticker_symbol));
+  }, [quickStocksQuery.data]);
+
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isLoading, error } = performanceQuery;
 
   // IntersectionObserver to trigger loading more when sentinel enters view
   useEffect(() => {
-    if (!hasMore) return;
+    if (!hasNextPage) return undefined;
     const rootEl = containerRef.current ? containerRef.current.closest('.drawer__body') : null;
     const sentinel = loadMoreRef.current;
-    if (!sentinel) return;
-    const obs = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && !loading && !loadingMore && hasMore) {
-          const next = page + 1;
-          setPage(next);
-          fetchPage(next);
-        }
-      });
-    }, { root: rootEl || null, rootMargin: '200px', threshold: 0 });
-    obs.observe(sentinel);
-    return () => { obs.disconnect(); };
-  }, [page, hasMore, loading, loadingMore, fetchPage]);
-
-  const ensureQuickInsightsWatchlist = useCallback(async () => {
-    if (quickWatchlistId) return quickWatchlistId;
-    // Try to find existing
-    const listRes = await fetch(`${API_BASE}/watchlists/`);
-    if (listRes.ok) {
-      const lists = await listRes.json();
-      const found = Array.isArray(lists) ? lists.find((wl) => (wl.name || '').toLowerCase() === 'quick insights') : null;
-      if (found?.id) {
-        setQuickWatchlistId(found.id);
-        return found.id;
-      }
-    }
-    // Create if missing
-    const createRes = await fetch(`${API_BASE}/watchlists/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Quick Insights', description: 'Auto-created for Quick Insights' })
-    });
-    if (!createRes.ok) {
-      const t = await createRes.text();
-      throw new Error(`Watchlist erstellen fehlgeschlagen: ${createRes.status} ${t}`);
-    }
-    const created = await createRes.json();
-    setQuickWatchlistId(created.id);
-    return created.id;
-  }, [quickWatchlistId]);
-
-  const handleFavorite = useCallback(async (ticker, stockId) => {
-    try {
-      setBusyTicker(ticker);
-      const wlId = await ensureQuickInsightsWatchlist();
-      const already = favoritedTickers.has(ticker);
-      if (already) {
-        const del = await fetch(`${API_BASE}/stocks/${stockId}?watchlist_id=${wlId}`, { method: 'DELETE' });
-        if (del.status === 204) {
-          setFavoritedTickers(prev => { const next = new Set(prev); next.delete(ticker); return next; });
-          onToast?.(`Entfernt · ${ticker} aus Quick Insights`, 'info');
-        } else {
-          const txt = await del.text();
-          onToast?.(`Konnte ${ticker} nicht entfernen`, 'error');
-          console.error('Unfavorite failed', del.status, txt);
-        }
-      } else {
-        const res = await fetch(`${API_BASE}/stocks/add-by-ticker`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticker_symbol: ticker, watchlist_id: wlId })
-        });
-        if (res.status === 201) {
-          setFavoritedTickers(prev => new Set([...prev, ticker]));
-          onToast?.(`✓ Hinzugefügt · ${ticker} → Quick Insights`, 'info');
-        } else {
-          const txt = await res.text();
-          if (txt && /exists|already/i.test(txt)) {
-            setFavoritedTickers(prev => new Set([...prev, ticker]));
-            onToast?.(`Bereits vorhanden · ${ticker} in Quick Insights`, 'info');
-          } else {
-            onToast?.(`Fehler beim Hinzufügen · ${ticker}`, 'error');
-            console.error('Favorite failed', res.status, txt);
+    if (!sentinel) return undefined;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !isFetchingNextPage && hasNextPage) {
+            fetchNextPage();
           }
+        });
+      },
+      { root: rootEl || null, rootMargin: '200px', threshold: 0 }
+    );
+    obs.observe(sentinel);
+    return () => obs.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  const favoriteMutation = useMutation(
+    async ({ ticker, stockId, already }) => {
+      let wlId = quickWatchlistId;
+      if (!wlId) {
+        const lists = await apiJson('/watchlists/');
+        const found = Array.isArray(lists)
+          ? lists.find((wl) => (wl.name || '').toLowerCase() === 'quick insights')
+          : null;
+        if (found?.id) {
+          wlId = found.id;
+        } else {
+          const created = await apiJson('/watchlists/', {
+            method: 'POST',
+            body: { name: 'Quick Insights', description: 'Auto-created for Quick Insights' },
+          });
+          wlId = created.id;
         }
       }
-    } catch (e) {
-      console.error('Favorite error', e);
-      onToast?.('Aktion fehlgeschlagen · Quick Insights', 'error');
-    } finally {
-      setBusyTicker(null);
-    }
-  }, [ensureQuickInsightsWatchlist, onToast, favoritedTickers]);
 
-  if (loading && !items.length) return <div className="loading">Lade…</div>;
-  if (error && !items.length) return <div className="empty-state">{error}</div>;
+      if (already) {
+        await apiJson(`/stocks/${stockId}?watchlist_id=${wlId}`, { method: 'DELETE' });
+        return { action: 'removed', wlId, ticker };
+      }
+
+      try {
+        await apiJson('/stocks/add-by-ticker', {
+          method: 'POST',
+          body: { ticker_symbol: ticker, watchlist_id: wlId },
+        });
+        return { action: 'added', wlId, ticker };
+      } catch (err) {
+        if (err?.message && /exists|already/i.test(err.message)) {
+          return { action: 'exists', wlId, ticker };
+        }
+        throw err;
+      }
+    },
+    {
+      onMutate: ({ ticker }) => {
+        setBusyTicker(ticker);
+      },
+      onSuccess: ({ action, wlId, ticker }) => {
+        queryClient.invalidateQueries(queryKeys.watchlists.all());
+        queryClient.invalidateQueries(queryKeys.stocks.inWatchlist(wlId));
+        if (action === 'removed') {
+          notify?.(`Entfernt · ${ticker} aus Quick Insights`, 'info');
+        } else if (action === 'exists') {
+          notify?.(`Bereits vorhanden · ${ticker} in Quick Insights`, 'info');
+        } else {
+          notify?.(`✓ Hinzugefügt · ${ticker} → Quick Insights`, 'info');
+        }
+      },
+      onError: (err, { ticker, already }) => {
+        console.error('Favorite error', err);
+        if (already) {
+          notify?.(`Konnte ${ticker} nicht entfernen`, 'error');
+        } else {
+          notify?.(`Fehler beim Hinzufügen · ${ticker}`, 'error');
+        }
+      },
+      onSettled: () => {
+        setBusyTicker(null);
+      },
+    }
+  );
+
+  if (isLoading && !items.length) return <div className="loading">Lade…</div>;
+  if (error && !items.length) return <div className="empty-state">Konnte Performance nicht laden</div>;
   if (!items.length) return <div className="empty-state">Keine Daten</div>;
 
   return (
@@ -182,7 +178,7 @@ function PerformanceGallery({ period, onToast }) {
                   type="button"
                   className={`icon-btn ${isFavorited ? 'icon-btn--active' : ''}`}
                   title={isFavorited ? 'In Quick Insights' : 'Zu Quick Insights hinzufügen'}
-                  onClick={() => handleFavorite(it.ticker, it.id)}
+                  onClick={() => favoriteMutation.mutate({ ticker: it.ticker, stockId: it.id, already: isFavorited })}
                   disabled={isBusy}
                 >
                   {isBusy ? (
@@ -197,7 +193,7 @@ function PerformanceGallery({ period, onToast }) {
                   )}
                 </button>
               </div>
-              <MiniSparkline data={(it.price_series || []).map(p => p.close)} />
+              <MiniSparkline data={(it.price_series || []).map((p) => p.close)} />
               <div className="gallery-card__footer">
                 <span className="perf">{it.performance_pct != null ? `${formatDisplayNumber(it.performance_pct)}%` : '-'}</span>
                 <div className="badges">
@@ -209,10 +205,10 @@ function PerformanceGallery({ period, onToast }) {
           );
         })}
       </div>
-      {hasMore && (
+      {hasNextPage && (
         <>
           <div ref={loadMoreRef} className="infinite-sentinel" />
-          {loadingMore && (
+          {isFetchingNextPage && (
             <div className="infinite-loader" role="status" aria-live="polite">
               <div className="spinner" style={{ width: 24, height: 24, borderWidth: 3 }} />
             </div>
@@ -224,15 +220,16 @@ function PerformanceGallery({ period, onToast }) {
 }
 
 function MiniSparkline({ data, w = 140, h = 48, color = 'var(--brand-primary)' }) {
+  const rawId = useId();
+  const gid = `g${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   if (!data || data.length < 2) return <div className="sparkline sparkline--empty">–</div>;
   const min = Math.min(...data);
   const max = Math.max(...data);
   const range = max - min || 1;
   const pts = data.map((v, i) => ({ x: (i / (data.length - 1)) * w, y: h - ((v - min) / range) * h }));
-  const path = pts.reduce((a, p, i) => i ? `${a} L ${p.x},${p.y}` : `M ${p.x},${p.y}`, '');
+  const path = pts.reduce((a, p, i) => (i ? `${a} L ${p.x},${p.y}` : `M ${p.x},${p.y}`), '');
   const area = `${path} L ${w},${h} L 0,${h} Z`;
   const last = pts[pts.length - 1];
-  const gid = `g${Math.random().toString(36).slice(2)}`;
   return (
     <div className="sparkline" aria-hidden="true">
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
@@ -251,7 +248,6 @@ function MiniSparkline({ data, w = 140, h = 48, color = 'var(--brand-primary)' }
 }
 
 function Badge({ label, value }) {
-  // Treat 'oversold' as a positive (green) signal similar to 'bullish'
   const tone = (value === 'bullish' || value === 'oversold')
     ? 'success'
     : (value === 'bearish' || value === 'overbought')

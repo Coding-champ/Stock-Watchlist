@@ -1,23 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 
-const PERIOD_OPTIONS = ["1mo","3mo","6mo","1y","2y","5y"];
+const PERIOD_OPTIONS = ['1mo', '3mo', '6mo', '1y', '2y', '5y'];
 
 export function useBenchmarkComparison(stockId, indexSymbol, period = '1y', enabled = true) {
   return useQuery({
-    queryKey: ['benchmark-comparison', stockId, indexSymbol, period],
-    queryFn: async () => {
+    queryKey: queryKeys.stocks.benchmarkComparison(stockId, indexSymbol, period),
+    queryFn: ({ signal }) => {
       if (!stockId || !indexSymbol) return null;
-      const url = `${API_BASE}/stocks/${stockId}/benchmark-comparison?index_symbol=${encodeURIComponent(indexSymbol)}&period=${encodeURIComponent(period)}`;
-      const resp = await fetch(url);
-      if (!resp.ok) {
-        const errJson = await resp.json().catch(() => ({}));
-        throw new Error(errJson.detail || `Request failed (${resp.status})`);
-      }
-      return resp.json();
+      return apiJson(
+        `/stocks/${stockId}/benchmark-comparison?index_symbol=${encodeURIComponent(indexSymbol)}&period=${encodeURIComponent(period)}`,
+        { signal }
+      );
     },
     enabled: enabled && !!stockId && !!indexSymbol,
-    staleTime: 60 * 60 * 1000, // 1 hour
+    staleTime: 60 * 60 * 1000,
     retry: 1,
   });
 }

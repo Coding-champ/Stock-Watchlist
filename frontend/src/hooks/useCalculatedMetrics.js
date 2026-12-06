@@ -1,14 +1,7 @@
 import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
-
-async function fetchJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.json();
-}
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 
 function extractLatestNumber(maybeArray) {
   if (!maybeArray) return null;
@@ -40,26 +33,27 @@ export function useCalculatedMetrics(stockId, { isActive = true, prefetch = fals
   const shouldLoad = Boolean(stockId && (isActive || prefetch));
 
   const metricsQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stock-data/${stockId}/calculated-metrics`],
+    queryKey: queryKeys.stocks.calculatedMetrics(stockId),
     enabled: shouldLoad,
     staleTime: 60000,
     refetchOnWindowFocus: false,
-    queryFn: () => fetchJson(`${API_BASE}/stock-data/${stockId}/calculated-metrics`)
+    queryFn: ({ signal }) => apiJson(`/stock-data/${stockId}/calculated-metrics`, { signal })
   });
 
   const hasSma50 = metricsQuery.data?.metrics?.basic_indicators?.sma_50 != null;
   const hasSma200 = metricsQuery.data?.metrics?.basic_indicators?.sma_200 != null;
 
   const smaFallbackQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stock-data/${stockId}/technical-indicators?period=1y&indicators=sma_50&indicators=sma_200`],
+    queryKey: queryKeys.stocks.technicalIndicators(stockId, { period: '1y', indicators: 'sma_50,sma_200' }),
     enabled: shouldLoad && Boolean(metricsQuery.data) && (!hasSma50 || !hasSma200),
     staleTime: 60000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(
-          `${API_BASE}/stock-data/${stockId}/technical-indicators?period=1y&indicators=sma_50&indicators=sma_200`
+        return await apiJson(
+          `/stock-data/${stockId}/technical-indicators?period=1y&indicators=sma_50&indicators=sma_200`,
+          { signal }
         );
       } catch {
         return null;
@@ -70,15 +64,16 @@ export function useCalculatedMetrics(stockId, { isActive = true, prefetch = fals
   const hasChartVwapOverride = typeof chartLatestVwap === 'number' && !Number.isNaN(chartLatestVwap);
 
   const vwapQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stock-data/${stockId}/technical-indicators?period=1y&indicators=vwap`],
+    queryKey: queryKeys.stocks.technicalIndicators(stockId, { period: '1y', indicators: 'vwap' }),
     enabled: shouldLoad && Boolean(metricsQuery.data),
     staleTime: 60000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(
-          `${API_BASE}/stock-data/${stockId}/technical-indicators?period=1y&indicators=vwap`
+        return await apiJson(
+          `/stock-data/${stockId}/technical-indicators?period=1y&indicators=vwap`,
+          { signal }
         );
       } catch {
         return null;
@@ -92,14 +87,14 @@ export function useCalculatedMetrics(stockId, { isActive = true, prefetch = fals
   );
 
   const chartFallbackQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stock-data/${stockId}/chart?period=1y&include_volume=true`],
+    queryKey: queryKeys.stocks.chart(stockId, { period: '1y', include_volume: true }),
     enabled: shouldLoad && Boolean(metricsQuery.data) && !hasChartVwapOverride && vwapQuery.isFetched && vwapFromIndicators === null,
     staleTime: 60000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(`${API_BASE}/stock-data/${stockId}/chart?period=1y&include_volume=true`);
+        return await apiJson(`/stock-data/${stockId}/chart?period=1y&include_volume=true`, { signal });
       } catch {
         return null;
       }
@@ -126,7 +121,7 @@ export function useCalculatedMetrics(stockId, { isActive = true, prefetch = fals
   }, [chartFallbackQuery.data]);
 
   const histFallbackQuery = useQuery({
-    queryKey: ['api', `${API_BASE}/stocks/${stockId}/price-history?limit=20`],
+    queryKey: queryKeys.stocks.priceHistory(stockId, { limit: 20 }),
     enabled:
       shouldLoad &&
       Boolean(metricsQuery.data) &&
@@ -138,9 +133,9 @@ export function useCalculatedMetrics(stockId, { isActive = true, prefetch = fals
     staleTime: 60000,
     refetchOnWindowFocus: false,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       try {
-        return await fetchJson(`${API_BASE}/stocks/${stockId}/price-history?limit=20`);
+        return await apiJson(`/stocks/${stockId}/price-history?limit=20`, { signal });
       } catch {
         return null;
       }

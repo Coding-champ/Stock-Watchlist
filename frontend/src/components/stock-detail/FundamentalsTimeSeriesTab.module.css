@@ -1,47 +1,54 @@
-.fundamentals-timeseries-tab {
+.tab {
   padding: 1rem;
 }
-.fundamentals-timeseries-section + .fundamentals-timeseries-section {
+
+.section + .section {
   margin-top: 2rem;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--brand-border, #e2e8f0);
   padding-top: 1rem;
 }
-.fundamentals-timeseries-section h3,
-.financial-chart h4 {
+
+.section h3,
+.financialChart h4 {
   margin: 0 0 0.75rem;
 }
-.timeseries-controls {
+
+.controls {
   display: grid;
   grid-template-columns: auto minmax(160px, 1fr) auto minmax(160px, 1fr) auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 1rem;
 }
-.fundamentals-timeseries-tab .loading,
-.fundamentals-timeseries-tab .error,
-.fundamentals-timeseries-tab .no-data {
+
+.tab .statusMessage {
   text-align: center;
-  color: #666;
+  color: var(--text-muted, #64748b);
   padding: 1rem 0;
 }
-.fundamentals-timeseries-tab select {
+
+.tab select {
   padding: 6px 8px;
-  border: 1px solid #f0e7e2;
+  border: 1px solid var(--brand-border, #e2e8f0);
   border-radius: 4px;
-  background: #fff;
+  background: var(--brand-surface, #ffffff);
+  color: var(--text-main, #0f172a);
 }
-.control-hint {
-  color: #64748b;
+
+.controlHint {
+  color: var(--text-muted, #64748b);
   font-size: 0.85rem;
 }
-.metric-selection {
+
+.metricSelection {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   margin-bottom: 1rem;
 }
-.metric-selection fieldset {
-  border: 1px solid #f0e7e2;
+
+.metricSelection fieldset {
+  border: 1px solid var(--brand-border, #e2e8f0);
   border-radius: 4px;
   display: grid;
   grid-template-columns: repeat(auto-fit, 12rem);
@@ -51,12 +58,14 @@
   box-sizing: border-box;
   padding: 0.5rem 0.75rem;
 }
-.metric-selection legend {
-  color: #475569;
+
+.metricSelection legend {
+  color: var(--text-muted, #475569);
   font-weight: 600;
   padding: 0 0.25rem;
 }
-.metric-selection label {
+
+.metricSelection label {
   display: flex;
   align-items: flex-start;
   gap: 0.35rem;
@@ -64,36 +73,48 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.metric-selection input[type="checkbox"] {
+
+.metricSelection input[type='checkbox'] {
   flex: 0 0 auto;
   width: auto;
   min-width: 16px;
   padding: 0;
   margin: 0.15rem 0 0;
 }
-.timeseries-chart {
+
+.timeseriesChart {
   height: 320px;
 }
-.financial-chart {
+
+.financialCharts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.financialChart {
   margin-top: 1rem;
 }
-.chart-tooltip {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+
+.chartTooltip {
+  background: var(--brand-surface, #ffffff);
+  border: 1px solid var(--brand-border, #e2e8f0);
   padding: 8px;
+  font-variant-numeric: tabular-nums;
 }
-.chart-tooltip__date {
+
+.chartTooltipDate {
   font-size: 0.9rem;
   font-weight: 600;
   margin-bottom: 4px;
 }
 
 @media (max-width: 700px) {
-  .timeseries-controls {
+  .controls {
     grid-template-columns: auto 1fr;
   }
 
-  .metric-selection fieldset {
+  .metricSelection fieldset {
     grid-template-columns: 1fr;
   }
 }

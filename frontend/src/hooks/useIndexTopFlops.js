@@ -1,21 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
-import API_BASE from '../config';
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 
 export function useIndexTopFlops(symbol, limit = 5, enabled = true) {
   return useQuery({
-    queryKey: ['index-top-flops', symbol, limit],
-    queryFn: async () => {
+    queryKey: queryKeys.indices.topFlops(symbol, limit),
+    queryFn: ({ signal }) => {
       if (!symbol) return null;
-      const url = `${API_BASE}/indices/${encodeURIComponent(symbol)}/top-flops?limit=${limit}`;
-      const resp = await fetch(url);
-      const text = await resp.text();
-      let json = null;
-      try { json = text ? JSON.parse(text) : null; } catch { json = null; }
-      if (!resp.ok) {
-        const detail = json?.detail || text || 'Request failed';
-        throw new Error(detail);
-      }
-      return json;
+      return apiJson(`/indices/${encodeURIComponent(symbol)}/top-flops?limit=${limit}`, { signal });
     },
     enabled: enabled && !!symbol,
     staleTime: 5 * 60 * 1000,

@@ -4,7 +4,14 @@ import API_BASE from '../config';
 export async function extractApiError(response) {
   let text = '';
   try {
-    text = await response.text();
+    if (typeof response.text === 'function') {
+      text = await response.text();
+    } else if (typeof response.json === 'function') {
+      const json = await response.json();
+      if (json && typeof json.detail === 'string') return json.detail;
+      if (json && typeof json.message === 'string') return json.message;
+      return `HTTP ${response.status}`;
+    }
   } catch (_) {
     return `HTTP ${response.status}`;
   }
@@ -37,6 +44,7 @@ export async function apiJson(pathOrUrl, options = {}) {
     body = undefined,
     headers = {},
     signal = undefined,
+    cache = undefined,
   } = options;
 
   const url = resolveApiUrl(pathOrUrl);
@@ -47,6 +55,7 @@ export async function apiJson(pathOrUrl, options = {}) {
       ...headers,
     },
     ...(signal ? { signal } : {}),
+    ...(cache ? { cache } : {}),
   };
 
   if (body !== undefined) {
@@ -63,8 +72,16 @@ export async function apiJson(pathOrUrl, options = {}) {
     return null;
   }
 
-  const text = await response.text();
-  return text ? JSON.parse(text) : null;
+  if (typeof response.text === 'function') {
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  if (typeof response.json === 'function') {
+    return response.json();
+  }
+
+  return null;
 }
 
 /**
@@ -75,7 +92,7 @@ export function useApiQuery(pathOrUrl, options = {}) {
   const url = resolveApiUrl(pathOrUrl);
   return useQuery(
     queryKey || ['api', url],
-    ({ signal }) => apiJson(pathOrUrl, { signal }),
+    ({ signal }) => apiJson(url, { signal }),
     {
       staleTime: 60 * 1000,
       refetchOnWindowFocus: false,

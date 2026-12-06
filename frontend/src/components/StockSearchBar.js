@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
-import './StockSearchBar.css';
+import styles from './StockSearchBar.module.css';
 
 function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -121,10 +121,10 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
   };
 
   return (
-    <div className="stock-search" ref={searchRef}>
-      <div className="stock-search__input-wrapper">
+    <div className={styles.root} ref={searchRef}>
+      <div className={styles.inputWrapper}>
         <svg
-          className="stock-search__icon"
+          className={styles.icon}
           width="18"
           height="18"
           viewBox="0 0 24 24"
@@ -139,7 +139,7 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
         <input
           ref={inputRef}
           type="text"
-          className="stock-search__input"
+          className={styles.input}
           placeholder={placeholder}
           value={searchQuery}
           onChange={handleInputChange}
@@ -153,15 +153,15 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
         />
 
         {isSearching && (
-          <div className="stock-search__spinner">
-            <div className="spinner spinner--small" />
+          <div className={styles.spinnerWrap}>
+            <div className={`spinner ${styles.spinnerSmall}`} />
           </div>
         )}
 
         {searchQuery && !isSearching && (
           <button
             type="button"
-            className="stock-search__clear"
+            className={styles.clearButton}
             onClick={() => {
               setSearchQuery('');
               setDebouncedQuery('');
@@ -178,45 +178,45 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
       {showResults && searchResults.length > 0 && (
         <ul
           id="search-results"
-          className="stock-search__results"
+          className={styles.results}
           ref={resultsRef}
           role="listbox"
         >
           {searchResults.map((stock, index) => (
             <li
               key={stock.id}
-              className={`stock-search__result-item ${index === selectedIndex ? 'is-selected' : ''}`}
+              className={`${styles.resultItem} ${index === selectedIndex ? styles.isSelected : ''}`}
               onClick={() => handleSelectStock(stock)}
               role="option"
               aria-selected={index === selectedIndex}
             >
-              <div className="stock-search__result-main">
-                <span className="stock-search__result-ticker">
+              <div className={styles.resultMain}>
+                <span className={styles.resultTicker}>
                   {highlightMatch(stock.ticker_symbol, searchQuery)}
                 </span>
-                <span className="stock-search__result-name">
+                <span className={styles.resultName}>
                   {highlightMatch(stock.name, searchQuery)}
                 </span>
               </div>
-              <div className="stock-search__result-meta">
+              <div className={styles.resultMeta}>
                 {stock.isin && (
-                  <span className="stock-search__result-isin">
+                  <span className={styles.resultTag}>
                     ISIN: {highlightMatch(stock.isin, searchQuery)}
                   </span>
                 )}
                 {stock.wkn && (
-                  <span className="stock-search__result-wkn">
+                  <span className={styles.resultTag}>
                     WKN: {highlightMatch(stock.wkn, searchQuery)}
                   </span>
                 )}
                 {stock.sector && (
-                  <span className="stock-search__result-sector">
+                  <span className={styles.resultTag}>
                     {stock.sector}
                   </span>
                 )}
               </div>
               {stock.latest_data?.current_price && (
-                <div className="stock-search__result-price">
+                <div className={styles.resultPrice}>
                   {new Intl.NumberFormat('de-DE', {
                     style: 'currency',
                     currency: stock.currency || 'USD',
@@ -229,7 +229,7 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
       )}
 
       {showResults && searchQuery && !isSearching && searchResults.length === 0 && (
-        <div className="stock-search__no-results">
+        <div className={styles.noResults}>
           <p>Keine Aktien gefunden für "{searchQuery}"</p>
         </div>
       )}
