@@ -1,11 +1,11 @@
 .groupByWrapper {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 
 .groupByLabel {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--text-muted);
   font-size: 0.9rem;
 }
@@ -28,6 +28,12 @@
 
 :global(.table) .numericCell {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.dateCell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .timingIcon {

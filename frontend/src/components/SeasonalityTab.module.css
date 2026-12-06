@@ -1,0 +1,203 @@
+.seasonalityTab {
+  display: block;
+}
+
+.periodsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: var(--space-3);
+}
+
+.btn {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+}
+
+.btnActive {
+  background: var(--info-color);
+  color: var(--text-on-brand);
+  border-color: var(--info-color);
+}
+
+.availableRange {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.availableRangeNotice {
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--warning-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryContainer {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.card {
+  border-radius: var(--radius-md);
+  padding: 14px var(--space-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  min-width: 220px;
+}
+
+.bestCard {
+  border: 1px solid var(--success-border);
+  background: #f3fff7;
+  color: var(--success-text);
+}
+
+.worstCard {
+  border: 1px solid var(--danger-border);
+  background: #fff4f4;
+  color: var(--danger-text);
+}
+
+.smallLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.emoji {
+  font-size: 1.125rem;
+}
+
+.month {
+  font-size: 1.75rem;
+  font-weight: 800;
+  margin-top: 6px;
+  margin-bottom: 6px;
+}
+
+.avg {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.95;
+}
+
+.seasonalityChart {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.chartControls {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-bottom: 6px;
+}
+
+.customTooltip {
+  background: var(--surface);
+  padding: var(--space-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.tooltipLabel {
+  font-size: var(--text-xs);
+  margin-bottom: 6px;
+  font-weight: var(--font-semibold);
+}
+
+.tooltipItems {
+  font-size: var(--text-sm);
+}
+
+.tooltipRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.tooltipValue {
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tableContainer {
+  margin-top: var(--space-4);
+}
+
+.seasonalityTable {
+  width: 100%;
+}
+
+.monthName {
+  font-weight: var(--font-semibold);
+}
+
+.valueCell {
+  padding: 12px 16px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.seasonalityTable td.valuePos {
+  color: var(--success-color);
+}
+
+.seasonalityTable td.valueNeg {
+  color: var(--danger-color);
+}
+
+.seasonalityTable td.valueNeutral {
+  color: var(--text-muted);
+}
+
+.seasonalityTable td.valueEmph {
+  font-weight: var(--font-bold);
+  font-size: 1.05rem;
+}
+
+.winPill {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.winPillHigh {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--success-text);
+}
+
+.winPillMid {
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--info-color);
+}
+
+.winPillLow {
+  background: rgba(244, 63, 94, 0.12);
+  color: var(--danger-color);
+}
+
+.countCell {
+  padding: 12px 16px;
+  font-variant-numeric: tabular-nums;
+}

@@ -17,6 +17,6 @@
   gap: 5px;
 }
 
-:global(.checkbox-label) .title {
+.title {
   font-weight: bold;
 }

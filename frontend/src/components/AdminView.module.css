@@ -1,0 +1,139 @@
+.adminView {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.toggle {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.importForm {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.importForm input,
+.field input {
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-md);
+  padding: 10px var(--space-3);
+  font: inherit;
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.importForm input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.tablePanel {
+  overflow: hidden;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 920px;
+}
+
+.table td small {
+  display: block;
+  color: var(--text-muted);
+}
+
+.numericCell {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.archivedRow {
+  opacity: 0.58;
+}
+
+.status {
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) 9px;
+  font-size: 0.8rem;
+  font-weight: var(--font-bold);
+}
+
+.statusOk {
+  color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.statusMissing {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.actions :global(.btn) {
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.78rem;
+}
+
+.empty {
+  padding: var(--space-6);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.modal {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-transform: capitalize;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: var(--space-2);
+}
+
+@media (max-width: 700px) {
+  .importForm {
+    flex-direction: column;
+  }
+
+  .importForm :global(.btn) {
+    width: 100%;
+  }
+}

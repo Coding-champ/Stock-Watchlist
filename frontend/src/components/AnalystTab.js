@@ -1,136 +1,154 @@
-import React, { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import API_BASE from '../config';
+import React from 'react';
 import PropTypes from 'prop-types';
-import './AnalystTab.css';
+import { useQuery } from '@tanstack/react-query';
+import { apiJson } from '../hooks/useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
+import styles from './AnalystTab.module.css';
 import '../styles/skeletons.css';
 
-function AnalystTab({ stockId }) {
-  const [analystData, setAnalystData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const queryClient = useQueryClient();
+const RATING_SEGMENTS = [
+  { key: 'strong_buy', label: 'Strong Buy', barClass: styles.barStrongBuy },
+  { key: 'buy', label: 'Buy', barClass: styles.barBuy },
+  { key: 'hold', label: 'Hold', barClass: styles.barHold },
+  { key: 'sell', label: 'Sell', barClass: styles.barSell },
+  { key: 'strong_sell', label: 'Strong Sell', barClass: styles.barStrongSell },
+];
 
-  useEffect(() => {
-    setLoading(true);
-    setError(null);
-    const url = `${API_BASE}/stocks/${stockId}/analyst-ratings`;
-    queryClient.fetchQuery(['api', url], async () => {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return r.json();
-    }, { staleTime: 60000 })
-    .then(data => {
-      setAnalystData(data);
-      setLoading(false);
-    })
-    .catch(err => {
-      console.error('AnalystTab fetch error', err);
-      setError('Fehler beim Laden der Analystendaten');
-      setLoading(false);
-    });
-  }, [stockId, queryClient]);
+function getRatingModifier(rating) {
+  const normalized = (rating || '').toLowerCase();
+  if (normalized.includes('buy')) return styles.ratingBuy;
+  if (normalized.includes('hold')) return styles.ratingHold;
+  if (normalized.includes('sell')) return styles.ratingSell;
+  return '';
+}
+
+function AnalystTab({ stockId }) {
+  const { data: analystData, isLoading, error } = useQuery(
+    queryKeys.stocks.analyst(stockId),
+    ({ signal }) => apiJson(`/stocks/${stockId}/analyst-ratings`, { signal }),
+    {
+      enabled: Boolean(stockId),
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const latestDateFormatted = (() => {
+    const rawDate = analystData?.recommendations?.latest_date;
+    if (!rawDate || rawDate === '1970-01-01') return null;
+    const dateObj = new Date(rawDate);
+    if (Number.isNaN(dateObj.getTime())) return null;
+    return `Stand: ${dateObj.toLocaleDateString('de-DE')}`;
+  })();
+
+  const numAnalysts = analystData?.price_targets?.num_analysts || 0;
 
   return (
-    <div className="analyst-tab">
-      {loading ? (
+    <div className={styles.analystTab}>
+      {isLoading ? (
         <div className="loading">Lade Analystendaten...</div>
       ) : error ? (
-        <div className="error">{error}</div>
+        <div className="error">Fehler beim Laden der Analystendaten</div>
       ) : analystData ? (
         <>
-          {/* Kursziele Cards */}
           {analystData.price_targets && (
-            <div className="analyst-cards">
-              <div className="analyst-card current">
-                <div className="analyst-card__title">Aktueller Kurs</div>
-                <div className="analyst-card__value">{analystData.price_targets.current_price} €</div>
+            <div className={styles.cards}>
+              <div className={`${styles.card} ${styles.cardCurrent}`}>
+                <div className={styles.cardTitle}>Aktueller Kurs</div>
+                <div className={styles.cardValue}>{analystData.price_targets.current_price} €</div>
               </div>
-              <div className="analyst-card mean">
-                <div className="analyst-card__title">Ø Kursziel</div>
-                <div className="analyst-card__value">{analystData.price_targets.target_mean} €</div>
-                <div className="analyst-card__potential" style={{color: analystData.price_targets.upside_mean >= 0 ? '#22c55e' : '#ef4444'}}>
-                  {analystData.price_targets.upside_mean >= 0 ? '+' : ''}{analystData.price_targets.upside_mean}% Potential
+              <div className={`${styles.card} ${styles.cardMean}`}>
+                <div className={styles.cardTitle}>Ø Kursziel</div>
+                <div className={styles.cardValue}>{analystData.price_targets.target_mean} €</div>
+                <div
+                  className={`${styles.cardPotential} ${
+                    analystData.price_targets.upside_mean >= 0
+                      ? styles.potentialPositive
+                      : styles.potentialNegative
+                  }`}
+                >
+                  {analystData.price_targets.upside_mean >= 0 ? '+' : ''}
+                  {analystData.price_targets.upside_mean}% Potential
                 </div>
               </div>
-              <div className="analyst-card high">
-                <div className="analyst-card__title">Höchstes Ziel</div>
-                <div className="analyst-card__value">{analystData.price_targets.target_high} €</div>
-                <div className="analyst-card__potential" style={{color: 'var(--brand-primary)'}}>
+              <div className={`${styles.card} ${styles.cardHigh}`}>
+                <div className={styles.cardTitle}>Höchstes Ziel</div>
+                <div className={styles.cardValue}>{analystData.price_targets.target_high} €</div>
+                <div className={`${styles.cardPotential} ${styles.potentialBrand}`}>
                   +{analystData.price_targets.upside_high}% Potential
                 </div>
               </div>
-              <div className="analyst-card low">
-                <div className="analyst-card__title">Niedrigstes Ziel</div>
-                <div className="analyst-card__value">{analystData.price_targets.target_low} €</div>
-                <div className="analyst-card__potential" style={{color: '#ef4444'}}>
+              <div className={`${styles.card} ${styles.cardLow}`}>
+                <div className={styles.cardTitle}>Niedrigstes Ziel</div>
+                <div className={styles.cardValue}>{analystData.price_targets.target_low} €</div>
+                <div className={`${styles.cardPotential} ${styles.potentialNegative}`}>
                   {analystData.price_targets.upside_low}% Potential
                 </div>
               </div>
-              <div className="analyst-card spread">
-                <div className="analyst-card__title">Spread</div>
-                <div className="analyst-card__value">{analystData.price_targets.target_spread} €</div>
-                <div className="analyst-card__meta">{analystData.price_targets.target_spread_pct}%</div>
+              <div className={`${styles.card} ${styles.cardSpread}`}>
+                <div className={styles.cardTitle}>Spread</div>
+                <div className={styles.cardValue}>{analystData.price_targets.target_spread} €</div>
+                <div className={styles.cardMeta}>{analystData.price_targets.target_spread_pct}%</div>
               </div>
-              <div className="analyst-card analysts">
-                <div className="analyst-card__title">Anzahl Analysten</div>
-                <div className="analyst-card__value">{analystData.price_targets.num_analysts}</div>
+              <div className={styles.card}>
+                <div className={styles.cardTitle}>Anzahl Analysten</div>
+                <div className={styles.cardValue}>{numAnalysts}</div>
               </div>
             </div>
           )}
 
-          {/* Empfehlungen */}
-          {analystData.recommendations && analystData.recommendations.current && (
-            <div className="analyst-recommendations">
-              <div className="analyst-recommendations__header">
-                <div className={`analyst-recommendations__rating analyst-recommendations__rating--${analystData.recommendations.current.consensus_rating.toLowerCase()}`}
-                  style={{fontSize: '2.6rem', fontWeight: 800}}>
+          {analystData.recommendations?.current && (
+            <div className={styles.recommendations}>
+              <div className={styles.recommendationsHeader}>
+                <div
+                  className={`${styles.rating} ${getRatingModifier(
+                    analystData.recommendations.current.consensus_rating
+                  )}`}
+                >
                   {analystData.recommendations.current.consensus_rating}
                 </div>
-                <div className="analyst-recommendations__score">
+                <div className={styles.score}>
                   Score: <strong>{analystData.recommendations.current.consensus_score}</strong>/5.0
                 </div>
-                <div className="analyst-recommendations__meta">
-                  <span><strong>{analystData.price_targets.num_analysts}</strong> Analysten</span>
+                <div className={styles.meta}>
+                  <span>
+                    <strong>{numAnalysts}</strong> Analysten
+                  </span>
                 </div>
               </div>
-              <div className="analyst-recommendations__bar-vertical">
-                {[
-                  {label: 'Strong Buy', value: analystData.recommendations.current.strong_buy, class: 'strong-buy', color: '#22c55e'},
-                  {label: 'Buy', value: analystData.recommendations.current.buy, class: 'buy', color: '#4ade80'},
-                  {label: 'Hold', value: analystData.recommendations.current.hold, class: 'hold', color: '#facc15', textColor: 'var(--brand-primary)'},
-                  {label: 'Sell', value: analystData.recommendations.current.sell, class: 'sell', color: '#f87171'},
-                  {label: 'Strong Sell', value: analystData.recommendations.current.strong_sell, class: 'strong-sell', color: '#ef4444'}
-                ].map((seg, idx) => {
-                  const pct = Math.round(seg.value / analystData.price_targets.num_analysts * 100);
+
+              <div className={styles.barList}>
+                {RATING_SEGMENTS.map((seg) => {
+                  const value = Number(analystData.recommendations.current[seg.key] || 0);
+                  const pct = numAnalysts > 0 ? Math.round((value / numAnalysts) * 100) : 0;
                   return (
-                    <div key={seg.label} className="analyst-bar-row">
-                      <div className="analyst-bar-label">{seg.label}</div>
-                      <div className="analyst-bar-track">
-                        <div
-                          className={`analyst-bar-fill analyst-bar-${seg.class}`}
-                          style={{width: `${pct}%`, background: seg.color, color: seg.textColor || '#fff'}}>
-                          {seg.value > 0 && <span className="analyst-bar-value">{seg.value}</span>}
+                    <div key={seg.label} className={styles.barRow}>
+                      <div className={styles.barLabel}>{seg.label}</div>
+                      <div className={styles.barTrack}>
+                        <div className={`${styles.barFill} ${seg.barClass}`} style={{ width: `${pct}%` }}>
+                          {value > 0 && <span className={styles.barValue}>{value}</span>}
                         </div>
                       </div>
-                      <div className="analyst-bar-percent">{pct}%</div>
+                      <div className={styles.barPercent}>{pct}%</div>
                     </div>
                   );
                 })}
               </div>
-              <div className="analyst-recommendations__revisions">
-                <span className="analyst-recommendations__revision-box analyst-recommendations__revision-box--blue">Revisionen (1 Monat): <strong>{analystData.recommendations.revisions_1m}</strong></span>
-                <span className="analyst-recommendations__revision-box analyst-recommendations__revision-box--purple">Revisionen (3 Monate): <strong>{analystData.recommendations.revisions_3m}</strong></span>
+
+              <div className={styles.revisions}>
+                <span className={`${styles.revisionBox} ${styles.revisionBlue}`}>
+                  Revisionen (1 Monat): <strong>{analystData.recommendations.revisions_1m}</strong>
+                </span>
+                <span className={`${styles.revisionBox} ${styles.revisionPurple}`}>
+                  Revisionen (3 Monate): <strong>{analystData.recommendations.revisions_3m}</strong>
+                </span>
               </div>
-              <div className="analyst-recommendations__date analyst-recommendations__revision-box analyst-recommendations__revision-box--gray">
-                {(() => {
-                  const rawDate = analystData.recommendations.latest_date;
-                  if (!rawDate || rawDate === '1970-01-01') return null;
-                  const dateObj = new Date(rawDate);
-                  if (isNaN(dateObj.getTime())) return null;
-                  return `Stand: ${dateObj.toLocaleDateString('de-DE')}`;
-                })()}
-              </div>
+
+              {latestDateFormatted && (
+                <div className={`${styles.revisionBox} ${styles.revisionGray}`}>
+                  {latestDateFormatted}
+                </div>
+              )}
             </div>
           )}
         </>
@@ -140,7 +158,7 @@ function AnalystTab({ stockId }) {
 }
 
 AnalystTab.propTypes = {
-  stockId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired
+  stockId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
 };
 
 export default AnalystTab;

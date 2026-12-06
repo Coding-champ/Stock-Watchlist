@@ -1,14 +1,11 @@
 import React from 'react';
 import styles from './BollingerSignal.module.css';
+import panelStyles from './IndicatorTogglesPanel.module.css';
 
 /**
  * BollingerSignal
  * Displays Bollinger Bands signal information including squeeze alerts,
  * %B position, bandwidth, and band walking indicators.
- * 
- * @param {Object} bollingerSignal - Signal data from backend
- * @param {boolean} isExpanded - Expansion state
- * @param {Function} onToggle - Callback to toggle expansion
  */
 export function BollingerSignal({
   bollingerSignal,
@@ -18,12 +15,11 @@ export function BollingerSignal({
   if (!bollingerSignal) return null;
 
   return (
-    <div className={`collapsible-panel bollinger-signal ${bollingerSignal.squeeze ? 'squeeze' : ''}`}>
-      <div 
-        className="collapsible-header"
-        onClick={onToggle}
-      >
-        <span className={`collapsible-toggle-icon ${isExpanded ? 'expanded' : ''}`}></span>
+    <div className={`${panelStyles.collapsiblePanel} ${bollingerSignal.squeeze ? styles.squeezePanel : ''}`}>
+      <div className={panelStyles.collapsibleHeader} onClick={onToggle}>
+        <span
+          className={`${panelStyles.collapsibleToggleIcon} ${isExpanded ? panelStyles.collapsibleToggleIconExpanded : ''}`}
+        />
         <div className={styles.header}>
           <span>Bollinger Bands ({bollingerSignal.period || 20})</span>
           {bollingerSignal.squeeze && (
@@ -33,8 +29,8 @@ export function BollingerSignal({
           )}
         </div>
       </div>
-      
-      <div className={`collapsible-content ${isExpanded ? 'expanded' : ''}`}>
+
+      <div className={`${panelStyles.collapsibleContent} ${isExpanded ? panelStyles.collapsibleContentExpanded : ''}`}>
         <div className={styles.details}>
           {bollingerSignal.current_percent_b !== null && (
             <div className={styles.detailRow}>

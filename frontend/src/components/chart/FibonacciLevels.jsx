@@ -1,5 +1,6 @@
 import React from 'react';
 import styles from './FibonacciLevels.module.css';
+import panelStyles from './IndicatorTogglesPanel.module.css';
 
 const FibonacciLevels = ({
   showFibonacci,
@@ -15,13 +16,12 @@ const FibonacciLevels = ({
   onToggle
 }) => {
   return (
-    <div className="collapsible-panel">
-      <div 
-        className="collapsible-header"
-        onClick={onToggle}
-      >
-        <span className={`collapsible-toggle-icon ${isExpanded ? 'expanded' : ''}`}></span>
-        <label className="checkbox-label" onClick={(e) => e.stopPropagation()}>
+    <div className={panelStyles.collapsiblePanel}>
+      <div className={panelStyles.collapsibleHeader} onClick={onToggle}>
+        <span
+          className={`${panelStyles.collapsibleToggleIcon} ${isExpanded ? panelStyles.collapsibleToggleIconExpanded : ''}`}
+        />
+        <label className={panelStyles.checkboxLabel} onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
             checked={showFibonacci}
@@ -30,34 +30,36 @@ const FibonacciLevels = ({
           <span className={styles.title}>📐 Fibonacci Levels</span>
         </label>
       </div>
-      
-      <div className={`collapsible-content ${isExpanded && showFibonacci && fibonacciData ? 'expanded' : ''}`}>
+
+      <div
+        className={`${panelStyles.collapsibleContent} ${isExpanded && showFibonacci && fibonacciData ? panelStyles.collapsibleContentExpanded : ''}`}
+      >
         {showFibonacci && fibonacciData && (
           <div>
-            {/* Type Selection */}
             <div className={styles.typeChoices}>
               <button
+                type="button"
                 onClick={() => setFibonacciType('retracement')}
                 className={`${styles.typeButton} ${styles.retracementButton} ${fibonacciType === 'retracement' ? styles.retracementButtonActive : styles.retracementButtonInactive}`}
               >
                 📉 Retracement
               </button>
               <button
+                type="button"
                 onClick={() => setFibonacciType('extension')}
                 className={`${styles.typeButton} ${styles.extensionButton} ${fibonacciType === 'extension' ? styles.extensionButtonActive : styles.extensionButtonInactive}`}
               >
                 📈 Extension
               </button>
             </div>
-            
-            {/* Level Selection */}
+
             <div className={styles.levelList}>
               <div className={styles.levelTitle}>
                 {fibonacciType === 'retracement' ? 'Retracement Levels:' : 'Extension Levels:'}
               </div>
               <div className={styles.levelOptions}>
                 {fibonacciType === 'retracement' ? (
-                  Object.keys(selectedFibLevels).map(level => (
+                  Object.keys(selectedFibLevels).map((level) => (
                     <label
                       key={level}
                       className={`${styles.levelOption} ${selectedFibLevels[level] ? styles.retracementLevelSelected : styles.retracementLevelUnselected}`}
@@ -77,7 +79,7 @@ const FibonacciLevels = ({
                     </label>
                   ))
                 ) : (
-                  Object.keys(selectedExtensionLevels).map(level => (
+                  Object.keys(selectedExtensionLevels).map((level) => (
                     <label
                       key={level}
                       className={`${styles.levelOption} ${selectedExtensionLevels[level] ? styles.extensionLevelSelected : styles.extensionLevelUnselected}`}

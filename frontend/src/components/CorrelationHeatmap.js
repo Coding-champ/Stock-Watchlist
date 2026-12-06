@@ -71,7 +71,7 @@ function CorrelationHeatmap({ defaultSymbols = ['^GSPC','^IXIC','^GDAXI','^FTSE'
         {!isLoading && !error && matrix.length > 0 && (
           <div className={styles.tableScroll}>
             <table
-              className={styles.matrixTable}
+              className={`table ${styles.matrixTable}`}
               style={{ '--matrix-min-width': `${labels.length * 70}px` }}
             >
               <thead>

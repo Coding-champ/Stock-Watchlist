@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import styles from './ChartControls.module.css';
 
 export function ChartControls({
   periods,
@@ -50,21 +51,22 @@ export function ChartControls({
     };
   }, [isExportMenuOpen]);
 
+  const todayIso = new Date().toISOString().split('T')[0];
+
   return (
-    <div className="chart-controls">
-      <div className="control-group">
-        <label>Zeitraum:</label>
-        <div className="period-buttons">
-          {periods.map(p => (
+    <div className={styles.controlsBar}>
+      <div className={styles.controlGroup}>
+        <label className={styles.groupLabel}>Zeitraum:</label>
+        <div className={styles.buttonRow}>
+          {periods.map((p) => (
             <button
               key={p.value}
-              className={`period-button ${period === p.value ? 'active' : ''}`}
+              type="button"
+              className={`${styles.controlButton} ${period === p.value ? styles.controlButtonActive : ''}`}
               onClick={() => {
                 setPeriod(p.value);
-                if (p.value === 'custom') {
-                  setShowCustomDatePicker(true);
-                } else {
-                  setShowCustomDatePicker(false);
+                if (typeof setShowCustomDatePicker === 'function') {
+                  setShowCustomDatePicker(p.value === 'custom');
                 }
               }}
             >
@@ -73,28 +75,29 @@ export function ChartControls({
           ))}
         </div>
         {showCustomDatePicker && period === 'custom' && (
-          <div className="custom-date-picker">
-            <div className="date-input-group">
+          <div className={styles.customDatePicker}>
+            <div className={styles.dateInputGroup}>
               <label>Von:</label>
               <input
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                max={customEndDate || new Date().toISOString().split('T')[0]}
+                max={customEndDate || todayIso}
               />
             </div>
-            <div className="date-input-group">
+            <div className={styles.dateInputGroup}>
               <label>Bis:</label>
               <input
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
                 min={customStartDate}
-                max={new Date().toISOString().split('T')[0]}
+                max={todayIso}
               />
             </div>
             <button
-              className="apply-custom-date"
+              type="button"
+              className={styles.applyCustomDate}
               onClick={onApplyCustomRange}
               disabled={!customStartDate || !customEndDate}
             >
@@ -104,17 +107,19 @@ export function ChartControls({
         )}
       </div>
 
-      <div className="control-group">
-        <label>Chart-Typ:</label>
-        <div className="chart-type-buttons">
+      <div className={styles.controlGroup}>
+        <label className={styles.groupLabel}>Chart-Typ:</label>
+        <div className={styles.buttonRow}>
           <button
-            className={`type-button ${chartType === CHART_TYPES.LINE ? 'active' : ''}`}
+            type="button"
+            className={`${styles.controlButton} ${chartType === CHART_TYPES.LINE ? styles.controlButtonActive : ''}`}
             onClick={() => setChartType(CHART_TYPES.LINE)}
           >
             📈 Line
           </button>
           <button
-            className={`type-button ${chartType === CHART_TYPES.CANDLESTICK ? 'active' : ''}`}
+            type="button"
+            className={`${styles.controlButton} ${chartType === CHART_TYPES.CANDLESTICK ? styles.controlButtonActive : ''}`}
             onClick={() => setChartType(CHART_TYPES.CANDLESTICK)}
           >
             📊 Candlestick
@@ -122,10 +127,10 @@ export function ChartControls({
         </div>
       </div>
 
-      <div className="control-group">
-        <label>Skalierung:</label>
-        <div className="indicator-toggles">
-          <label className="checkbox-label">
+      <div className={styles.controlGroup}>
+        <label className={styles.groupLabel}>Skalierung:</label>
+        <div className={styles.scaleToggles}>
+          <label className={styles.checkboxLabel}>
             <input
               type="checkbox"
               checked={isLogScale}
@@ -134,12 +139,12 @@ export function ChartControls({
             <span>Logarithmisch</span>
           </label>
           {chartType === CHART_TYPES.CANDLESTICK ? (
-            <label className="checkbox-label disabled">
+            <label className={`${styles.checkboxLabel} ${styles.checkboxLabelDisabled}`}>
               <input type="checkbox" checked={false} disabled />
               <span>Prozent (nur Line)</span>
             </label>
           ) : (
-            <label className="checkbox-label">
+            <label className={styles.checkboxLabel}>
               <input
                 type="checkbox"
                 checked={isPercentageView}
@@ -151,13 +156,13 @@ export function ChartControls({
         </div>
       </div>
 
-      <div className="control-group">
-        <label>Export:</label>
-        <div className="export-menu" ref={exportMenuRef}>
+      <div className={styles.controlGroup}>
+        <label className={styles.groupLabel}>Export:</label>
+        <div className={styles.exportMenu} ref={exportMenuRef}>
           <button
             ref={exportButtonRef}
             type="button"
-            className="export-trigger"
+            className={styles.exportTrigger}
             aria-label="Exportoptionen öffnen"
             aria-haspopup="menu"
             aria-expanded={isExportMenuOpen}
@@ -168,10 +173,10 @@ export function ChartControls({
             </svg>
           </button>
           {isExportMenuOpen && (
-            <div className="export-dropdown" role="menu" aria-label="Exportformat wählen">
+            <div className={styles.exportDropdown} role="menu" aria-label="Exportformat wählen">
               <button
                 type="button"
-                className="export-option"
+                className={styles.exportOption}
                 role="menuitem"
                 onClick={() => {
                   setIsExportMenuOpen(false);
@@ -182,7 +187,7 @@ export function ChartControls({
               </button>
               <button
                 type="button"
-                className="export-option"
+                className={styles.exportOption}
                 role="menuitem"
                 onClick={() => {
                   setIsExportMenuOpen(false);
@@ -193,7 +198,7 @@ export function ChartControls({
               </button>
               <button
                 type="button"
-                className="export-option"
+                className={styles.exportOption}
                 role="menuitem"
                 disabled
                 title="PDF-Export ist noch nicht verfügbar"
@@ -207,3 +212,5 @@ export function ChartControls({
     </div>
   );
 }
+
+export default ChartControls;

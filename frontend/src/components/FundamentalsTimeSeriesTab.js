@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import React, { useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import './FundamentalsTimeSeriesTab.css';
-import API_BASE from '../config';
+import { apiJson } from '../hooks/useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 import { formatNumber } from '../utils/currencyUtils';
 import { metricLabel } from '../utils/metricLabels';
 import {
@@ -14,120 +15,102 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis
+  YAxis,
 } from 'recharts';
 
 const FINANCIAL_GROUPS = [
   {
     key: 'income',
     label: 'GuV',
-    metrics: ['revenue', 'operating_income', 'earnings', 'gross_profit', 'ebitda']
+    metrics: ['revenue', 'operating_income', 'earnings', 'gross_profit', 'ebitda'],
   },
   {
     key: 'balance',
     label: 'Bilanz',
-    metrics: ['total_assets', 'shareholders_equity', 'total_liabilities', 'total_debt', 'total_cash']
+    metrics: ['total_assets', 'shareholders_equity', 'total_liabilities', 'total_debt', 'total_cash'],
   },
   {
     key: 'cashflow',
     label: 'Cashflow',
-    metrics: ['operating_cashflow', 'free_cashflow']
-  }
+    metrics: ['operating_cashflow', 'free_cashflow'],
+  },
 ];
 
-const DEFAULT_FINANCIAL_METRICS = 
-      ['revenue', 'operating_income', 'earnings',
-        'total_assets', 'shareholders_equity', 'total_liabilities',
-        'operating_cashflow', 'free_cashflow'];
+const DEFAULT_FINANCIAL_METRICS = [
+  'revenue',
+  'operating_income',
+  'earnings',
+  'total_assets',
+  'shareholders_equity',
+  'total_liabilities',
+  'operating_cashflow',
+  'free_cashflow',
+];
+
 const BAR_COLORS = ['#2a6edb', '#e67e22', '#2ca02c', '#9467bd', '#d62728'];
 
 function FundamentalsTimeSeriesTab({ stockId }) {
   const [valuationMetric, setValuationMetric] = useState('pe_ratio');
   const [valuationPeriod, setValuationPeriod] = useState('5y');
-  const [valuationData, setValuationData] = useState(null);
-  const [valuationLoading, setValuationLoading] = useState(false);
-  const [valuationError, setValuationError] = useState(null);
   const [financialFrequency, setFinancialFrequency] = useState('annual');
   const [financialPeriod, setFinancialPeriod] = useState('5y');
   const [selectedMetrics, setSelectedMetrics] = useState(DEFAULT_FINANCIAL_METRICS);
-  const [financialData, setFinancialData] = useState(null);
-  const [financialLoading, setFinancialLoading] = useState(false);
-  const [financialError, setFinancialError] = useState(null);
-  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    let mounted = true;
-    const fetchValuationData = async () => {
-      setValuationLoading(true);
-      setValuationError(null);
-      try {
-        const params = new URLSearchParams({
-          metric: valuationMetric,
-          period: valuationPeriod
-        });
-        const url = `${API_BASE}/stocks/${stockId}/fundamentals/timeseries?${params}`;
-        const json = await queryClient.fetchQuery(['api', url], async () => {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Fehler beim Laden der Bewertungszeitreihe');
-          return response.json();
-        }, { staleTime: 60000 });
-        if (mounted) {
-          setValuationData((json.series || []).map((item) => ({
-            date: item.date,
-            value: item.value
-          })));
-        }
-      } catch (error) {
-        if (mounted) setValuationError(error.message || 'Fehler');
-      } finally {
-        if (mounted) setValuationLoading(false);
-      }
-    };
-
-    fetchValuationData();
-    return () => { mounted = false; };
-  }, [stockId, valuationMetric, valuationPeriod, queryClient]);
-
-  useEffect(() => {
-    let mounted = true;
-    const fetchFinancialData = async () => {
-      if (!selectedMetrics.length) {
-        setFinancialData({ series: [] });
-        return;
-      }
-      setFinancialLoading(true);
-      setFinancialError(null);
-      try {
-        const params = new URLSearchParams({
-          metrics: selectedMetrics.join(','),
-          frequency: financialFrequency,
-          period: financialPeriod
-        });
-        const url = `${API_BASE}/stocks/${stockId}/fundamentals/timeseries?${params}`;
-        const json = await queryClient.fetchQuery(['api', url], async () => {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error('Fehler beim Laden der Finanzkennzahlen');
-          return response.json();
-        }, { staleTime: 60000 });
-        if (mounted) setFinancialData(json);
-      } catch (error) {
-        if (mounted) setFinancialError(error.message || 'Fehler');
-      } finally {
-        if (mounted) setFinancialLoading(false);
-      }
-    };
-
-    fetchFinancialData();
-    return () => { mounted = false; };
-  }, [stockId, financialFrequency, financialPeriod, selectedMetrics, queryClient]);
-
-  const financialSeries = useMemo(
-    () => (financialData?.series || []).map((item) => ({
-      ...item.values,
-      date: item.date
-    })),
-    [financialData]
+  const valuationQuery = useQuery(
+    queryKeys.stocks.timeseries(stockId, { metric: valuationMetric, period: valuationPeriod }),
+    ({ signal }) => {
+      const params = new URLSearchParams({
+        metric: valuationMetric,
+        period: valuationPeriod,
+      });
+      return apiJson(`/stocks/${stockId}/fundamentals/timeseries?${params}`, { signal });
+    },
+    {
+      enabled: Boolean(stockId),
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
+    }
   );
+
+  const sortedMetricsKey = useMemo(() => [...selectedMetrics].sort().join(','), [selectedMetrics]);
+
+  const financialQuery = useQuery(
+    queryKeys.stocks.timeseries(stockId, {
+      metrics: sortedMetricsKey,
+      frequency: financialFrequency,
+      period: financialPeriod,
+    }),
+    ({ signal }) => {
+      const params = new URLSearchParams({
+        metrics: selectedMetrics.join(','),
+        frequency: financialFrequency,
+        period: financialPeriod,
+      });
+      return apiJson(`/stocks/${stockId}/fundamentals/timeseries?${params}`, { signal });
+    },
+    {
+      enabled: Boolean(stockId && selectedMetrics.length > 0),
+      staleTime: 60 * 1000,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const valuationData = useMemo(
+    () =>
+      (valuationQuery.data?.series || []).map((item) => ({
+        date: item.date,
+        value: item.value,
+      })),
+    [valuationQuery.data]
+  );
+
+  const financialSeries = useMemo(() => {
+    if (!selectedMetrics.length) return [];
+    return (financialQuery.data?.series || []).map((item) => ({
+      ...item.values,
+      date: item.date,
+    }));
+  }, [financialQuery.data, selectedMetrics.length]);
 
   const toggleMetric = (metric) => {
     setSelectedMetrics((current) => (
@@ -156,7 +139,12 @@ function FundamentalsTimeSeriesTab({ stockId }) {
             <option value="10y">10 Jahre</option>
           </select>
         </div>
-        <ValuationChart data={valuationData} metric={valuationMetric} loading={valuationLoading} error={valuationError} />
+        <ValuationChart
+          data={valuationData}
+          metric={valuationMetric}
+          loading={valuationQuery.isLoading}
+          error={valuationQuery.error ? 'Fehler beim Laden der Bewertungszeitreihe' : null}
+        />
       </section>
 
       <section className="fundamentals-timeseries-section">
@@ -198,14 +186,14 @@ function FundamentalsTimeSeriesTab({ stockId }) {
           ))}
         </div>
 
-        {financialLoading && <div className="loading">Lade Finanzkennzahlen...</div>}
-        {financialError && <div className="error">{financialError}</div>}
-        {!financialLoading && !financialError && !financialSeries.length && (
+        {selectedMetrics.length > 0 && financialQuery.isLoading && <div className="loading">Lade Finanzkennzahlen...</div>}
+        {selectedMetrics.length > 0 && financialQuery.error && <div className="error">Fehler beim Laden der Finanzkennzahlen</div>}
+        {!financialQuery.isLoading && !financialQuery.error && !financialSeries.length && (
           <div className="no-data">
             Keine Finanzkennzahlen für die gewählte Darstellung verfügbar.
           </div>
         )}
-        {!financialLoading && !financialError && financialSeries.length > 0 && (
+        {!financialQuery.isLoading && !financialQuery.error && financialSeries.length > 0 && (
           <div className="financial-charts">
             {FINANCIAL_GROUPS.map((group) => {
               const metrics = group.metrics.filter((metric) => selectedMetrics.includes(metric));
@@ -315,7 +303,7 @@ function formatAxisDate(dateString) {
   if (Number.isNaN(date.getTime())) return dateString;
   return date.toLocaleDateString('de-DE', {
     month: 'short',
-    year: '2-digit'
+    year: '2-digit',
   });
 }
 
@@ -325,7 +313,7 @@ function formatTooltipDate(dateString) {
   return date.toLocaleDateString('de-DE', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
   });
 }
 

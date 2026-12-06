@@ -14,6 +14,8 @@ function ActionMenu({
   setAlertModalStock,
   setEditObservationsStock,
   onUpdateMarketData,
+  onShowChart,
+  onStockClick,
   openTransferPanel,
   transferContext,
   handleTransferSelectionChange,
@@ -66,6 +68,24 @@ function ActionMenu({
 
         return (
           <>
+            {(typeof onShowChart === 'function' || typeof onStockClick === 'function') && (
+              <button
+                type="button"
+                className="action-menu__item"
+                role="menuitem"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  closeMenu();
+                  if (typeof onShowChart === 'function') {
+                    onShowChart(stock);
+                  } else if (typeof onStockClick === 'function') {
+                    onStockClick(stock);
+                  }
+                }}
+              >
+                <span>Chart anzeigen</span>
+              </button>
+            )}
             <button
               type="button"
               className="action-menu__item"

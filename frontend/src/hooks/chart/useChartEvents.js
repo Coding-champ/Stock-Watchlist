@@ -1,102 +1,72 @@
-import { useEffect, useRef, useCallback } from 'react';
-import { useApi } from '../../hooks/useApi';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  buildChartRangeKey,
+  buildChartRangeParams,
+  getPeriodInterval
+} from '../../utils/chart/chartConfig';
+import { useApi } from '../useApi';
 
 /**
- * useChartEvents
- * Separately fetches dividends, splits, earnings when event toggles change, debounced.
- * Merges events into first row of existing chartData without replacing indicator data.
+ * Declarative chart events hook (dividends, splits, earnings) with toggle debounce.
+ * Returns pure event payload without mutating parent chart state.
  */
 export function useChartEvents({
   assetId,
   period,
   customStartDate,
   customEndDate,
-  chartData,
+  enabled: hasBaseData,
   showDividends,
   showSplits,
   showEarnings,
-  debounceMs = 300,
-  onEventsUpdate
+  debounceMs = 350
 }) {
   const { fetchApi } = useApi();
-  const timerRef = useRef(null);
-  const lastRequestPayloadRef = useRef(null);
-  const chartDataRef = useRef(chartData);
-
-  // Keep chartData ref in sync
-  useEffect(() => {
-    chartDataRef.current = chartData;
-  }, [chartData]);
-
-  const buildEndpoint = useCallback(() => {
-    const periodConfigMap = {
-      '1d': '5m', '5d': '15m', '1mo': '1h', '3mo': '1d', '6mo': '1d', '1y': '1d', '3y': '1wk', '5y': '1wk', 'max': '1wk', 'custom': '1d'
-    };
-    const interval = periodConfigMap[period] || '1d';
-    let endpoint = `/stock-data/${assetId}/chart?interval=${interval}`;
-    if (period === 'custom' && customStartDate && customEndDate) {
-      endpoint += `&start=${customStartDate}&end=${customEndDate}`;
-    } else {
-      endpoint += `&period=${period}`;
-    }
-    // We only need events; backend currently returns full chart so we'll ignore price data.
-    // Add earnings include if any event toggle active (existing API contract bundles events)
-    if (showDividends || showSplits || showEarnings) {
-      endpoint += `&include_earnings=true`;
-    }
-    return endpoint;
-  }, [period, customStartDate, customEndDate, assetId, showDividends, showSplits, showEarnings]);
-
-  const fetchEvents = useCallback(async () => {
-    const currentChartData = chartDataRef.current;
-    if (!currentChartData || currentChartData.length === 0) return; // Need base data first
-    
-    if (!showDividends && !showSplits && !showEarnings) {
-      // Clear events if all toggles off
-      const cloned = [...currentChartData];
-      const first = { ...cloned[0] };
-      first.dividends = [];
-      first.dividends_annual = [];
-      first.splits = [];
-      first.earnings = [];
-      cloned[0] = first;
-      onEventsUpdate(cloned);
-      return;
-    }
-    try {
-      const endpoint = buildEndpoint();
-      const requestKey = `${endpoint}|dividends=${showDividends}|splits=${showSplits}|earnings=${showEarnings}`;
-      if (lastRequestPayloadRef.current === requestKey) return; // Prevent duplicate identical request post debounce
-      lastRequestPayloadRef.current = requestKey;
-      
-      const json = await fetchApi(endpoint, { staleTime: 30000 });
-      
-      // Use callback form to get latest chartData
-      onEventsUpdate(latestChartData => {
-        if (!latestChartData || latestChartData.length === 0) return latestChartData;
-        
-        const cloned = [...latestChartData];
-        const first = { ...cloned[0] };
-        first.dividends_annual = showDividends ? (json.dividends_annual || []) : [];
-        first.dividends = showDividends ? (json.dividends || []) : [];
-        first.splits = showSplits ? (json.splits || []) : [];
-        first.earnings = showEarnings ? (json.earnings || []) : [];
-        cloned[0] = first;
-        return cloned;
-      });
-    } catch (e) {
-      console.warn('Event fetch failed', e);
-    }
-  }, [showDividends, showSplits, showEarnings, fetchApi, onEventsUpdate, buildEndpoint]);
+  const hasAnyEventToggle = Boolean(showDividends || showSplits || showEarnings);
+  const [debouncedActive, setDebouncedActive] = useState(hasAnyEventToggle);
 
   useEffect(() => {
-    // Debounce multiple rapid toggle changes
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      fetchEvents();
+    if (!hasAnyEventToggle) {
+      setDebouncedActive(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedActive(true);
     }, debounceMs);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [showDividends, showSplits, showEarnings, period, customStartDate, customEndDate, fetchEvents, debounceMs]);
+    return () => clearTimeout(timer);
+  }, [hasAnyEventToggle, showDividends, showSplits, showEarnings, period, customStartDate, customEndDate, debounceMs]);
+
+  const rangeKey = useMemo(
+    () => buildChartRangeKey(period, customStartDate, customEndDate),
+    [period, customStartDate, customEndDate]
+  );
+  const isRangeReady = period !== 'custom' || (Boolean(customStartDate) && Boolean(customEndDate));
+
+  const query = useQuery({
+    queryKey: ['chart', 'events', assetId, rangeKey],
+    enabled: Boolean(assetId && hasBaseData && isRangeReady && debouncedActive && hasAnyEventToggle),
+    staleTime: 30000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const interval = getPeriodInterval(period);
+      const rangeParams = buildChartRangeParams(period, customStartDate, customEndDate);
+      const endpoint = `/stock-data/${assetId}/chart?interval=${interval}&${rangeParams}&include_earnings=true`;
+      const json = await fetchApi(endpoint, { staleTime: 30000 });
+      return {
+        dividends: json?.dividends || [],
+        dividends_annual: json?.dividends_annual || [],
+        splits: json?.splits || [],
+        earnings: json?.earnings || []
+      };
+    }
+  });
+
+  if (!hasAnyEventToggle) {
+    return null;
+  }
+
+  return query.data || null;
 }
 
 export default useChartEvents;

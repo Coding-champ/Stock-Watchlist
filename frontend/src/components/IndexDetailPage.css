@@ -244,37 +244,6 @@
   overflow-x: auto;
 }
 
-.constituents-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.constituents-table thead {
-  background: #f5f5f5;
-}
-
-.constituents-table th {
-  padding: 12px 16px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 600;
-  color: #666;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 2px solid #e0e0e0;
-}
-
-.constituents-table td {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
-  font-size: 14px;
-  color: #333;
-}
-
-.constituents-table tbody tr:hover {
-  background: #f9f9f9;
-}
-
 .constituents-table .ticker {
   font-family: monospace;
   font-weight: 600;

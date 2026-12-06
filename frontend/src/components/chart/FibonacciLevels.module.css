@@ -101,11 +101,11 @@
   margin-right: 4px;
 }
 
-:global(.checkbox-label) .levelValueSelected {
+.levelValueSelected {
   font-weight: bold;
 }
 
-:global(.checkbox-label) .levelValueUnselected {
+.levelValueUnselected {
   font-weight: normal;
 }
 

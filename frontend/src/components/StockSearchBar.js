@@ -1,87 +1,91 @@
-import React, { useState, useEffect, useRef } from 'react';
-import API_BASE from '../config';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiJson } from '../hooks/useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
 import './StockSearchBar.css';
 
-/**
- * StockSearchBar Component
- * 
- * Provides a search interface for finding stocks in the database
- * by name, ticker symbol, ISIN, or WKN.
- * 
- * Features:
- * - Real-time search with debouncing
- * - Dropdown results list
- * - Keyboard navigation
- * - Click outside to close
- */
-function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
+function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showResults, setShowResults] = useState(false);
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const searchRef = useRef(null);
   const resultsRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Debounce search
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
-      setShowResults(false);
-      return;
+    const trimmed = searchQuery.trim();
+    if (!trimmed) {
+      setDebouncedQuery('');
+      setDropdownOpen(false);
+      return undefined;
     }
-
-    setIsSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch(
-          `${API_BASE}/stocks/search-db/?q=${encodeURIComponent(searchQuery)}&limit=10`
-        );
-        
-        if (response.ok) {
-          const data = await response.json();
-          setSearchResults(data);
-          setShowResults(data.length > 0);
-        } else {
-          setSearchResults([]);
-          setShowResults(false);
-        }
-      } catch (error) {
-        console.error('Search error:', error);
-        setSearchResults([]);
-        setShowResults(false);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 300); // 300ms debounce
-
+    const timer = setTimeout(() => {
+      setDebouncedQuery(trimmed);
+      setDropdownOpen(true);
+    }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Close results when clicking outside
+  const searchQueryHook = useQuery(
+    queryKeys.stocks.search(debouncedQuery, 10),
+    ({ signal }) => apiJson(`/stocks/search-db/?q=${encodeURIComponent(debouncedQuery)}&limit=10`, { signal }),
+    {
+      enabled: Boolean(debouncedQuery),
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+    }
+  );
+
+  const searchResults = useMemo(
+    () => (Array.isArray(searchQueryHook.data) ? searchQueryHook.data : []),
+    [searchQueryHook.data]
+  );
+
+  const isSearching = Boolean(searchQuery.trim()) && (searchQuery.trim() !== debouncedQuery || searchQueryHook.isFetching);
+  const showResults = dropdownOpen && Boolean(debouncedQuery);
+
   useEffect(() => {
     function handleClickOutside(event) {
       if (searchRef.current && !searchRef.current.contains(event.target)) {
-        setShowResults(false);
+        setDropdownOpen(false);
         setSelectedIndex(-1);
       }
     }
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Keyboard navigation
+  useEffect(() => {
+    if (selectedIndex >= 0 && resultsRef.current) {
+      const selectedElement = resultsRef.current.children[selectedIndex];
+      if (selectedElement) {
+        selectedElement.scrollIntoView({
+          block: 'nearest',
+          behavior: 'smooth',
+        });
+      }
+    }
+  }, [selectedIndex]);
+
+  const handleSelectStock = (stock) => {
+    if (onStockSelect) {
+      onStockSelect(stock);
+    }
+    setSearchQuery('');
+    setDebouncedQuery('');
+    setDropdownOpen(false);
+    setSelectedIndex(-1);
+    inputRef.current?.blur();
+  };
+
   const handleKeyDown = (e) => {
     if (!showResults || searchResults.length === 0) return;
 
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex((prev) => 
-          prev < searchResults.length - 1 ? prev + 1 : prev
-        );
+        setSelectedIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : prev));
         break;
       case 'ArrowUp':
         e.preventDefault();
@@ -94,35 +98,12 @@ function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
         }
         break;
       case 'Escape':
-        setShowResults(false);
+        setDropdownOpen(false);
         setSelectedIndex(-1);
         break;
       default:
         break;
     }
-  };
-
-  // Scroll selected item into view
-  useEffect(() => {
-    if (selectedIndex >= 0 && resultsRef.current) {
-      const selectedElement = resultsRef.current.children[selectedIndex];
-      if (selectedElement) {
-        selectedElement.scrollIntoView({
-          block: 'nearest',
-          behavior: 'smooth'
-        });
-      }
-    }
-  }, [selectedIndex]);
-
-  const handleSelectStock = (stock) => {
-    if (onStockSelect) {
-      onStockSelect(stock);
-    }
-    setSearchQuery('');
-    setShowResults(false);
-    setSelectedIndex(-1);
-    inputRef.current?.blur();
   };
 
   const handleInputChange = (e) => {
@@ -132,30 +113,29 @@ function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
 
   const highlightMatch = (text, query) => {
     if (!text || !query) return text;
-    
-    const parts = text.split(new RegExp(`(${query})`, 'gi'));
-    return parts.map((part, index) => 
-      part.toLowerCase() === query.toLowerCase() ? 
-        <mark key={index}>{part}</mark> : part
-    );
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const parts = text.split(new RegExp(`(${escaped})`, 'gi'));
+    return parts.map((part, index) => (
+      part.toLowerCase() === query.toLowerCase() ? <mark key={index}>{part}</mark> : part
+    ));
   };
 
   return (
     <div className="stock-search" ref={searchRef}>
       <div className="stock-search__input-wrapper">
-        <svg 
-          className="stock-search__icon" 
-          width="18" 
-          height="18" 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
+        <svg
+          className="stock-search__icon"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
           strokeWidth="2"
         >
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
         </svg>
-        
+
         <input
           ref={inputRef}
           type="text"
@@ -164,28 +144,28 @@ function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
           value={searchQuery}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          onFocus={() => searchResults.length > 0 && setShowResults(true)}
+          onFocus={() => searchResults.length > 0 && setDropdownOpen(true)}
           role="combobox"
           aria-label="Aktien durchsuchen"
           aria-autocomplete="list"
           aria-controls="search-results"
-          aria-expanded={showResults}
+          aria-expanded={showResults && searchResults.length > 0}
         />
-        
+
         {isSearching && (
           <div className="stock-search__spinner">
-            <div className="spinner spinner--small"></div>
+            <div className="spinner spinner--small" />
           </div>
         )}
-        
+
         {searchQuery && !isSearching && (
           <button
             type="button"
             className="stock-search__clear"
             onClick={() => {
               setSearchQuery('');
-              setSearchResults([]);
-              setShowResults(false);
+              setDebouncedQuery('');
+              setDropdownOpen(false);
               inputRef.current?.focus();
             }}
             aria-label="Suche löschen"
@@ -196,18 +176,16 @@ function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
       </div>
 
       {showResults && searchResults.length > 0 && (
-        <ul 
+        <ul
           id="search-results"
-          className="stock-search__results" 
+          className="stock-search__results"
           ref={resultsRef}
           role="listbox"
         >
           {searchResults.map((stock, index) => (
             <li
               key={stock.id}
-              className={`stock-search__result-item ${
-                index === selectedIndex ? 'is-selected' : ''
-              }`}
+              className={`stock-search__result-item ${index === selectedIndex ? 'is-selected' : ''}`}
               onClick={() => handleSelectStock(stock)}
               role="option"
               aria-selected={index === selectedIndex}
@@ -237,11 +215,11 @@ function StockSearchBar({ onStockSelect, placeholder = "Aktie suchen..." }) {
                   </span>
                 )}
               </div>
-              {stock.latest_data && stock.latest_data.current_price && (
+              {stock.latest_data?.current_price && (
                 <div className="stock-search__result-price">
                   {new Intl.NumberFormat('de-DE', {
                     style: 'currency',
-                    currency: stock.currency || 'USD'
+                    currency: stock.currency || 'USD',
                   }).format(stock.latest_data.current_price)}
                 </div>
               )}

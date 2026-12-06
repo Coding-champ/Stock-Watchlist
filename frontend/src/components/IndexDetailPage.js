@@ -10,10 +10,11 @@ import TopFlopsPanel from './TopFlopsPanel';
 import MarketBreadthDashboard from './MarketBreadthDashboard';
 import './IndexDetailPage.css';
 
-function IndexDetailPage({ index, onBack, onOpenStock }) {
-  const { data: indexDetails, isLoading: detailsLoading, error: detailsError } = useIndexDetails(index.ticker_symbol);
-  const { data: constituentsData, isLoading: constituentsLoading, error: constituentsError } = useIndexConstituents(index.ticker_symbol);
-  const { data: statistics, isLoading: statsLoading, error: statsError } = useIndexStatistics(index.ticker_symbol);
+function IndexDetailPage({ index = null, indexSymbol = null, onBack, onOpenStock }) {
+  const effectiveSymbol = indexSymbol || index?.ticker_symbol;
+  const { data: indexDetails, isLoading: detailsLoading, error: detailsError } = useIndexDetails(effectiveSymbol);
+  const { data: constituentsData, isLoading: constituentsLoading, error: constituentsError } = useIndexConstituents(effectiveSymbol);
+  const { data: statistics, isLoading: statsLoading, error: statsError } = useIndexStatistics(effectiveSymbol);
   const { fetchApi } = useApi();
 
   if (detailsLoading) {
@@ -43,7 +44,7 @@ function IndexDetailPage({ index, onBack, onOpenStock }) {
     );
   }
 
-  const details = indexDetails || index;
+  const details = indexDetails || index || { ticker_symbol: effectiveSymbol, name: effectiveSymbol };
   const constituents = constituentsData?.constituents || [];
 
   const handleStockClick = async (ticker) => {
@@ -304,7 +305,7 @@ function IndexDetailPage({ index, onBack, onOpenStock }) {
             <div className="loading-state">Lade Bestandteile...</div>
           ) : (
             <div className="constituents-table-wrapper">
-              <table className="constituents-table">
+              <table className="table constituents-table">
                 <thead>
                   <tr>
                     <th>Symbol</th>
@@ -320,8 +321,6 @@ function IndexDetailPage({ index, onBack, onOpenStock }) {
                       key={idx}
                       onClick={() => handleStockClick(constituent.ticker_symbol)}
                       style={{ cursor: 'pointer' }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--hover-bg, #f8f9fa)'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                     >
                       <td className="ticker">{constituent.ticker_symbol}</td>
                       <td className="name">{constituent.name}</td>

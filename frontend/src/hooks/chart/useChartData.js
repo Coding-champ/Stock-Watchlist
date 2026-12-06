@@ -1,11 +1,24 @@
-import { useCallback, useEffect, useState, useMemo, useRef } from 'react';
-import { mergeIndicators, transformChartPayload, ensureVwap, ensureVolumeMovingAverages, computeSharedTicks } from '../../utils/chart/dataTransforms';
-import { useApi } from '../../hooks/useApi';
+import { useEffect, useMemo, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import {
+  INITIAL_CHART_INDICATORS,
+  buildChartRangeKey,
+  buildChartRangeParams,
+  getPeriodInterval
+} from '../../utils/chart/chartConfig';
+import {
+  mergeIndicators,
+  transformChartPayload,
+  ensureVwap,
+  ensureVolumeMovingAverages,
+  computeSharedTicks,
+  extractBollingerSignal
+} from '../../utils/chart/dataTransforms';
+import { useApi } from '../useApi';
 
 /**
- * useChartData
- * Fetches chart base data + initial indicators + analytics (crossover, fibonacci, support/resistance, divergence)
- * Accepts period or custom range and event toggles. Returns fully transformed series and meta.
+ * Declarative chart data hook backed by React Query.
+ * Loads price history + initial SMAs, calculated metrics, and divergences in parallel.
  */
 export function useChartData({
   assetId,
@@ -15,148 +28,118 @@ export function useChartData({
   onLatestVwap
 }) {
   const { fetchApi } = useApi();
-  const [chartData, setChartData] = useState(null);
-  const [xAxisTicks, setXAxisTicks] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [bollingerSignal, setBollingerSignal] = useState(null);
-  const [crossoverData, setCrossoverData] = useState(null);
-  const [fibonacciData, setFibonacciData] = useState(null);
-  const [supportResistanceData, setSupportResistanceData] = useState(null);
-  const [divergenceData, setDivergenceData] = useState(null);
-  const [seedIndicators, setSeedIndicators] = useState({});
-  const requestIdRef = useRef(0);
 
-  const refetch = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
-    const isCurrentRequest = () => requestId === requestIdRef.current;
+  const rangeKey = useMemo(
+    () => buildChartRangeKey(period, customStartDate, customEndDate),
+    [period, customStartDate, customEndDate]
+  );
 
-    setLoading(true);
-    setError(null);
-    try {
-      const periodConfigMap = {
-        '1d': '5m', '5d': '15m', '1mo': '1h', '3mo': '1d', '6mo': '1d', '1y': '1d', '3y': '1wk', '5y': '1wk', 'max': '1wk', 'custom': '1d'
-      };
-      const interval = periodConfigMap[period] || '1d';
-      let endpoint = `/stock-data/${assetId}/chart?interval=${interval}&include_volume=true`;
-      if (period === 'custom' && customStartDate && customEndDate) {
-        endpoint += `&start=${customStartDate}&end=${customEndDate}`;
-      } else {
-        endpoint += `&period=${period}`;
-      }
-      const chartJson = await fetchApi(endpoint, { staleTime: 60000 });
-      if (!isCurrentRequest()) return;
+  const isRangeReady = period !== 'custom' || (Boolean(customStartDate) && Boolean(customEndDate));
+  const isEnabled = Boolean(assetId) && isRangeReady;
 
-      // Initial indicators (SMA only for lean payload)
-      const initialIndicatorsList = ['sma_50', 'sma_200'];
-      let indicatorsJson = null;
-      try {
-        let indicatorsEndpoint = `/stock-data/${assetId}/technical-indicators?`;
-        if (period === 'custom' && customStartDate && customEndDate) {
-          indicatorsEndpoint += `start=${customStartDate}&end=${customEndDate}`;
-        } else {
-          indicatorsEndpoint += `period=${period}`;
-        }
-        indicatorsEndpoint += `&${initialIndicatorsList.map(i => `indicators=${i}`).join('&')}`;
-        indicatorsJson = await fetchApi(indicatorsEndpoint, { staleTime: 60000 });
-      } catch (_) {
-        indicatorsJson = null;
-      }
+  const baseQuery = useQuery({
+    queryKey: ['chart', 'base', assetId, rangeKey],
+    enabled: isEnabled,
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+    keepPreviousData: true,
+    queryFn: async () => {
+      const interval = getPeriodInterval(period);
+      const rangeParams = buildChartRangeParams(period, customStartDate, customEndDate);
+      const chartEndpoint = `/stock-data/${assetId}/chart?interval=${interval}&include_volume=true&${rangeParams}`;
+      const indicatorsEndpoint = `/stock-data/${assetId}/technical-indicators?${rangeParams}&${INITIAL_CHART_INDICATORS.map((item) => `indicators=${item}`).join('&')}`;
 
-      if (!isCurrentRequest()) return;
+      const [chartJson, indicatorsJson] = await Promise.all([
+        fetchApi(chartEndpoint, { staleTime: 60000 }),
+        fetchApi(indicatorsEndpoint, { staleTime: 60000 }).catch(() => null)
+      ]);
 
       const chartIndicators = chartJson?.indicators || {};
       const fetchedIndicators = indicatorsJson?.indicators || {};
       const sourceIndicators = mergeIndicators(chartIndicators, fetchedIndicators);
-      setSeedIndicators(fetchedIndicators); // expose initially fetched indicators for outer merging if needed
 
       let transformed = transformChartPayload(chartJson, sourceIndicators);
       transformed = ensureVwap(transformed, sourceIndicators);
       transformed = ensureVolumeMovingAverages(transformed);
 
-      // Events intentionally excluded from base fetch now; separate hook merges them later.
-
-      setChartData(transformed);
-      const latestVwap = transformed.length ? transformed[transformed.length - 1].vwap : null;
-      if (typeof onLatestVwap === 'function') onLatestVwap(latestVwap);
-
-      setXAxisTicks(computeSharedTicks(transformed, 6));
-
-      // Bollinger from indicators response (if present)
-      if (indicatorsJson?.indicators?.bollinger) {
-        setBollingerSignal({
-          squeeze: indicatorsJson.indicators.bollinger.squeeze,
-          band_walking: indicatorsJson.indicators.bollinger.band_walking,
-          current_percent_b: indicatorsJson.indicators.bollinger.current_percent_b,
-            current_bandwidth: indicatorsJson.indicators.bollinger.current_bandwidth,
-          signal: indicatorsJson.indicators.bollinger.signal,
-          signal_reason: indicatorsJson.indicators.bollinger.signal_reason,
-          period: indicatorsJson.indicators.bollinger.period || 20
-        });
-      } else {
-        setBollingerSignal(null);
-      }
-
-      // Calculated metrics (fibonacci/support/crossovers)
-      try {
-        const crossoverJson = await fetchApi(`/stock-data/${assetId}/calculated-metrics`, { staleTime: 60000 });
-        if (!isCurrentRequest()) return;
-        const cross = crossoverJson?.metrics?.basic_indicators?.sma_crossovers;
-        setCrossoverData(cross && cross.all_crossovers ? cross : null);
-        setFibonacciData(crossoverJson?.metrics?.basic_indicators?.fibonacci_levels || null);
-        setSupportResistanceData(crossoverJson?.metrics?.basic_indicators?.support_resistance || null);
-      } catch (e) {
-        setCrossoverData(null);
-        setFibonacciData(null);
-        setSupportResistanceData(null);
-      }
-
-      // Divergence analysis
-      try {
-        const divergenceJson = await fetchApi(`/stock-data/${assetId}/divergence-analysis`, { staleTime: 60000 });
-        if (!isCurrentRequest()) return;
-        if (divergenceJson?.rsi_divergence || divergenceJson?.macd_divergence) {
-          setDivergenceData(divergenceJson);
-        } else {
-          setDivergenceData(null);
-        }
-      } catch (e) {
-        setDivergenceData(null);
-      }
-    } catch (err) {
-      if (isCurrentRequest()) setError(err.message || 'Chart fetch failed');
-    } finally {
-      if (isCurrentRequest()) setLoading(false);
+      return {
+        baseChartData: transformed,
+        xAxisTicks: computeSharedTicks(transformed, 6),
+        seedIndicators: fetchedIndicators,
+        bollingerSignal: extractBollingerSignal(fetchedIndicators.bollinger),
+        latestVwap: transformed.length ? transformed[transformed.length - 1].vwap : null
+      };
     }
-  }, [assetId, period, customStartDate, customEndDate, onLatestVwap, fetchApi]);
+  });
 
-  useEffect(() => { refetch(); }, [refetch]);
+  const metricsQuery = useQuery({
+    queryKey: ['chart', 'metrics', assetId],
+    enabled: Boolean(assetId),
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      try {
+        const json = await fetchApi(`/stock-data/${assetId}/calculated-metrics`, { staleTime: 60000 });
+        const cross = json?.metrics?.basic_indicators?.sma_crossovers;
+        return {
+          crossoverData: cross && cross.all_crossovers ? cross : null,
+          fibonacciData: json?.metrics?.basic_indicators?.fibonacci_levels || null,
+          supportResistanceData: json?.metrics?.basic_indicators?.support_resistance || null
+        };
+      } catch {
+        return {
+          crossoverData: null,
+          fibonacciData: null,
+          supportResistanceData: null
+        };
+      }
+    }
+  });
 
-  const memoized = useMemo(() => ({
-    chartData,
-    xAxisTicks,
-    loading,
-    error,
-    refetch,
-    bollingerSignal,
-    crossoverData,
-    fibonacciData,
-    supportResistanceData,
-    divergenceData,
-    seedIndicators
-  }), [
-    chartData,
-    xAxisTicks,
-    loading,
-    error,
-    refetch,
-    bollingerSignal,
-    crossoverData,
-    fibonacciData,
-    supportResistanceData,
-    divergenceData,
-    seedIndicators
-  ]);
+  const divergenceQuery = useQuery({
+    queryKey: ['chart', 'divergences', assetId],
+    enabled: Boolean(assetId),
+    staleTime: 60000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      try {
+        const json = await fetchApi(`/stock-data/${assetId}/divergence-analysis`, { staleTime: 60000 });
+        return json?.rsi_divergence || json?.macd_divergence ? json : null;
+      } catch {
+        return null;
+      }
+    }
+  });
 
-  return memoized;
+  const latestVwap = baseQuery.data?.latestVwap ?? null;
+  useEffect(() => {
+    if (typeof onLatestVwap === 'function' && baseQuery.data) {
+      onLatestVwap(latestVwap);
+    }
+  }, [baseQuery.data, latestVwap, onLatestVwap]);
+
+  const refetch = useCallback(() => {
+    return Promise.all([
+      baseQuery.refetch(),
+      metricsQuery.refetch(),
+      divergenceQuery.refetch()
+    ]);
+  }, [baseQuery, metricsQuery, divergenceQuery]);
+
+  return useMemo(() => ({
+    baseChartData: baseQuery.data?.baseChartData || null,
+    xAxisTicks: baseQuery.data?.xAxisTicks || null,
+    seedIndicators: baseQuery.data?.seedIndicators || {},
+    bollingerSignal: baseQuery.data?.bollingerSignal || null,
+    crossoverData: metricsQuery.data?.crossoverData || null,
+    fibonacciData: metricsQuery.data?.fibonacciData || null,
+    supportResistanceData: metricsQuery.data?.supportResistanceData || null,
+    divergenceData: divergenceQuery.data || null,
+    loading: baseQuery.isLoading && !baseQuery.data,
+    isFetching: baseQuery.isFetching,
+    error: baseQuery.error ? (baseQuery.error.message || 'Chart fetch failed') : null,
+    refetch
+  }), [baseQuery, metricsQuery.data, divergenceQuery.data, refetch]);
 }
+
+export default useChartData;

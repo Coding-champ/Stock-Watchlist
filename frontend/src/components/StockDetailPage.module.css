@@ -92,3 +92,12 @@
   color: #c62828;
   font-weight: 600;
 }
+
+.tabularBadge {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.noWrapButton {
+  white-space: nowrap;
+}

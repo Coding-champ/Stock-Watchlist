@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import AlertModal from './AlertModal';
 import EditObservationsModal from './EditObservationsModal';
 import SortToolbar from './SortToolbar';
@@ -25,6 +25,7 @@ function StockTable({
   onCopyStock,
   onUpdateMarketData,
   onStocksReload,
+  onShowChart,
   performanceFilter = 'all',
   onShowToast,
 }) {
@@ -318,6 +319,7 @@ function StockTable({
         setAlertModalStock={setAlertModalStock}
         setEditObservationsStock={setEditObservationsStock}
         onUpdateMarketData={onUpdateMarketData}
+        onShowChart={onShowChart}
         onStockClick={onStockClick}
         openTransferPanel={openTransferPanel}
         transferContext={transferContext}

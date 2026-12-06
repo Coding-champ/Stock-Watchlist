@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { formatPrice } from '../../utils/currencyUtils';
+import { SUBCHART_HEIGHT, SUBCHART_LEGEND_HEIGHT, SUBCHART_X_AXIS_HEIGHT } from './chartLayout';
 
 export const AtrChart = ({ data, stock }) => {
   // Always call hooks; compute derived values with safe fallbacks
@@ -18,7 +19,7 @@ export const AtrChart = ({ data, stock }) => {
   return (
     <div className="chart-section">
       <h4 className="chart-subtitle">ATR (14) - Average True Range</h4>
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={SUBCHART_HEIGHT}>
         <LineChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="atrGradient" x1="0" y1="0" x2="0" y2="1">
@@ -30,7 +31,7 @@ export const AtrChart = ({ data, stock }) => {
           <XAxis 
             dataKey="date" 
             tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
-            height={60}
+            height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
             minTickGap={40}
           />
@@ -50,7 +51,7 @@ export const AtrChart = ({ data, stock }) => {
             labelStyle={{ fontWeight: 'bold', color: '#333' }}
             cursor={{ stroke: '#f39c12', strokeWidth: 1, strokeDasharray: '5 5' }}
           />
-          <Legend />
+          <Legend verticalAlign="bottom" height={SUBCHART_LEGEND_HEIGHT} />
           <Line type="monotone" dataKey="atr" stroke="#f39c12" strokeWidth={3} dot={false} name="ATR (14)" isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>

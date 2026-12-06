@@ -1,5 +1,6 @@
 import React from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ReferenceArea, ReferenceLine } from 'recharts';
+import { SUBCHART_HEIGHT, SUBCHART_LEGEND_HEIGHT, SUBCHART_X_AXIS_HEIGHT } from './chartLayout';
 
 // Small colored dot to indicate RSI zones
 const RsiCustomDot = ({ cx, cy, payload }) => {
@@ -15,7 +16,7 @@ export const RsiChart = ({ data, ticks }) => {
   return (
     <div className="chart-section">
       <h4 className="chart-subtitle">RSI (14)</h4>
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={SUBCHART_HEIGHT}>
         <LineChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="overboughtGradient" x1="0" y1="0" x2="0" y2="1">
@@ -31,7 +32,7 @@ export const RsiChart = ({ data, ticks }) => {
           <XAxis 
             dataKey="date" 
             tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
-            height={60}
+            height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
             minTickGap={40}
             ticks={ticks}
@@ -51,7 +52,7 @@ export const RsiChart = ({ data, ticks }) => {
             labelStyle={{ fontWeight: 'bold', color: '#333' }}
             cursor={{ stroke: '#6c63ff', strokeWidth: 1, strokeDasharray: '5 5' }}
           />
-          <Legend />
+          <Legend verticalAlign="bottom" height={SUBCHART_LEGEND_HEIGHT} />
           <ReferenceArea y1={70} y2={100} fill="url(#overboughtGradient)" fillOpacity={1} />
           <ReferenceArea y1={0} y2={30} fill="url(#oversoldGradient)" fillOpacity={1} />
           <ReferenceLine y={70} stroke="#e74c3c" strokeDasharray="3 3" strokeWidth={1.5} label={{ value: 'Overbought (70)', position: 'right', fill: '#e74c3c', fontSize: 11 }} />

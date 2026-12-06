@@ -1,4 +1,5 @@
 import React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import SectorComparisonTab from './SectorComparisonTab';
 
@@ -22,6 +23,12 @@ beforeEach(() => {
     // Return a mocked peers response for any request
     return Promise.resolve({
       ok: true,
+      text: () => Promise.resolve(JSON.stringify({
+        peers: [
+          { name: 'Tech Peer 1', ticker: 'TP1', value: 1500000000 },
+          { name: 'Tech Peer 2', ticker: 'TP2', value: 800000000 }
+        ]
+      })),
       json: () => Promise.resolve({
         peers: [
           { name: 'Tech Peer 1', ticker: 'TP1', value: 1500000000 },
@@ -37,7 +44,14 @@ afterEach(() => {
 });
 
 test('fetches peers for the stock', async () => {
-  render(<SectorComparisonTab stockId={1} />);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={queryClient}>
+      <SectorComparisonTab stockId={1} />
+    </QueryClientProvider>
+  );
 
   await waitFor(() => expect(screen.queryByText('Lade Vergleichsdaten...')).toBeNull());
   expect(screen.queryByText('Mockdaten')).toBeNull();

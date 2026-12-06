@@ -118,7 +118,7 @@ function SectorBreakdown({ tickerSymbol }) {
             <div className="sector-chart">
               <h3>Sektoren</h3>
               <div className="sector-table-wrapper">
-                <table className="sector-table">
+                <table className="table sector-table">
                   <thead>
                     <tr>
                       <th>Sektor</th>

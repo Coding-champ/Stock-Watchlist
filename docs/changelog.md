@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-06 (Priorität-3-Frontend-Architektur & Modularisierung)
+
+- **StockChart-Architektur (State-of-the-Art)**: Zentrale `useChartReducer`-Zustandsmaschine, unidirektionale React-Query-Datenabfrage (`useChartData`, `useChartIndicators`, `useChartEvents`) ohne Ref-Rücksync-Loops, vereinheitlichte `UnifiedPriceChart`-Komponente (Linie + Kerzenchart) sowie nativer SVG/Canvas-Export (`useChartExport`).
+- **Detailansicht & Kennzahlen modularisiert**: `StockDetailPage` (`useStockDetailData` + `StockDetailHeader`, `StockOverviewSubtab`, `StockFundamentalsSubtab`) und `CalculatedMetricsTab` (`useCalculatedMetrics` + 7 fokussierte Kennzahlen-Sektionen) in schlanke, wartbare Module zerlegt.
+- **Einheitliches Server-State-Handling**: Zentrale `queryKeys`-Fabrik (`frontend/src/utils/queryKeys.js`) und erweiterte `apiJson`/`useApiQuery`/`useApiMutation`-Helfer über `EarningsView`, `AnalystTab`, `SeasonalityTab`, `FundamentalsTimeSeriesTab`, `SectorComparisonTab`, `ScreenerView`, `PortfolioView`, `AdminView`, `AlertsView`, `StocksSection`, `WatchlistExpiryNotifications`, `useInvestmentCheck` und `StockSearchBar` ausgerollt; Doppelabruf- und Race-Condition-Effekte entfernt.
+- **Globale UI-Dienste, Routing & CSS Modules**: Zentraler `UIContext` (einheitliches Toast-Portal + Promise-basierter `ConfirmDialogModal`), `HashRouter`-Deep-Links (`/watchlist/:id`, `/stocks/:id`, `/indices/:symbol`, `/screener`, `/earnings`, `/alerts`, `/portfolio`, `/investment-check`, `/admin`) ohne FastAPI-Routing-Eingriffe sowie schrittweise Migration der umgebauten Prio-3-Module auf CSS Modules mit Design-Tokens aus `variables.css`.
+
 ### 2026-12-05 (Priorität-1-Abschluss)
 
 - **Extended-Data-Schema vervollständigt**: `price_data.previous_close`, `balance_sheet` und `fiscal_year_data` im Detail-Payload ergänzt.

@@ -2,6 +2,7 @@ import React from 'react';
 import { formatDisplayNumber } from '../utils/numberFormatting';
 import '../styles/skeletons.css';
 import styles from './AdvancedCharts.module.css';
+import { SUBCHART_HEIGHT, SUBCHART_LEGEND_HEIGHT, SUBCHART_X_AXIS_HEIGHT } from './subcharts/chartLayout';
 import {
   LineChart,
   Line,
@@ -143,7 +144,7 @@ export const StochasticChart = ({ data, kPercent, dPercent, ticks = null }) => {
         </div>
       </div>
       
-      <ResponsiveContainer width="100%" height={200}>
+      <ResponsiveContainer width="100%" height={SUBCHART_HEIGHT}>
         <LineChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <defs>
             {/* Gradient for overbought area (red) */}
@@ -160,7 +161,7 @@ export const StochasticChart = ({ data, kPercent, dPercent, ticks = null }) => {
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
           <XAxis 
             dataKey="date"
-            height={60}
+            height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
             minTickGap={40}
             angle={-45}
@@ -171,8 +172,10 @@ export const StochasticChart = ({ data, kPercent, dPercent, ticks = null }) => {
             domain={[0, 100]}
           />
           <Tooltip />
-          <Legend 
+          <Legend
             iconType="line"
+            verticalAlign="bottom"
+            height={SUBCHART_LEGEND_HEIGHT}
           />
           
           {/* Overbought Line */}

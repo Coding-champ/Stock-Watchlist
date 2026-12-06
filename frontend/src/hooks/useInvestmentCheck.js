@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import API_BASE from '../config';
+import { apiJson } from './useApiQuery';
+import { queryKeys } from '../utils/queryKeys';
+import { useUI } from '../context/UIContext';
 
 export const INVESTMENT_CHECK_STEPS = [
   { key: 'input', label: 'Eingabe', title: 'Eingabe' },
@@ -13,71 +17,79 @@ export const INVESTMENT_CHECK_STEPS = [
   { key: 'result', label: 'Ergebnis', title: 'Ergebnis' },
 ];
 
-export function useInvestmentCheck({ showToast, initialIdentifier = '' } = {}) {
+export function useInvestmentCheck({ showToast: propShowToast, initialIdentifier = '' } = {}) {
+  const ui = useUI();
+  const notify = propShowToast || ui.showToast;
+
   const [currentStep, setCurrentStep] = useState(0);
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [quantity, setQuantity] = useState('');
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [portfolioLoading, setPortfolioLoading] = useState(true);
-  const [hasPortfolioHoldings, setHasPortfolioHoldings] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    const loadPortfolioGate = async () => {
-      try {
-        const response = await fetch(`${API_BASE}/portfolio`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (active) setHasPortfolioHoldings(Array.isArray(data.holdings) && data.holdings.length > 0);
-      } catch (error) {
-        console.error('Error loading portfolio gate:', error);
-        showToast?.('Portfolio-Status konnte nicht geprüft werden', 'error');
-      } finally {
-        if (active) setPortfolioLoading(false);
-      }
-    };
-    loadPortfolioGate();
-    return () => { active = false; };
-  }, [showToast]);
-
-  const runCheck = useCallback(async () => {
-    if (!identifier.trim() || Number(quantity) <= 0) {
-      showToast?.('Bitte Symbol/ISIN und eine gültige Stückzahl eingeben', 'error');
-      return false;
+    if (initialIdentifier) {
+      setIdentifier(initialIdentifier);
     }
+  }, [initialIdentifier]);
 
-    let timeout;
+  const portfolioQuery = useQuery(
+    queryKeys.portfolio.detail(),
+    ({ signal }) => apiJson('/portfolio', { signal }),
+    {
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+      onError: (error) => {
+        console.error('Error loading portfolio gate:', error);
+        notify?.('Portfolio-Status konnte nicht geprüft werden', 'error');
+      },
+    }
+  );
+
+  const hasPortfolioHoldings = Array.isArray(portfolioQuery.data?.holdings) && portfolioQuery.data.holdings.length > 0;
+
+  const runCheckMutation = useMutation(async ({ id, qty }) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
     try {
-      setLoading(true);
-      const controller = new AbortController();
-      timeout = setTimeout(() => controller.abort(), 60000);
       const response = await fetch(`${API_BASE}/investment-check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: identifier.trim(), quantity: Number(quantity) }),
+        body: JSON.stringify({ identifier: id, quantity: qty }),
         signal: controller.signal,
       });
-      clearTimeout(timeout);
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+      return data;
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+
+  const runCheck = useCallback(async () => {
+    if (!identifier.trim() || Number(quantity) <= 0) {
+      notify?.('Bitte Symbol/ISIN und eine gültige Stückzahl eingeben', 'error');
+      return false;
+    }
+
+    try {
+      const data = await runCheckMutation.mutateAsync({
+        id: identifier.trim(),
+        qty: Number(quantity),
+      });
       setResult(data);
       setCurrentStep(1);
       return true;
     } catch (error) {
       console.error('Error running investment check:', error);
-      showToast?.(
+      notify?.(
         error.name === 'AbortError'
           ? 'Investitions-Check hat das Zeitlimit von 60 Sekunden überschritten'
           : (error.message || 'Investitions-Check konnte nicht berechnet werden'),
         'error'
       );
       return false;
-    } finally {
-      if (timeout) clearTimeout(timeout);
-      setLoading(false);
     }
-  }, [identifier, quantity, showToast]);
+  }, [identifier, quantity, notify, runCheckMutation]);
 
   const reset = useCallback(() => {
     setCurrentStep(0);
@@ -102,8 +114,8 @@ export function useInvestmentCheck({ showToast, initialIdentifier = '' } = {}) {
     quantity,
     setQuantity,
     result,
-    loading,
-    portfolioLoading,
+    loading: runCheckMutation.isLoading,
+    portfolioLoading: portfolioQuery.isLoading,
     hasPortfolioHoldings,
     runCheck,
     reset,

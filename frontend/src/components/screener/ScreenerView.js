@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import API_BASE from '../../config';
+import { useQuery } from '@tanstack/react-query';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
 import styles from './ScreenerView.module.css';
 
 const INITIAL_FILTERS = {
@@ -41,13 +43,10 @@ const INITIAL_FILTERS = {
   total_liabilities_max: '',
 };
 
+const EMPTY_FACETS = { countries: [], sectors: [], industries: [], observation_reasons: [] };
+
 const ScreenerView = () => {
-  const [facets, setFacets] = useState({ countries: [], sectors: [], industries: [], observation_reasons: [] });
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [results, setResults] = useState([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [sort, setSort] = useState('ticker_symbol');
@@ -57,28 +56,26 @@ const ScreenerView = () => {
   const [hasLeftShadow, setHasLeftShadow] = useState(false);
   const [hasRightShadow, setHasRightShadow] = useState(false);
 
-  // Load facets
-  useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const res = await fetch(`${API_BASE}/screener/filters`, { signal: controller.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setFacets({
-          countries: Array.isArray(data?.countries) ? data.countries : [],
-          sectors: Array.isArray(data?.sectors) ? data.sectors : [],
-          industries: Array.isArray(data?.industries) ? data.industries : [],
-          observation_reasons: Array.isArray(data?.observation_reasons) ? data.observation_reasons : [],
-        });
-      } catch (e) {
-        if (e.name !== 'AbortError') {
-          // ignore silently for facets
-        }
-      }
-    })();
-    return () => controller.abort();
-  }, []);
+  const facetsQuery = useQuery(
+    queryKeys.screener.filters(),
+    ({ signal }) => apiJson('/screener/filters', { signal }),
+    {
+      staleTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: false,
+    }
+  );
+
+  const facets = useMemo(() => {
+    const data = facetsQuery.data;
+    if (!data) return EMPTY_FACETS;
+    return {
+      countries: Array.isArray(data.countries) ? data.countries : [],
+      sectors: Array.isArray(data.sectors) ? data.sectors : [],
+      industries: Array.isArray(data.industries) ? data.industries : [],
+      observation_reasons: Array.isArray(data.observation_reasons) ? data.observation_reasons : [],
+    };
+  }, [facetsQuery.data]);
 
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -94,40 +91,31 @@ const ScreenerView = () => {
     return params.toString();
   }, [filters, page, pageSize, sort, order]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(`${API_BASE}/screener/run?${queryString}`, { signal: controller.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        setResults(Array.isArray(data?.results) ? data.results : []);
-        setTotal(typeof data?.total === 'number' ? data.total : 0);
-      } catch (e) {
-        if (e.name !== 'AbortError') {
-          setError('Screener konnte nicht geladen werden');
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    })();
-    return () => controller.abort();
-  }, [queryString]);
+  const runQuery = useQuery(
+    queryKeys.screener.run(queryString),
+    ({ signal }) => apiJson(`/screener/run?${queryString}`, { signal }),
+    {
+      keepPreviousData: true,
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+    }
+  );
 
-  // Scroll shadow updater
+  const results = useMemo(
+    () => (Array.isArray(runQuery.data?.results) ? runQuery.data.results : []),
+    [runQuery.data]
+  );
+  const total = typeof runQuery.data?.total === 'number' ? runQuery.data.total : 0;
+  const loading = runQuery.isLoading;
+  const error = runQuery.error ? 'Screener konnte nicht geladen werden' : null;
+
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el) return;
+    if (!el) return undefined;
     const update = () => {
       const max = el.scrollWidth - el.clientWidth;
-      const left = el.scrollLeft > 0;
-      const right = el.scrollLeft < max - 1; // tolerance
-      setHasLeftShadow(left);
-      setHasRightShadow(right);
+      setHasLeftShadow(el.scrollLeft > 0);
+      setHasRightShadow(el.scrollLeft < max - 1);
     };
     update();
     el.addEventListener('scroll', update, { passive: true });
@@ -219,7 +207,7 @@ const ScreenerView = () => {
             </select>
           </div>
           <div className="panel__toolbar-row">
-            <button className="btn btn--ghost" type="button" onClick={()=> setFiltersOpen(o => !o)}>
+            <button className="btn btn--ghost" type="button" onClick={() => setFiltersOpen((o) => !o)}>
               {filtersOpen ? '▾ Filter ausblenden' : '▸ Filter anzeigen'}
             </button>
           </div>
@@ -321,29 +309,29 @@ const ScreenerView = () => {
               <table className="table">
                 <thead>
                   <tr>
-                    <th role="button" onClick={() => toggleSort('ticker_symbol')}>Ticker {sort==='ticker_symbol' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('name')}>Name {sort==='name' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('country')}>Land {sort==='country' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('sector')}>Sektor {sort==='sector' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('industry')}>Industrie {sort==='industry' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_market_cap')}>MCap {sort==='e_market_cap' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_pe_ratio')}>KGV {sort==='e_pe_ratio' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_price_to_sales')}>KUV {sort==='e_price_to_sales' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_earnings_growth')}>Earnings Gr. {sort==='e_earnings_growth' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_revenue_growth')}>Revenue Gr. {sort==='e_revenue_growth' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('e_beta')}>β {sort==='e_beta' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('lf_profit_margin')}>Profit Margin {sort==='lf_profit_margin' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('lf_return_on_equity')}>ROE {sort==='lf_return_on_equity' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('lf_current_ratio')}>Current Ratio {sort==='lf_current_ratio' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('ti_rsi')}>RSI {sort==='ti_rsi' ? (order==='asc'?'▲':'▼') : ''}</th>
-                    <th role="button" onClick={() => toggleSort('ti_stoch_k')}>Stoch %K {sort==='ti_stoch_k' ? (order==='asc'?'▲':'▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('ticker_symbol')}>Ticker {sort === 'ticker_symbol' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('name')}>Name {sort === 'name' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('country')}>Land {sort === 'country' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('sector')}>Sektor {sort === 'sector' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('industry')}>Industrie {sort === 'industry' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_market_cap')}>MCap {sort === 'e_market_cap' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_pe_ratio')}>KGV {sort === 'e_pe_ratio' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_price_to_sales')}>KUV {sort === 'e_price_to_sales' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_earnings_growth')}>Earnings Gr. {sort === 'e_earnings_growth' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_revenue_growth')}>Revenue Gr. {sort === 'e_revenue_growth' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('e_beta')}>β {sort === 'e_beta' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('lf_profit_margin')}>Profit Margin {sort === 'lf_profit_margin' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('lf_return_on_equity')}>ROE {sort === 'lf_return_on_equity' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('lf_current_ratio')}>Current Ratio {sort === 'lf_current_ratio' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('ti_rsi')}>RSI {sort === 'ti_rsi' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
+                    <th role="button" onClick={() => toggleSort('ti_stoch_k')}>Stoch %K {sort === 'ti_stoch_k' ? (order === 'asc' ? '▲' : '▼') : ''}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {results.length === 0 ? (
                     <tr><td colSpan={16} className={styles.statusText}>Keine Ergebnisse</td></tr>
                   ) : (
-                    results.map(row => (
+                    results.map((row) => (
                       <tr key={row.id}>
                         <td>{row.ticker_symbol}</td>
                         <td>{row.name}</td>
@@ -371,15 +359,15 @@ const ScreenerView = () => {
           {!loading && (
             <div className={styles.pagination}>
               <div className={styles.paginationControls}>
-                <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(1)}>«</button>
-                <button className="btn btn--ghost" disabled={page<=1} onClick={() => setPage(p => Math.max(1, p-1))}>‹</button>
+                <button className="btn btn--ghost" disabled={page <= 1} onClick={() => setPage(1)}>«</button>
+                <button className="btn btn--ghost" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>‹</button>
                 <span className={styles.pageInfo}>Seite {page} / {totalPages}</span>
-                <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(p => Math.min(totalPages, p+1))}>›</button>
-                <button className="btn btn--ghost" disabled={page>=totalPages} onClick={() => setPage(totalPages)}>»</button>
+                <button className="btn btn--ghost" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>›</button>
+                <button className="btn btn--ghost" disabled={page >= totalPages} onClick={() => setPage(totalPages)}>»</button>
               </div>
               <div>
-                <select value={pageSize} onChange={(e)=>{ setPage(1); setPageSize(parseInt(e.target.value, 10)); }}>
-                  {[10,25,50,100].map(ps => (<option key={ps} value={ps}>{ps} / Seite</option>))}
+                <select value={pageSize} onChange={(e) => { setPage(1); setPageSize(parseInt(e.target.value, 10)); }}>
+                  {[10, 25, 50, 100].map((ps) => (<option key={ps} value={ps}>{ps} / Seite</option>))}
                 </select>
               </div>
             </div>

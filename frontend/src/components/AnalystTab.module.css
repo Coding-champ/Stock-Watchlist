@@ -1,0 +1,280 @@
+.analystTab {
+  display: block;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: var(--space-6);
+}
+
+.card {
+  flex: 1 1 220px;
+  min-width: 200px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-5) var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+}
+
+.cardCurrent {
+  background: #eaf3ff;
+  border-color: #b6d4fe;
+}
+
+.cardMean {
+  background: #e8fbe8;
+  border-color: #b6f0b6;
+}
+
+.cardHigh {
+  background: #f6f0ff;
+  border-color: #d1b6fe;
+}
+
+.cardLow {
+  background: #fff7ed;
+  border-color: #ffd6b6;
+}
+
+.cardSpread {
+  background: #f0f7ff;
+  border-color: #b6d4fe;
+}
+
+.cardTitle {
+  font-size: 1.05rem;
+  font-weight: var(--font-semibold);
+  margin-bottom: 6px;
+  color: var(--text-main);
+}
+
+.cardValue {
+  font-size: 2rem;
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+}
+
+.cardPotential {
+  font-size: 1.05rem;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 2px;
+}
+
+.potentialPositive {
+  color: var(--success-color);
+}
+
+.potentialNegative {
+  color: var(--danger-color);
+}
+
+.potentialBrand {
+  color: var(--brand-primary);
+}
+
+.cardMeta {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.recommendations {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-6) 28px 18px;
+  margin-bottom: 18px;
+}
+
+.recommendationsHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-bottom: var(--space-3);
+}
+
+.rating {
+  font-size: 2.3rem;
+  font-weight: 800;
+  color: var(--info-color);
+}
+
+.ratingBuy {
+  color: var(--info-color);
+  background: linear-gradient(90deg, #e0e7ff 60%, #fff 100%);
+  border-radius: var(--radius-lg);
+  padding: 6px 18px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+}
+
+.ratingHold {
+  color: #ca8a04;
+  background: linear-gradient(90deg, #fef9c3 60%, #fff 100%);
+  border-radius: var(--radius-lg);
+  padding: 6px 18px;
+  box-shadow: 0 2px 8px rgba(250, 204, 21, 0.08);
+}
+
+.ratingSell {
+  color: var(--danger-color);
+  background: linear-gradient(90deg, #fee2e2 60%, #fff 100%);
+  border-radius: var(--radius-lg);
+  padding: 6px 18px;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.08);
+}
+
+.score {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.meta {
+  display: flex;
+  gap: var(--space-6);
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.meta strong {
+  color: var(--text-main);
+  font-weight: var(--font-bold);
+}
+
+.barList {
+  display: flex;
+  flex-direction: column;
+  margin: 18px 0;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 380px;
+}
+
+.barRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  width: 100%;
+  min-width: 240px;
+}
+
+.barLabel {
+  width: 110px;
+  font-size: 1.05rem;
+  color: var(--text-main);
+  font-weight: var(--font-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.barTrack {
+  flex: 1;
+  background: var(--surface-muted);
+  border-radius: var(--radius-pill);
+  height: 36px;
+  position: relative;
+  overflow: hidden;
+  min-width: 120px;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  font-weight: var(--font-bold);
+  font-size: 1.1rem;
+  padding-left: var(--space-4);
+  transition: width 0.4s cubic-bezier(0.4, 1.3, 0.6, 1);
+  color: #ffffff;
+}
+
+.barStrongBuy {
+  background: #22c55e;
+}
+
+.barBuy {
+  background: #4ade80;
+}
+
+.barHold {
+  background: #facc15;
+  color: var(--brand-primary-dark);
+}
+
+.barSell {
+  background: #f87171;
+}
+
+.barStrongSell {
+  background: #ef4444;
+}
+
+.barValue {
+  font-weight: var(--font-bold);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  margin-right: 6px;
+}
+
+.barPercent {
+  width: 44px;
+  text-align: right;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: var(--font-medium);
+}
+
+.revisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  font-size: 0.98rem;
+  color: var(--brand-secondary);
+  margin-bottom: 6px;
+}
+
+.revisionBox {
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.96rem;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  padding: 6px 14px;
+}
+
+.revisionBlue {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.revisionPurple {
+  background: var(--brand-surface-table);
+  color: var(--brand-primary);
+}
+
+.revisionGray {
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

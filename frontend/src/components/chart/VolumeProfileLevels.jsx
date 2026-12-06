@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatPrice } from '../../utils/currencyUtils';
 import styles from './VolumeProfileLevels.module.css';
+import panelStyles from './IndicatorTogglesPanel.module.css';
 
 const VolumeProfileLevels = ({
   showVolumeProfile,
@@ -13,14 +14,13 @@ const VolumeProfileLevels = ({
   onToggle
 }) => {
   return (
-    <div className="collapsible-panel">
-      <div 
-        className="collapsible-header"
-        onClick={onToggle}
-      >
-        <span className={`collapsible-toggle-icon ${isExpanded ? 'expanded' : ''}`}></span>
+    <div className={panelStyles.collapsiblePanel}>
+      <div className={panelStyles.collapsibleHeader} onClick={onToggle}>
+        <span
+          className={`${panelStyles.collapsibleToggleIcon} ${isExpanded ? panelStyles.collapsibleToggleIconExpanded : ''}`}
+        />
         <div className={styles.content}>
-          <label className="checkbox-label" onClick={(e) => e.stopPropagation()}>
+          <label className={panelStyles.checkboxLabel} onClick={(e) => e.stopPropagation()}>
             <input
               type="checkbox"
               checked={showVolumeProfile}
@@ -29,7 +29,7 @@ const VolumeProfileLevels = ({
             <span className={styles.title}>Volume Profile (Standalone)</span>
           </label>
 
-          <label className={`checkbox-label ${styles.label}`} onClick={(e) => e.stopPropagation()}>
+          <label className={`${panelStyles.checkboxLabel} ${styles.label}`} onClick={(e) => e.stopPropagation()}>
             <input
               type="checkbox"
               checked={showVolumeProfileOverlay}
@@ -39,8 +39,10 @@ const VolumeProfileLevels = ({
           </label>
         </div>
       </div>
-      
-      <div className={`collapsible-content ${isExpanded && (showVolumeProfile || showVolumeProfileOverlay) && volumeProfileLevels ? 'expanded' : ''}`}>
+
+      <div
+        className={`${panelStyles.collapsibleContent} ${isExpanded && (showVolumeProfile || showVolumeProfileOverlay) && volumeProfileLevels ? panelStyles.collapsibleContentExpanded : ''}`}
+      >
         {(showVolumeProfile || showVolumeProfileOverlay) && volumeProfileLevels && (
           <div className={styles.details}>
             <div className={styles.levelList}>

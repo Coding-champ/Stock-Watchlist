@@ -27,6 +27,7 @@ const copySvgComputedStyles = (sourceSvg, clonedSvg) => {
   const sourceElements = [sourceSvg, ...sourceSvg.querySelectorAll('*')];
   const clonedElements = [clonedSvg, ...clonedSvg.querySelectorAll('*')];
   sourceElements.forEach((sourceElement, index) => {
+    if (!clonedElements[index]) return;
     const computedStyle = window.getComputedStyle(sourceElement);
     SVG_STYLE_PROPERTIES.forEach((property) => {
       const value = computedStyle.getPropertyValue(property);
@@ -88,7 +89,8 @@ const createExportSvg = (chartRoot) => {
     throw new Error('Chart SVG has no visible dimensions');
   }
 
-  const title = chartRoot.querySelector('.chart-title')?.textContent.trim() || '';
+  const titleNode = chartRoot.querySelector('[data-chart-export-title], .chart-title');
+  const title = titleNode?.textContent.trim() || '';
   const titleHeight = title ? 40 : 0;
   const rightPadding = 56;
   const exportWidth = width + rightPadding;
@@ -104,9 +106,9 @@ const createExportSvg = (chartRoot) => {
   background.setAttribute('fill', '#ffffff');
   exportSvg.appendChild(background);
 
-  if (title) {
+  if (title && titleNode) {
     const titleElement = document.createElementNS(SVG_NAMESPACE, 'text');
-    const titleStyle = window.getComputedStyle(chartRoot.querySelector('.chart-title'));
+    const titleStyle = window.getComputedStyle(titleNode);
     titleElement.setAttribute('x', '15');
     titleElement.setAttribute('y', '25');
     titleElement.textContent = title;
@@ -139,20 +141,17 @@ const createExportSvg = (chartRoot) => {
 };
 
 /**
- * Custom hook for chart export functionality
- * Provides PNG and CSV export capabilities
- * 
+ * Custom hook for chart export functionality (native SVG rasterization + CSV download).
+ *
  * @param {Object} stock - Stock object with ticker_symbol
  * @param {string} period - Current time period
  * @param {Array} chartData - Chart data array
+ * @param {Function} [onError] - Optional UI error callback (avoids window.alert)
  * @returns {Object} Export functions and ref
  */
-export const useChartExport = (stock, period, chartData) => {
+export const useChartExport = (stock, period, chartData, onError) => {
   const chartCaptureRef = useRef(null);
 
-  /**
-   * Export the Recharts SVG as a PNG image.
-   */
   const exportToPNG = useCallback(async () => {
     let svgUrl;
     try {
@@ -188,26 +187,23 @@ export const useChartExport = (stock, period, chartData) => {
       a.click();
     } catch (e) {
       console.error('PNG export failed', e);
-      alert('PNG-Export fehlgeschlagen. Bitte erneut versuchen.');
+      if (typeof onError === 'function') {
+        onError('PNG-Export fehlgeschlagen. Bitte erneut versuchen.');
+      }
     } finally {
       if (svgUrl) {
         URL.revokeObjectURL(svgUrl);
       }
     }
-  }, [stock.ticker_symbol, period]);
+  }, [stock.ticker_symbol, period, onError]);
 
-  /**
-   * Export chart data as CSV file
-   */
   const exportToCSV = useCallback(() => {
     if (!chartData) return;
 
-    // TODO: Considering localization for CSV formatting (e.g., decimal separator, date format)
-    // TODO: Considering to include headers and data formatting based on user preferences or locale settings
     const headers = ['Date', 'Open', 'High', 'Low', 'Close', 'Volume'];
     const csvContent = [
       headers.join(','),
-      ...chartData.map(row => [
+      ...chartData.map((row) => [
         row.fullDate,
         row.open,
         row.high,

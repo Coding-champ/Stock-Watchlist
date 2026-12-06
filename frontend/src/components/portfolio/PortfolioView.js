@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import API_BASE from '../../config';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
+import { useUI } from '../../context/UIContext';
 import { DISPLAY_DECIMAL_PLACES, DISPLAY_LOCALE, formatDisplayNumber } from '../../utils/numberFormatting';
-import ConfirmDialogModal from '../ConfirmDialogModal';
-import './PortfolioView.css';
+import styles from './PortfolioView.module.css';
 
-const EMPTY_FORM = {
+const createEmptyForm = () => ({
   identifier: '',
   quantity: '',
   purchase_price: '',
   purchase_date: new Date().toISOString().slice(0, 10),
-};
+});
 
 function formatValue(value, currency) {
   if (value === null || value === undefined) return '-';
@@ -29,108 +31,119 @@ function formatQuantity(value) {
   return formatDisplayNumber(value);
 }
 
-function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
-  const [portfolio, setPortfolio] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
+function PortfolioView({ showToast: propShowToast, onOpenStock, onOpenInvestmentCheck }) {
+  const ui = useUI();
+  const notify = propShowToast || ui.showToast;
+  const queryClient = useQueryClient();
+
+  const [form, setForm] = useState(createEmptyForm);
   const [buyingHolding, setBuyingHolding] = useState(null);
   const [buyForm, setBuyForm] = useState({ quantity: '', purchase_price: '' });
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [pendingDeleteHolding, setPendingDeleteHolding] = useState(null);
-  const [deletingHolding, setDeletingHolding] = useState(false);
 
-  const loadPortfolio = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await fetch(`${API_BASE}/portfolio`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      setPortfolio(await response.json());
-    } catch (error) {
-      console.error('Error loading portfolio:', error);
-      showToast?.('Portfolio konnte nicht geladen werden', 'error');
-    } finally {
-      setLoading(false);
+  const portfolioQuery = useQuery(
+    queryKeys.portfolio.detail(),
+    ({ signal }) => apiJson('/portfolio', { signal }),
+    {
+      staleTime: 30 * 1000,
+      refetchOnWindowFocus: false,
+      onError: (error) => {
+        console.error('Error loading portfolio:', error);
+        notify('Portfolio konnte nicht geladen werden', 'error');
+      },
     }
-  }, [showToast]);
+  );
 
-  useEffect(() => {
-    loadPortfolio();
-  }, [loadPortfolio]);
-
-  const submit = async (event) => {
-    event.preventDefault();
-    try {
-      setSaving(true);
-      const response = await fetch(`${API_BASE}/portfolio/holdings`, {
+  const createHoldingMutation = useMutation(
+    (payload) =>
+      apiJson('/portfolio/holdings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          quantity: Number(form.quantity),
-          purchase_price: Number(form.purchase_price),
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
-      setForm(EMPTY_FORM);
-      showToast?.('Position im Portfolio gespeichert', 'success');
-      await loadPortfolio();
-    } catch (error) {
-      console.error('Error creating portfolio holding:', error);
-      showToast?.(error.message || 'Position konnte nicht gespeichert werden', 'error');
-    } finally {
-      setSaving(false);
+        body: payload,
+      }),
+    {
+      onSuccess: () => {
+        setForm(createEmptyForm());
+        notify('Position im Portfolio gespeichert', 'success');
+        queryClient.invalidateQueries(queryKeys.portfolio.detail());
+      },
+      onError: (error) => {
+        console.error('Error creating portfolio holding:', error);
+        notify(error.message || 'Position konnte nicht gespeichert werden', 'error');
+      },
     }
-  };
+  );
 
-  const submitBuy = async (event) => {
-    event.preventDefault();
-    try {
-      setSaving(true);
-      const response = await fetch(`${API_BASE}/portfolio/holdings/${buyingHolding.id}/buy`, {
+  const buyHoldingMutation = useMutation(
+    ({ holdingId, payload }) =>
+      apiJson(`/portfolio/holdings/${holdingId}/buy`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          quantity: Number(buyForm.quantity),
-          purchase_price: Number(buyForm.purchase_price),
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
-      setBuyingHolding(null);
-      setBuyForm({ quantity: '', purchase_price: '' });
-      showToast?.('Nachkauf gespeichert und Einstand gewichtet gemittelt', 'success');
-      await loadPortfolio();
-    } catch (error) {
-      console.error('Error buying portfolio holding:', error);
-      showToast?.(error.message || 'Nachkauf konnte nicht gespeichert werden', 'error');
-    } finally {
-      setSaving(false);
+        body: payload,
+      }),
+    {
+      onSuccess: () => {
+        setBuyingHolding(null);
+        setBuyForm({ quantity: '', purchase_price: '' });
+        notify('Nachkauf gespeichert und Einstand gewichtet gemittelt', 'success');
+        queryClient.invalidateQueries(queryKeys.portfolio.detail());
+      },
+      onError: (error) => {
+        console.error('Error buying portfolio holding:', error);
+        notify(error.message || 'Nachkauf konnte nicht gespeichert werden', 'error');
+      },
     }
+  );
+
+  const deleteHoldingMutation = useMutation(
+    (holdingId) =>
+      apiJson(`/portfolio/holdings/${holdingId}`, {
+        method: 'DELETE',
+      }),
+    {
+      onSuccess: () => {
+        notify('Position gelöscht', 'success');
+        queryClient.invalidateQueries(queryKeys.portfolio.detail());
+      },
+      onError: (error) => {
+        console.error('Error deleting portfolio holding:', error);
+        notify(error.message || 'Position konnte nicht gelöscht werden', 'error');
+      },
+    }
+  );
+
+  const portfolio = portfolioQuery.data || null;
+  const loading = portfolioQuery.isLoading;
+  const saving = createHoldingMutation.isLoading || buyHoldingMutation.isLoading;
+
+  const submit = (event) => {
+    event.preventDefault();
+    createHoldingMutation.mutate({
+      ...form,
+      quantity: Number(form.quantity),
+      purchase_price: Number(form.purchase_price),
+    });
   };
 
-  const deleteHolding = (holding) => {
-    setPendingDeleteHolding(holding);
+  const submitBuy = (event) => {
+    event.preventDefault();
+    if (!buyingHolding) return;
+    buyHoldingMutation.mutate({
+      holdingId: buyingHolding.id,
+      payload: {
+        quantity: Number(buyForm.quantity),
+        purchase_price: Number(buyForm.purchase_price),
+      },
+    });
   };
 
-  const confirmDeleteHolding = async () => {
-    if (!pendingDeleteHolding) return;
-    try {
-      setDeletingHolding(true);
-      const response = await fetch(`${API_BASE}/portfolio/holdings/${pendingDeleteHolding.id}`, { method: 'DELETE' });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.detail || `HTTP ${response.status}`);
-      }
-      setPendingDeleteHolding(null);
-      showToast?.('Position gelöscht', 'success');
-      await loadPortfolio();
-    } catch (error) {
-      console.error('Error deleting portfolio holding:', error);
-      showToast?.(error.message || 'Position konnte nicht gelöscht werden', 'error');
-    } finally {
-      setDeletingHolding(false);
-    }
+  const deleteHolding = async (holding) => {
+    const confirmed = await ui.confirm({
+      title: 'Position löschen?',
+      message: `${holding.ticker_symbol} vollständig aus dem Portfolio löschen?`,
+      note: 'Diese Aktion kann nicht rückgängig gemacht werden.',
+      confirmLabel: 'Löschen',
+      confirmVariant: 'danger',
+    });
+    if (!confirmed) return;
+    deleteHoldingMutation.mutate(holding.id);
   };
 
   const updateForm = (event) => {
@@ -139,25 +152,25 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
   };
 
   if (loading && !portfolio) {
-    return <div className="panel portfolio-view__loading">Portfolio wird geladen...</div>;
+    return <div className={`panel ${styles.loadingState}`}>Portfolio wird geladen...</div>;
   }
 
   return (
-    <main className="portfolio-view">
+    <main className={styles.portfolioView}>
       <section className="panel">
-        <div className="portfolio-view__header">
+        <div className={styles.header}>
           <div className="panel__title-group">
             <div className="panel__eyebrow">Bestand</div>
             <div className="panel__title">{portfolio?.name || 'Mein Portfolio'}</div>
             <div className="panel__subtitle">Positionen verwalten und Nachkäufe zum Einstand hinzufügen.</div>
           </div>
-          <div className="portfolio-form__total">
+          <div className={styles.totalBadge}>
             <span>Gesamtwert</span>
             <strong>{formatValue(portfolio?.total_value)}</strong>
           </div>
         </div>
 
-        <form className="portfolio-form" onSubmit={submit}>
+        <form className={styles.form} onSubmit={submit}>
           <label>
             Ticker oder ISIN
             <input name="identifier" value={form.identifier} onChange={updateForm} required />
@@ -174,16 +187,16 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
             Kaufdatum
             <input name="purchase_date" type="date" value={form.purchase_date} onChange={updateForm} required />
           </label>
-          <button className="button button--primary" type="submit" disabled={saving}>Position anlegen</button>
+          <button className={`${styles.button} ${styles.buttonPrimary}`} type="submit" disabled={saving}>Position anlegen</button>
         </form>
 
         {portfolio?.has_mixed_currencies && (
-          <div className="portfolio-view__warning" role="note">{portfolio.currency_warning}</div>
+          <div className={styles.warning} role="note">{portfolio.currency_warning}</div>
         )}
 
         {portfolio?.holdings?.length ? (
-          <div className="scroll-shadow portfolio-table-wrap">
-            <table className="table portfolio-table">
+          <div className={`scroll-shadow ${styles.tableWrap}`}>
+            <table className={`table ${styles.table}`}>
               <thead>
                 <tr>
                   <th>Aktie</th>
@@ -201,35 +214,35 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
                     <td>
                       <button
                         type="button"
-                        className="portfolio-table__stock"
+                        className={styles.stockButton}
                         onClick={() => onOpenStock?.({ id: holding.stock_id, ticker_symbol: holding.ticker_symbol, name: holding.name, isin: holding.isin })}
                       >
                         <strong>{holding.ticker_symbol}</strong>
                         <span>{holding.name}</span>
                       </button>
                     </td>
-                    <td>{formatQuantity(holding.quantity)}</td>
-                    <td>{formatValue(holding.purchase_price, holding.currency)}</td>
-                    <td>{formatValue(holding.current_price, holding.currency)}</td>
-                    <td>{formatValue(holding.market_value, holding.currency)}</td>
-                    <td className={holding.profit_loss >= 0 ? 'is-positive' : 'is-negative'}>
+                    <td className={styles.numericCell}>{formatQuantity(holding.quantity)}</td>
+                    <td className={styles.numericCell}>{formatValue(holding.purchase_price, holding.currency)}</td>
+                    <td className={styles.numericCell}>{formatValue(holding.current_price, holding.currency)}</td>
+                    <td className={styles.numericCell}>{formatValue(holding.market_value, holding.currency)}</td>
+                    <td className={holding.profit_loss >= 0 ? styles.positive : styles.negative}>
                       {formatValue(holding.profit_loss, holding.currency)}
                       <small>{holding.profit_loss_percent === null ? '-' : `${formatDisplayNumber(holding.profit_loss_percent)} %`}</small>
                     </td>
-                    <td className="portfolio-table__actions">
+                    <td className={styles.actionsCell}>
                       {buyingHolding?.id === holding.id ? (
-                        <form className="portfolio-buy-form" onSubmit={submitBuy}>
+                        <form className={styles.buyForm} onSubmit={submitBuy}>
                           <input aria-label="Nachkauf Stückzahl" type="number" min="0.0001" step="any" placeholder="Stück" value={buyForm.quantity} onChange={(event) => setBuyForm({ ...buyForm, quantity: event.target.value })} required />
                           <input aria-label="Nachkauf Kurs" type="number" min="0.0001" step="any" placeholder="Kurs" value={buyForm.purchase_price} onChange={(event) => setBuyForm({ ...buyForm, purchase_price: event.target.value })} required />
-                          <button className="button button--small button--primary" type="submit" disabled={saving}>OK</button>
-                          <button className="button button--small" type="button" onClick={() => setBuyingHolding(null)}>Abbrechen</button>
+                          <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonPrimary}`} type="submit" disabled={saving}>OK</button>
+                          <button className={`${styles.button} ${styles.buttonSmall}`} type="button" onClick={() => setBuyingHolding(null)}>Abbrechen</button>
                         </form>
                       ) : (
-                        <>
-                          <button className="button button--small button--primary" type="button" onClick={() => onOpenInvestmentCheck?.(holding.ticker_symbol)}>Check</button>
-                          <button className="button button--small" type="button" onClick={() => setBuyingHolding(holding)}>Nachkauf</button>
-                          <button className="button button--small button--danger" type="button" onClick={() => deleteHolding(holding)}>Löschen</button>
-                        </>
+                        <div className={styles.actions}>
+                          <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonPrimary}`} type="button" onClick={() => onOpenInvestmentCheck?.(holding.ticker_symbol)}>Check</button>
+                          <button className={`${styles.button} ${styles.buttonSmall}`} type="button" onClick={() => setBuyingHolding(holding)}>Nachkauf</button>
+                          <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonDanger}`} type="button" disabled={deleteHoldingMutation.isLoading} onClick={() => deleteHolding(holding)}>Löschen</button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -251,17 +264,6 @@ function PortfolioView({ showToast, onOpenStock, onOpenInvestmentCheck }) {
           </div>
         )}
       </section>
-      <ConfirmDialogModal
-        isOpen={Boolean(pendingDeleteHolding)}
-        title="Position löschen?"
-        message={pendingDeleteHolding ? `${pendingDeleteHolding.ticker_symbol} vollständig aus dem Portfolio löschen?` : ''}
-        note="Diese Aktion kann nicht rückgängig gemacht werden."
-        confirmLabel="Löschen"
-        confirmBusyLabel="Wird gelöscht..."
-        isBusy={deletingHolding}
-        onClose={() => setPendingDeleteHolding(null)}
-        onConfirm={confirmDeleteHolding}
-      />
     </main>
   );
 }

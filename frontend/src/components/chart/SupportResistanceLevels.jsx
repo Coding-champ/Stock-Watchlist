@@ -1,5 +1,6 @@
 import React from 'react';
 import styles from './SupportResistanceLevels.module.css';
+import panelStyles from './IndicatorTogglesPanel.module.css';
 
 const SupportResistanceLevels = ({
   showSupportResistance,
@@ -9,13 +10,12 @@ const SupportResistanceLevels = ({
   onToggle
 }) => {
   return (
-    <div className="collapsible-panel">
-      <div 
-        className="collapsible-header"
-        onClick={onToggle}
-      >
-        <span className={`collapsible-toggle-icon ${isExpanded ? 'expanded' : ''}`}></span>
-        <label className="checkbox-label" onClick={(e) => e.stopPropagation()}>
+    <div className={panelStyles.collapsiblePanel}>
+      <div className={panelStyles.collapsibleHeader} onClick={onToggle}>
+        <span
+          className={`${panelStyles.collapsibleToggleIcon} ${isExpanded ? panelStyles.collapsibleToggleIconExpanded : ''}`}
+        />
+        <label className={panelStyles.checkboxLabel} onClick={(e) => e.stopPropagation()}>
           <input
             type="checkbox"
             checked={showSupportResistance}
@@ -24,8 +24,10 @@ const SupportResistanceLevels = ({
           <span className={styles.title}>Support & Resistance</span>
         </label>
       </div>
-      
-      <div className={`collapsible-content ${isExpanded && showSupportResistance && supportResistanceData ? 'expanded' : ''}`}>
+
+      <div
+        className={`${panelStyles.collapsibleContent} ${isExpanded && showSupportResistance && supportResistanceData ? panelStyles.collapsibleContentExpanded : ''}`}
+      >
         {showSupportResistance && supportResistanceData && (
           <div className={styles.details}>
             <div className={styles.levelCounts}>

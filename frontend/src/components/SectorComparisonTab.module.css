@@ -1,0 +1,297 @@
+.sectorComparisonTab {
+  padding: var(--space-4);
+}
+
+.controlsBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.controlsGroup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.controlLabelSpaced {
+  margin-left: var(--space-2);
+}
+
+.sectorComparisonTab select {
+  padding: 6px var(--space-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  color: var(--text-main);
+}
+
+.statusText {
+  text-align: center;
+  color: var(--text-muted);
+  padding: var(--space-4) 0;
+}
+
+.perfSection {
+  margin-top: var(--space-3);
+}
+
+.perfHeader {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+
+.perfTitle {
+  font-size: var(--text-sm);
+  color: var(--text-main);
+  font-weight: var(--font-semibold);
+}
+
+.perfHint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-left: var(--space-2);
+}
+
+.comparisonGrid {
+  height: 320px;
+  display: flex;
+  gap: var(--space-12);
+  margin-top: var(--space-4);
+}
+
+.barChartPane {
+  flex: 1;
+  min-width: 0;
+}
+
+.peerList {
+  width: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  height: 100%;
+}
+
+.peerList::-webkit-scrollbar {
+  width: 8px;
+}
+
+.peerList::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.peerRow {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: 10px var(--space-2);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background 0.12s ease;
+}
+
+.peerRow:hover {
+  background: var(--hover-bg);
+}
+
+.peerIdentity {
+  flex: 0 0 140px;
+  min-width: 0;
+}
+
+.peerName {
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--text-main);
+}
+
+.peerTicker {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.peerMetrics {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.peerPerfRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.peerPerf {
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.perfPositive {
+  color: var(--success-color);
+}
+
+.perfNegative {
+  color: var(--danger-color);
+}
+
+.perfNeutral {
+  color: var(--text-main);
+}
+
+.sparklineContainer {
+  height: 48px;
+}
+
+.sparklineEmpty {
+  height: 100%;
+  background: var(--surface-subtle);
+}
+
+.tooltipCard {
+  background: var(--surface);
+  padding: var(--space-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-sm);
+}
+
+.tooltipTitle {
+  font-weight: var(--font-bold);
+}
+
+.tooltipPerf {
+  font-weight: var(--font-bold);
+  margin-top: var(--space-1);
+}
+
+.tooltipDates {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.performanceLineWrapper {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.performanceAxis {
+  height: 2px;
+  background: linear-gradient(90deg, var(--surface-muted), var(--surface-muted));
+  width: 100%;
+  position: relative;
+}
+
+.performanceMarkers {
+  position: relative;
+  height: 36px;
+  margin-top: -18px;
+}
+
+.perfMarker {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+}
+
+.perfCluster {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.labelTop {
+  flex-direction: column-reverse;
+}
+
+.perfDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.perfClusterDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--info-color);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.perfLabel {
+  margin-top: 6px;
+  white-space: nowrap;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+
+.perfTooltip {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translate(-50%, -100%);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-sm);
+  white-space: normal;
+  z-index: var(--z-tooltip);
+  min-width: 160px;
+  font-variant-numeric: tabular-nums;
+}
+
+.clusterTooltipList {
+  margin-top: 6px;
+}
+
+.clusterTooltipItem {
+  font-size: var(--text-xs);
+  margin-bottom: var(--space-1);
+}
+
+.clusterTooltipDates {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.scaleHint {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .peerList {
+    display: none;
+  }
+}
