@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import './FundamentalsTimeSeriesTab.css';
-import { apiJson } from '../hooks/useApiQuery';
-import { queryKeys } from '../utils/queryKeys';
-import { formatNumber } from '../utils/currencyUtils';
-import { metricLabel } from '../utils/metricLabels';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
+import { formatNumber } from '../../utils/currencyUtils';
+import { metricLabel } from '../../utils/metricLabels';
 import {
   Bar,
   BarChart,

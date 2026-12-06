@@ -1,5 +1,5 @@
 import React from 'react';
-import CalculatedMetricsTab from '../CalculatedMetricsTab';
+import CalculatedMetricsTab from './CalculatedMetricsTab';
 import { formatNumber } from '../../utils/currencyUtils';
 import { formatLargeNumber } from './FundamentalsOverviewTab';
 import styles from '../StockDetailPage.module.css';

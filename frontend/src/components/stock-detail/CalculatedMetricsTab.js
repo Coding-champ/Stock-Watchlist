@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import './CalculatedMetrics.css';
-import '../styles/skeletons.css';
+import '../CalculatedMetrics.css';
+import '../../styles/skeletons.css';
 import styles from './CalculatedMetricsTab.module.css';
-import { formatPrice } from '../utils/currencyUtils';
-import { useCalculatedMetrics } from '../hooks/useCalculatedMetrics';
-import { formatTimeAgo } from './metrics/metricFormatters';
-import { BasicIndicatorsSection } from './metrics/BasicIndicatorsSection';
-import { ValuationScoresSection } from './metrics/ValuationScoresSection';
-import { RiskAndVwapSection } from './metrics/RiskAndVwapSection';
+import { formatPrice } from '../../utils/currencyUtils';
+import { useCalculatedMetrics } from '../../hooks/useCalculatedMetrics';
+import { formatTimeAgo } from '../metrics/metricFormatters';
+import { BasicIndicatorsSection } from '../metrics/BasicIndicatorsSection';
+import { ValuationScoresSection } from '../metrics/ValuationScoresSection';
+import { RiskAndVwapSection } from '../metrics/RiskAndVwapSection';
 
 /**
  * CalculatedMetricsTab Component

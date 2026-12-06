@@ -1,10 +1,10 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { useQuery } from '@tanstack/react-query';
-import { apiJson } from '../hooks/useApiQuery';
-import { queryKeys } from '../utils/queryKeys';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
 import styles from './AnalystTab.module.css';
-import '../styles/skeletons.css';
+import '../../styles/skeletons.css';
 
 const RATING_SEGMENTS = [
   { key: 'strong_buy', label: 'Strong Buy', barClass: styles.barStrongBuy },

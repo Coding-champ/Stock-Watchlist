@@ -1,12 +1,31 @@
 import React from 'react';
 import { ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ReferenceLine, Bar, Line } from 'recharts';
 import { SUBCHART_HEIGHT, SUBCHART_LEGEND_HEIGHT, SUBCHART_X_AXIS_HEIGHT } from './chartLayout';
+import { formatDisplayNumber } from '../../utils/numberFormatting';
+import styles from '../IndicatorCharts.module.css';
 
 export const MacdChart = ({ data, ticks }) => {
   if (!data || data.length === 0) return null;
+  const latestPoint = data[data.length - 1];
+  const latestMacd = latestPoint.macd ?? null;
+  const latestSignal = latestPoint.macdSignal ?? null;
+  const hasSignal = Number.isFinite(latestMacd) && Number.isFinite(latestSignal);
+  const signalType = !hasSignal ? 'NEUTRAL' : latestMacd > latestSignal ? 'BUY' : latestMacd < latestSignal ? 'SELL' : 'NEUTRAL';
+  const signalIcon = signalType === 'BUY' ? '↑' : signalType === 'SELL' ? '↓' : '→';
+
   return (
     <div className="chart-section">
-      <h4 className="chart-subtitle">MACD</h4>
+      <div className={styles.chartHeader}>
+        <div className={styles.chartTitle}>MACD Indicator</div>
+        <div className={styles.chartSummary}>
+          <span className={styles.summaryText}>
+            MACD: <strong>{formatDisplayNumber(latestMacd)}</strong> | Signal: <strong>{formatDisplayNumber(latestSignal)}</strong>
+          </span>
+          <span className={`${styles.statusBadge} ${styles[`statusBadge${signalType.charAt(0)}${signalType.slice(1).toLowerCase()}`]}`}>
+            {signalType} {signalIcon}
+          </span>
+        </div>
+      </div>
       <ResponsiveContainer width="100%" height={SUBCHART_HEIGHT}>
         <ComposedChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />

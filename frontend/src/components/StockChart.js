@@ -12,7 +12,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import VolumeProfile from './VolumeProfile';
-import { StochasticChart } from './AdvancedCharts';
+import { StochasticChart } from './subcharts/StochasticChart';
 import { RsiChart } from './subcharts/RsiChart';
 import { MacdChart } from './subcharts/MacdChart';
 import { AtrChart } from './subcharts/AtrChart';

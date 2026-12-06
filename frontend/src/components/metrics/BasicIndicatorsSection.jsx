@@ -1,6 +1,6 @@
 import React from 'react';
 import MetricTooltip from '../MetricTooltip';
-import styles from '../CalculatedMetricsTab.module.css';
+import styles from '../stock-detail/CalculatedMetricsTab.module.css';
 import { formatMetricNumber, getTrendIcon, clampPercent } from './metricFormatters';
 
 export function BasicIndicatorsSection({ basicIndicators, formatCurrency }) {

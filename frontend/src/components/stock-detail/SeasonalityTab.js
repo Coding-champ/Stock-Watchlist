@@ -14,10 +14,10 @@ import {
   ReferenceLine,
   Legend,
 } from 'recharts';
-import { apiJson } from '../hooks/useApiQuery';
-import { queryKeys } from '../utils/queryKeys';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
 import styles from './SeasonalityTab.module.css';
-import '../styles/skeletons.css';
+import '../../styles/skeletons.css';
 
 const PERIODS = [
   { key: '5y', label: '5 Jahre' },

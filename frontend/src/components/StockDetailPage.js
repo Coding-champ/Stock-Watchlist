@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import '../styles/skeletons.css';
 import StockChart from './StockChart';
-import FundamentalsTimeSeriesTab from './FundamentalsTimeSeriesTab';
-import SectorComparisonTab from './SectorComparisonTab';
-import AnalystTab from './AnalystTab';
-import SeasonalityTab from './SeasonalityTab';
+import FundamentalsTimeSeriesTab from './stock-detail/FundamentalsTimeSeriesTab';
+import SectorComparisonTab from './stock-detail/SectorComparisonTab';
+import AnalystTab from './stock-detail/AnalystTab';
+import SeasonalityTab from './stock-detail/SeasonalityTab';
 import AlertModal from './AlertModal';
 import StockModal from './StockModal';
 import { useAlerts } from '../hooks/useAlerts';

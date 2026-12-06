@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, LineChart, Line } from 'recharts';
-import { apiJson } from '../hooks/useApiQuery';
-import { queryKeys } from '../utils/queryKeys';
-import { metricLabel } from '../utils/metricLabels';
+import { apiJson } from '../../hooks/useApiQuery';
+import { queryKeys } from '../../utils/queryKeys';
+import { metricLabel } from '../../utils/metricLabels';
 import styles from './SectorComparisonTab.module.css';
-import '../styles/skeletons.css';
+import '../../styles/skeletons.css';
 
 const formatLargeNumber = (value) => {
   if (value === null || value === undefined) return '-';

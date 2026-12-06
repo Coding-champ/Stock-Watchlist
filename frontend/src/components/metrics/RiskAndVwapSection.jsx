@@ -1,7 +1,7 @@
 import React from 'react';
 import MetricTooltip from '../MetricTooltip';
 import DrawdownChartTooltip from '../DrawdownChartTooltip';
-import styles from '../CalculatedMetricsTab.module.css';
+import styles from '../stock-detail/CalculatedMetricsTab.module.css';
 import {
   formatMetricNumber,
   getScoreClass,
