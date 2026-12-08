@@ -28,7 +28,11 @@ from backend.app.services.yfinance_service import (
     calculate_technical_indicators
 )
 from backend.app.services.cache_service import StockDataCacheService
-from backend.app.services.stock_service import StockService, get_watchlist_entry_timestamp
+from backend.app.services.stock_service import (
+    StockService,
+    build_extended_stock_data,
+    get_watchlist_entry_timestamp,
+)
 from backend.app.services.historical_price_service import HistoricalPriceService
 from backend.app.services.fundamental_data_service import FundamentalDataService
 from backend.app.services.technical_indicators_service import calculate_rsi as ta_calculate_rsi, calculate_macd as ta_calculate_macd
@@ -1617,65 +1621,8 @@ def get_stock_extended_data(
     except Exception:
         # non-fatal: continue with cached data
         pass
-    # Merge top-level short-interest keys into risk_metrics dict for schema compatibility
-    def _to_int_safe(v):
-        if v is None:
-            return None
-        try:
-            return int(float(v))
-        except Exception:
-            return None
 
-    def _to_float_safe(v):
-        if v is None:
-            return None
-        try:
-            return float(v)
-        except Exception:
-            return None
-
-    risk_metrics_data = dict(extended_data.get('risk_metrics', {}) or {})
-    # Common keys that may appear at top-level in yfinance dumps
-    ss = _to_int_safe(extended_data.get('sharesShort'))
-    sr = _to_float_safe(extended_data.get('shortRatio'))
-    # Accept multiple common short-percent field names
-    sp = _to_float_safe(extended_data.get('shortPercent') or extended_data.get('shortPercentOfFloat') or extended_data.get('shortPercentFloat'))
-    if ss is not None:
-        risk_metrics_data.setdefault('short_interest', ss)
-    if sr is not None:
-        risk_metrics_data.setdefault('short_ratio', sr)
-    if sp is not None:
-        risk_metrics_data.setdefault('short_percent', sp)
-    # Include book value if present at top-level or inside common keys
-    book_val = extended_data.get('book_value') or extended_data.get('bookValue') or extended_data.get('bookValuePerShare')
-
-    # Normalize volume keys (accept several variants returned by different yfinance versions)
-    vol_raw = extended_data.get('volume_data') or {}
-    # Also allow top-level legacy keys
-    vol_raw_top = extended_data
-    avg = vol_raw.get('average_volume') or vol_raw.get('averageVolume') or vol_raw_top.get('averageVolume') or vol_raw_top.get('average_volume') or vol_raw_top.get('average_volume_10days')
-    avg10 = vol_raw.get('average_volume_10days') or vol_raw.get('averageVolume10Days') or vol_raw_top.get('averageVolume10days') or vol_raw_top.get('ten_day_average_volume')
-
-    volume_obj = schemas.VolumeData(
-        volume=vol_raw.get('volume') or vol_raw_top.get('volume'),
-        average_volume=_to_int_safe(avg),
-        average_volume_10days=_to_int_safe(avg10)
-    )
-
-    return schemas.ExtendedStockData(
-        business_summary=extended_data.get('business_summary'),
-        financial_ratios=schemas.FinancialRatios(**extended_data.get('financial_ratios', {})),
-        cashflow_data=schemas.CashflowData(**extended_data.get('cashflow_data', {})),
-        dividend_info=schemas.DividendInfo(**extended_data.get('dividend_info', {})),
-        price_data=schemas.PriceData(**extended_data.get('price_data', {})),
-        volume_data=volume_obj,
-        risk_metrics=schemas.RiskMetrics(**risk_metrics_data),
-        book_value=book_val,
-        enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
-        website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
-            fiscal_year_data=extended_data.get('fiscal_year_data')
-    )
+    return build_extended_stock_data(extended_data) or schemas.ExtendedStockData()
 
 
 @router.get("/{stock_id}/detailed", response_model=schemas.StockWithExtendedData)
@@ -1794,64 +1741,7 @@ def get_stock_detailed(
         return schemas.StockWithExtendedData(**stock_dict)
     
     # Create extended data object if available
-    extended_data_obj = None
-    if extended_data:
-        # Safely coerce possible top-level short-interest keys into risk_metrics
-        def _to_int_safe(v):
-            if v is None:
-                return None
-            try:
-                return int(float(v))
-            except Exception:
-                return None
-
-        def _to_float_safe(v):
-            if v is None:
-                return None
-            try:
-                return float(v)
-            except Exception:
-                return None
-
-        risk_metrics_data = dict(extended_data.get('risk_metrics', {}) or {})
-        ss = _to_int_safe(extended_data.get('sharesShort') or extended_data.get('sharesShortPriorMonth'))
-        sr = _to_float_safe(extended_data.get('shortRatio'))
-        sp = _to_float_safe(extended_data.get('shortPercent') or extended_data.get('shortPercentOfFloat') or extended_data.get('shortPercentFloat'))
-        if ss is not None:
-            risk_metrics_data.setdefault('short_interest', ss)
-        if sr is not None:
-            risk_metrics_data.setdefault('short_ratio', sr)
-        if sp is not None:
-            risk_metrics_data.setdefault('short_percent', sp)
-        # Book value may be present at top-level or under different keys
-        book_val = extended_data.get('book_value') or extended_data.get('bookValue') or extended_data.get('bookValuePerShare') or None
-
-        # Normalize volume keys for compatibility
-        vol_raw = extended_data.get('volume_data') or {}
-        vol_raw_top = extended_data
-        avg = vol_raw.get('average_volume') or vol_raw.get('averageVolume') or vol_raw_top.get('averageVolume') or vol_raw_top.get('average_volume')
-        avg10 = vol_raw.get('average_volume_10days') or vol_raw.get('averageVolume10days') or vol_raw.get('averageVolume10Days') or vol_raw_top.get('averageVolume10days') or vol_raw_top.get('ten_day_average_volume')
-
-        volume_obj = schemas.VolumeData(
-            volume=vol_raw.get('volume') or vol_raw_top.get('volume'),
-            average_volume=_to_int_safe(avg),
-            average_volume_10days=_to_int_safe(avg10)
-        )
-
-        extended_data_obj = schemas.ExtendedStockData(
-            business_summary=extended_data.get('business_summary'),
-            financial_ratios=schemas.FinancialRatios(**extended_data.get('financial_ratios', {})),
-            cashflow_data=schemas.CashflowData(**extended_data.get('cashflow_data', {})),
-            dividend_info=schemas.DividendInfo(**extended_data.get('dividend_info', {})),
-            price_data=schemas.PriceData(**extended_data.get('price_data', {})),
-            volume_data=volume_obj,
-            risk_metrics=schemas.RiskMetrics(**risk_metrics_data),
-            book_value=book_val,
-            enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
-            website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-                    ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
-                    fiscal_year_data=extended_data.get('fiscal_year_data')
-        )
+    extended_data_obj = build_extended_stock_data(extended_data)
     
     # Create response object
     stock_dict = {
@@ -2030,64 +1920,7 @@ def get_stock_with_calculated_metrics(
         extended_data = get_extended_stock_data(stock.ticker_symbol)
     
     # Create extended data object
-    extended_data_obj = None
-    if extended_data:
-        # Safely coerce possible top-level short-interest keys into risk_metrics
-        def _to_int_safe(v):
-            if v is None:
-                return None
-            try:
-                return int(float(v))
-            except Exception:
-                return None
-
-        def _to_float_safe(v):
-            if v is None:
-                return None
-            try:
-                return float(v)
-            except Exception:
-                return None
-
-        risk_metrics_data = dict(extended_data.get('risk_metrics', {}) or {})
-        ss = _to_int_safe(extended_data.get('sharesShort') or extended_data.get('sharesShortPriorMonth'))
-        sr = _to_float_safe(extended_data.get('shortRatio'))
-        sp = _to_float_safe(extended_data.get('shortPercent') or extended_data.get('shortPercentOfFloat') or extended_data.get('shortPercentFloat'))
-        if ss is not None:
-            risk_metrics_data.setdefault('short_interest', ss)
-        if sr is not None:
-            risk_metrics_data.setdefault('short_ratio', sr)
-        if sp is not None:
-            risk_metrics_data.setdefault('short_percent', sp)
-        # Include book value when constructing ExtendedStockData
-        book_val = extended_data.get('book_value') or extended_data.get('bookValue') or extended_data.get('bookValuePerShare') or None
-
-        # Normalize volume keys for compatibility
-        vol_raw = extended_data.get('volume_data') or {}
-        vol_raw_top = extended_data
-        avg = vol_raw.get('average_volume') or vol_raw.get('averageVolume') or vol_raw_top.get('averageVolume') or vol_raw_top.get('average_volume')
-        avg10 = vol_raw.get('average_volume_10days') or vol_raw.get('averageVolume10days') or vol_raw.get('averageVolume10Days') or vol_raw_top.get('averageVolume10days') or vol_raw_top.get('ten_day_average_volume')
-
-        volume_obj = schemas.VolumeData(
-            volume=vol_raw.get('volume') or vol_raw_top.get('volume'),
-            average_volume=_to_int_safe(avg),
-            average_volume_10days=_to_int_safe(avg10)
-        )
-
-        extended_data_obj = schemas.ExtendedStockData(
-            business_summary=extended_data.get('business_summary'),
-            financial_ratios=schemas.FinancialRatios(**extended_data.get('financial_ratios', {})),
-            cashflow_data=schemas.CashflowData(**extended_data.get('cashflow_data', {})),
-            dividend_info=schemas.DividendInfo(**extended_data.get('dividend_info', {})),
-            price_data=schemas.PriceData(**extended_data.get('price_data', {})),
-            volume_data=volume_obj,
-            risk_metrics=schemas.RiskMetrics(**risk_metrics_data),
-            book_value=book_val,
-            enterprise_value=extended_data.get('enterprise_value') or extended_data.get('enterpriseValue'),
-            website=extended_data.get('website') or extended_data.get('irWebsite') or extended_data.get('ir_website') or (extended_data.get('info_full') or {}).get('website'),
-            ir_website=extended_data.get('irWebsite') or extended_data.get('ir_website') or extended_data.get('website'),
-            fiscal_year_data=extended_data.get('fiscal_year_data')
-        )
+    extended_data_obj = build_extended_stock_data(extended_data)
     
     # Calculate metrics
     calculated_metrics = None

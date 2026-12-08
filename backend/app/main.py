@@ -35,8 +35,8 @@ try:
     finally:
         _db.close()
 except Exception as e:
-    print(f"Warning: Could not connect to database: {e}")
-    print("The API will start but database operations will fail until database is configured.")
+    logger.warning(f"Could not connect to database: {e}")
+    logger.warning("The API will start but database operations will fail until database is configured.")
 
 app = FastAPI(
     title="Stock Watchlist API",

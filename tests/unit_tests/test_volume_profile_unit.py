@@ -5,6 +5,7 @@ Run with: pytest tests/test_volume_profile_unit.py -v
 
 import pytest
 from datetime import datetime, date, timedelta
+from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from backend.app.database import Base
@@ -299,13 +300,16 @@ def test_no_data_handling(db_session, sample_stock):
 def test_invalid_stock_id(db_session):
     """Test handling of invalid stock ID"""
     service = VolumeProfileService(db_session)
-    
-    with pytest.raises(ValueError, match="Stock with id .* not found"):
+
+    with pytest.raises(HTTPException) as exc_info:
         service.calculate_volume_profile(
             stock_id=999,
             period_days=30,
             num_bins=50
         )
+
+    assert exc_info.value.status_code == 404
+    assert "999" in str(exc_info.value.detail)
 
 
 def test_custom_date_range(db_session, sample_stock, sample_price_data):

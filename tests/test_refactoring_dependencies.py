@@ -124,14 +124,16 @@ def test_imports():
     print("=" * 80)
     print(f"✅ Tests Passed: {tests_passed}")
     print(f"❌ Tests Failed: {tests_failed}")
-    
-    if tests_failed == 0:
-        print("\n🎉 ALL TESTS PASSED! Refactoring successful!")
-        return True
-    else:
-        print(f"\n⚠️  {tests_failed} test(s) failed. Please review errors above.")
-        return False
+
+    assert tests_failed == 0, f"{tests_failed} test(s) failed"
+    print("\n🎉 ALL TESTS PASSED! Refactoring successful!")
+
 
 if __name__ == "__main__":
-    success = test_imports()
-    sys.exit(0 if success else 1)
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        test_imports()
+        sys.exit(0)
+    except AssertionError:
+        sys.exit(1)

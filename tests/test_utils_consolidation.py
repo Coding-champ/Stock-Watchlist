@@ -34,7 +34,6 @@ def test_signal_interpretation():
     assert interpret_macd(0) == 'neutral', "MACD histogram = 0 should be neutral"
     
     print("✅ Signal Interpretation: All tests passed!")
-    return True
 
 
 def test_json_serialization():
@@ -78,7 +77,6 @@ def test_json_serialization():
     assert cleaned_floats['nested']['bad'] is None, "Nested infinity should become None"
     
     print("✅ JSON Serialization: All tests passed!")
-    return True
 
 
 def test_time_series_utils():
@@ -134,7 +132,6 @@ def test_time_series_utils():
     assert warmup_none is None, "No indicators should return None"
     
     print("✅ Time Series Utils: All tests passed!")
-    return True
 
 
 def test_indicator_interpretation_stable():
@@ -144,7 +141,6 @@ def test_indicator_interpretation_stable():
     assert interpret_rsi(75) == 'overbought'
     assert interpret_macd(1.5) == 'bullish'
     print("✅ Indicator Interpretation Stability: All tests passed!")
-    return True
 
 
 def main():
@@ -153,24 +149,19 @@ def main():
     print("🧪 HELPER FUNCTIONS CONSOLIDATION - VALIDATION TESTS")
     print("=" * 60)
     print()
-    
+
     try:
-        results = []
-        results.append(test_signal_interpretation())
-        results.append(test_json_serialization())
-        results.append(test_time_series_utils())
-        results.append(test_indicator_interpretation_stable())
-        
+        test_signal_interpretation()
+        test_json_serialization()
+        test_time_series_utils()
+        test_indicator_interpretation_stable()
+
         print()
         print("=" * 60)
-        if all(results):
-            print("🎉 ALL TESTS PASSED! Consolidation successful!")
-        else:
-            print("❌ SOME TESTS FAILED! Please review.")
+        print("🎉 ALL TESTS PASSED! Consolidation successful!")
         print("=" * 60)
-        
-        return 0 if all(results) else 1
-        
+        return 0
+
     except Exception as e:
         print()
         print("=" * 60)
@@ -182,4 +173,6 @@ def main():
 
 
 if __name__ == '__main__':
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sys.exit(main())

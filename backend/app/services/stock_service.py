@@ -8,7 +8,9 @@ from sqlalchemy import and_
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 import logging
+import math
 
+from backend.app import schemas
 from backend.app.models import Stock, StockInWatchlist, Watchlist
 from backend.app.services.yfinance_service import get_stock_info, get_stock_info_by_identifier
 from backend.app.services.historical_price_service import HistoricalPriceService
@@ -25,6 +27,148 @@ def get_watchlist_entry_timestamp(entry: StockInWatchlist) -> Optional[datetime]
     ):
         return watchlist_created_at
     return entry.created_at
+
+
+def coerce_int_safe(value: Any) -> Optional[int]:
+    """Safely coerce a numeric/string value to int, returning None for NaN/inf/invalid inputs."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(numeric):
+        return None
+    return int(numeric)
+
+
+def coerce_float_safe(value: Any) -> Optional[float]:
+    """Safely coerce a numeric/string value to float, returning None for NaN/inf/invalid inputs."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(numeric):
+        return None
+    return numeric
+
+
+def _first_non_none(*values: Any) -> Any:
+    for value in values:
+        if value is not None:
+            return value
+    return None
+
+
+def _first_coerced(coercer, *values: Any):
+    for value in values:
+        coerced = coercer(value)
+        if coerced is not None:
+            return coerced
+    return None
+
+
+def build_extended_stock_data(
+    extended_data: Optional[Dict[str, Any]]
+) -> Optional[schemas.ExtendedStockData]:
+    """Normalize cached or raw yfinance extended_data into schemas.ExtendedStockData."""
+    if not extended_data:
+        return None
+
+    risk_metrics_data = dict(extended_data.get("risk_metrics") or {})
+    short_interest = _first_coerced(
+        coerce_int_safe,
+        extended_data.get("sharesShort"),
+        extended_data.get("sharesShortPriorMonth"),
+    )
+    short_ratio = coerce_float_safe(extended_data.get("shortRatio"))
+    short_percent = _first_coerced(
+        coerce_float_safe,
+        extended_data.get("shortPercent"),
+        extended_data.get("shortPercentOfFloat"),
+        extended_data.get("shortPercentFloat"),
+    )
+    if short_interest is not None:
+        risk_metrics_data.setdefault("short_interest", short_interest)
+    if short_ratio is not None:
+        risk_metrics_data.setdefault("short_ratio", short_ratio)
+    if short_percent is not None:
+        risk_metrics_data.setdefault("short_percent", short_percent)
+
+    book_value = _first_coerced(
+        coerce_float_safe,
+        extended_data.get("book_value"),
+        extended_data.get("bookValue"),
+        extended_data.get("bookValuePerShare"),
+    )
+    enterprise_value = _first_coerced(
+        coerce_float_safe,
+        extended_data.get("enterprise_value"),
+        extended_data.get("enterpriseValue"),
+    )
+
+    vol_raw = extended_data.get("volume_data") or {}
+    volume = _first_coerced(
+        coerce_int_safe,
+        vol_raw.get("volume"),
+        extended_data.get("volume"),
+    )
+    average_volume = _first_coerced(
+        coerce_int_safe,
+        vol_raw.get("average_volume"),
+        vol_raw.get("averageVolume"),
+        extended_data.get("averageVolume"),
+        extended_data.get("average_volume"),
+    )
+    average_volume_10days = _first_coerced(
+        coerce_int_safe,
+        vol_raw.get("average_volume_10days"),
+        vol_raw.get("averageVolume10days"),
+        vol_raw.get("averageVolume10Days"),
+        extended_data.get("average_volume_10days"),
+        extended_data.get("averageVolume10days"),
+        extended_data.get("averageVolume10Days"),
+        extended_data.get("ten_day_average_volume"),
+    )
+    volume_obj = schemas.VolumeData(
+        volume=volume,
+        average_volume=average_volume,
+        average_volume_10days=average_volume_10days,
+    )
+
+    info_full = extended_data.get("info_full") or {}
+    website = _first_non_none(
+        extended_data.get("website"),
+        extended_data.get("irWebsite"),
+        extended_data.get("ir_website"),
+        info_full.get("website") if isinstance(info_full, dict) else None,
+    )
+    ir_website = _first_non_none(
+        extended_data.get("irWebsite"),
+        extended_data.get("ir_website"),
+        extended_data.get("website"),
+    )
+
+    return schemas.ExtendedStockData(
+        business_summary=extended_data.get("business_summary"),
+        financial_ratios=schemas.FinancialRatios(**(extended_data.get("financial_ratios") or {})),
+        cashflow_data=schemas.CashflowData(**(extended_data.get("cashflow_data") or {})),
+        dividend_info=schemas.DividendInfo(**(extended_data.get("dividend_info") or {})),
+        price_data=schemas.PriceData(**(extended_data.get("price_data") or {})),
+        volume_data=volume_obj,
+        risk_metrics=schemas.RiskMetrics(**risk_metrics_data),
+        book_value=book_value,
+        enterprise_value=enterprise_value,
+        website=website,
+        ir_website=ir_website,
+        fiscal_year_data=extended_data.get("fiscal_year_data"),
+    )
 
 
 class StockService:

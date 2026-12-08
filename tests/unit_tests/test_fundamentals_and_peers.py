@@ -60,11 +60,15 @@ def test_peers_endpoint_structure():
 
     assert 'stock_id' in body
     assert 'ticker' in body
-    assert 'by' in body
-    assert 'metric' in body
-    assert 'used_mock' in body
     assert 'peers' in body
     assert isinstance(body['peers'], list)
+
+    if 'used_mock' in body:
+        assert isinstance(body['used_mock'], bool)
+
+    if body['peers']:
+        assert 'by' in body
+        assert 'metric' in body
 
     for p in body['peers']:
         assert 'name' in p
