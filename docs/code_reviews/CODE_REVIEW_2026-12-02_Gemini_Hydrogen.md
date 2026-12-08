@@ -1,41 +1,44 @@
-Die Codebasis umfasst rund **33.800 Zeilen** (Frontend + Node.js-Backend) und besitzt funktional bereits ein sehr breites Feature-Set. Strukturell ist sie jedoch stark historisch gewachsen: Fachliche Logik, Datenhaltung, API-Transport und UI-Rendering sind in wenigen übergroßen Monolithen („God Files“) gebündelt, während begonnene Modularisierungen teilweise unvollendet liegen geblieben sind.
+Die Codebasis umfasst aktuell rund **45.450 Zeilen Produktivcode** (**19.156 Zeilen** Python/FastAPI-Backend in 78 Dateien + **26.296 Zeilen** React-Frontend inkl. CSS in 186 Dateien, zuzüglich **5.688 Zeilen** Tests in 49 Dateien) und besitzt funktional bereits ein sehr breites Feature-Set. Strukturell ist sie historisch gewachsen: Während das FastAPI-Backend bereits eine klare Schichtenarchitektur besitzt und neuere Domänen sauber gekapselt sind, bündeln ältere Kernmodule noch viele Zuständigkeiten in großen Dateien („God Files“).
 
-Im Folgenden findest du das detaillierte Review getrennt nach **Backend** und **Frontend**, inklusive Bewertung des technischen Reifegrads („State-of-the-Art“) und einer priorisierten **Refactoring-Empfehlung**.
+Im Folgenden findest du das detaillierte Review getrennt nach **Backend** *(überarbeitet auf Basis des originalen FastAPI-Backends unter `backend/`)* und **Frontend**, inklusive Bewertung des technischen Reifegrads („State-of-the-Art“) und einer priorisierten **Refactoring-Empfehlung**.
 
 ---
 
-## 1. Backend-Review (`server.js`, `server/*.js`)
+## 1. Backend-Review (`backend/app/*`, FastAPI + SQLAlchemy + PostgreSQL)
 
 ### 1.1 Modularität & Struktur
-Das gesamte Backend besteht faktisch aus nur **vier Dateien**:
-* `server.js` (46 Zeilen) – schlanker Express-Bootstrap & SPA-Fallback.
-* `server/routes.js` (**1.851 Zeilen**) – sämtliche REST-Endpunkte in einer einzigen Funktion `buildRouter()`.
-* `server/store.js` (**1.670 Zeilen**) – Seed-Daten, synthetische Generatoren, CSV-Parsing, Yahoo-Finance-Client, DTO-Mapping und In-Memory-Zustand.
-* `server/indicators.js` (**1.084 Zeilen**) – mathematische Indikatoren, Chart-Geometrie, Bewertungs-Heuristiken, Saisonalität und Index-Statistiken.
+Das Backend umfasst **78 Python-Dateien (19.156 Zeilen)** und besitzt grundsätzlich eine solide Schichtenarchitektur:
+* `backend/app/main.py` (146 Zeilen) – FastAPI-Bootstrap, CORS-/NoCache-Middleware, Scheduler-Lifecycle & SPA-Fallback.
+* `backend/app/routes/` (11 Domain-Router, u. a. `stocks.py`, `indices.py`, `stock_data.py`, `watchlists.py`, `alerts.py`, `screener.py`, `portfolio.py`, `investment_check.py`, `admin.py`, `settings.py`).
+* `backend/app/services/` (38 Service-Module, inkl. modularisiertem `yfinance/`-Paket mit `client.py`, `price_data.py`, `financial_data.py`, `stock_info.py`, `indicators.py`).
+* `backend/app/models/__init__.py` (392 Zeilen) – SQLAlchemy-ORM-Modelle.
+* `backend/app/schemas.py` (900 Zeilen) – Pydantic-v2-Schemas für Request-/Response-Validierung.
+* `backend/app/utils/` & `backend/app/migrations/` – Query-Builder, Formatierungshelfer sowie Alembic-/Migrationsskripte.
 
 **Probleme:**
-* **Fehlende Schichtenarchitektur:** Es gibt keine Trennung in `routes/` (HTTP-Layer), `services/` (Fachlogik), `repositories/` (Datenzugriff) und `schemas/` (Validierung/DTOs).
-* **Domänen-Vermischung in `routes.js`:** Ein einziger Closure-Block beherbergt Watchlists, Stocks, Chartdaten, Screener, Alerts, Portfolio, Investment-Check, Indizes, Admin und Settings.
-* **Duplikation zwischen Dateien:** Das `THEMES`-Objekt existiert doppelt und redundant in `server/routes.js` und `server/store.js`.
+* **Massive Ungleichverteilung („God Files“) im Route- und Service-Layer:**
+  * `backend/app/routes/stocks.py` umfasst **2.629 Zeilen** (fast die Hälfte des gesamten Route-Layers), gefolgt von `indices.py` (**830 Zeilen**) und `stock_data.py` (**635 Zeilen**). Neuere Router wie `investment_check.py` (25 Z.), `portfolio.py` (70 Z.) und `screener.py` (93 Z.) sind dagegen vorbildlich dünn.
+  * Bei den Services stechen `calculated_metrics_service.py` (**1.693 Zeilen**), `alert_service.py` (**955 Zeilen**) und `yfinance/price_data.py` (**924 Zeilen**) als sehr große Einzelmodule heraus.
+* **Code-Duplikation innerhalb von `stocks.py`:** Die Hilfsfunktionen `_to_int_safe`, `_to_float_safe` sowie das Short-Interest-Merging in `risk_metrics` sind innerhalb von `stocks.py` **dreimal** praktisch identisch inline kopiert (Zeilen 1621, 1800, 2036).
 
 ### 1.2 Isolierte Aufgabe je Funktion (Single Responsibility Principle)
-* **`server/routes.js` verletzt SRP massiv:** Route-Handler übernehmen nicht nur Request/Response-Handling, sondern auch komplexe Fach- und Rechenlogik direkt inline:
-  * Der Screener-Endpunkt wertet über 30 Filterbedingungen direkt im Handler aus.
-  * `investment-check` orchestriert ~130 Zeilen Scoring- und Analyse-Logik im Route-Handler.
-  * Market-Breadth inkl. McClellan-Oszillator, Top/Flops, Peer-Auswahl und Sektor-Aggregation laufen direkt in HTTP-Callbacks statt in testbaren Domain-Services.
-* **`server/store.js` ist ein God-Singleton:** Er lädt synchron CSV-Dateien (`fs.readFileSync`), generiert synthetische Kurse, ruft externe Yahoo-APIs per `fetch` ab, serialisiert DTOs (`serializeStock`, `getStockDetailed`) und verwaltet mutablen In-Memory-Zustand.
-* **`server/indicators.js` (positiver Kontrast mit Einschränkung):** Die Funktionen sind mathematisch sauber isoliert (pure functions ohne Express-/Store-Abhängigkeit). Allerdings mischt die Datei sechs unterschiedliche Domänen (Standard-Indikatoren, Chart-Muster wie Fibonacci/S&R/Divergenzen, Volume-Profile, Fundamental-Scoring, Saisonalität und Korrelationsmatrix).
+* **Positiver Kontrast bei neueren/refaktorierten Domänen:** Screener (`screener.py` → `screener_service.py` + `screener_query_builder.py`), `investment-check` (`investment_check.py` → `InvestmentCheckService`), Market-Breadth (`MarketBreadthService`) und Top/Flops (`IndexService`) delegieren sauber aus dünnen Route-Handlern in testbare Services.
+* **SRP-Verletzungen in älteren Route-Handlern:**
+  * `backend/app/routes/stocks.py` führt weiterhin umfangreiche Fach-, Transformations- und Aggregationslogik direkt in HTTP-Endpunkten aus (u. a. `list_stocks_performance` Z. 329–508, `get_fundamentals_timeseries` Z. 557–723, `get_stock_peers` Z. 724–950, `bulk_add_stocks` Z. 1270–1441, `get_stock_seasonality` Z. 2228–2347, `update_market_data` Z. 2443–2579).
+  * `backend/app/routes/indices.py` berechnet die Sektor-Aggregation (`get_index_sector_breakdown`, Z. 677–754) direkt im Route-Handler statt in `IndexService`/`StatisticsService`.
+* **ORM- & Service-Kopplung:** Einige Routen und Services arbeiten direkt mit `Session` + gemischten SQLAlchemy-ORM-Queries, rohem SQL (`text(...)` im Screener) und Dictionary-Manipulationen für `extended_data`-JSON-Blobs.
 
-### 1.3 Erweiterbarkeit & Best Practices
-* **Keine Persistenz-Abstraktion:** Durch direkte Zugriffe auf In-Memory-`Map`/`Array`-Strukturen gehen Watchlists, Alerts, Portfolio-Bestände und Settings bei jedem Neustart verloren. Außerdem wird `SHARED_TRADING_DATES` einmalig beim Modul-Load eingefroren – laufende Server altern also nicht mit dem Kalender mit. Ein Austausch durch SQLite/PostgreSQL erfordert aktuell Eingriffe quer durch das gesamte Backend.
-* **Fehlende Eingabevalidierung:** Es gibt weder `zod`/`joi` noch ein einheitliches Request-Parsing. Fehlerhafte Query-Parameter wie `?rsi_min=abc` werden still zu `NaN` (Vergleiche wie `< NaN` liefern `false` und deaktivieren Filter lautlos), negative `limit`-Werte führen zu unerwarteten `.slice()`-Effekten.
-* **Express-4-Async-Risiko & fehlende Error-Middleware:** Mehrere `async`-Handler (`/stocks/search/:query`, `POST /stocks`, `POST /stocks/bulk-add`, `POST /portfolio/holdings`, `POST /investment-check`, `POST /admin/assets/import`) haben keine globale Fehlerbehandlung. `server.js` definiert keine Express-Error-Middleware `(err, req, res, next)` – abgelehnte Promises oder JSON-Parse-Fehler werden nicht einheitlich als JSON-Fehler abgefangen.
-* **Security & Betrieb:** Kein Rate-Limiting (insbesondere kritisch bei Endpunkten, die externe Yahoo-Requests auslösen), keine Sicherheits-Header (`helmet`), keine Mandanten-/Auth-Schicht (globales Portfolio/Settings für alle Clients).
+### 1.3 Erweiterbarkeit, Persistenz & Betrieb
+* **Solide Persistenz & Validierung:** Im Gegensatz zu einem In-Memory-Prototyp nutzt das Backend **PostgreSQL + SQLAlchemy** (`database.py`) sowie Alembic-/Migrationsskripte. Eingaben werden über **Pydantic v2** (`schemas.py`) und FastAPI-`Query`-Constraints (z. B. `ge=1, le=1000` in `indices.py:657`) automatisch validiert und erzeugen ein OpenAPI-Schema (`/docs`). *Kleiner Schönheitsfehler:* `main.py:30` führt beim Import weiterhin `Base.metadata.create_all(bind=engine)` parallel zu den expliziten Migrationen aus.
+* **Fehlende zentrale Error-Handler in `main.py`:** FastAPI liefert zwar standardmäßig JSON-Fehler (`422` bei Validierung, `500` bei unbehandelten Fehlern), `main.py` registriert aber keine globalen `@app.exception_handler`-Hooks für einheitliches Fehler-Logging und konsistente Domain-Error-Payloads.
+* **Security & Betrieb:**
+  * **CORS-Fehlkonfiguration:** `main.py:64–70` kombiniert `allow_origins=["*"]` mit `allow_credentials=True`.
+  * **Kein Rate-Limiting** (insbesondere kritisch bei Endpunkten, die externe `yfinance`-Requests oder Bulk-Reloads auslösen), **keine Security-Header** (nur `NoCacheMiddleware`) und **keine Auth-/Mandantenschicht** (globales Portfolio/Settings für alle Clients).
 
 ### 1.4 Was ist im Backend nicht State-of-the-Art?
-* **Reines CommonJS-JavaScript ohne TypeScript:** Keine statische Typsicherheit, keine gemeinsamen API-Verträge (OpenAPI/Zod) mit dem Frontend.
-* **Kein strukturiertes Logging** (`pino`/`winston`) und keine Request-IDs/Korrelation.
-* **Null automatisierte Backend-Tests:** Weder Unit-Tests für `indicators.js` (obwohl dort hochkritische Finanzmathematik steckt) noch API-Integrationstests (`supertest` / `node --test`).
+* **Kein strukturiertes Logging & fehlendes Tracing:** `main.py` konfiguriert nur einfaches Text-Logging (`logging.basicConfig`) sowie vereinzelte `print()`-Ausgaben (Z. 38–39) – ohne strukturiertes JSON-Logging (`structlog`) und ohne Request-/Correlation-IDs.
+* **Synchrones I/O ohne standardisierte Timeouts/Circuit-Breaker:** Route-Handler und `yfinance`-Aufrufe laufen überwiegend synchron (von FastAPI über Threadpools abgewickelt), ohne zentrale Timeout-/Retry-/Circuit-Breaker-Policies für externe Datenquellen.
+* **Testabdeckung vorhanden, aber uneinheitlich gepflegt:** Es existieren **39 Testdateien (`test_*.py`, 5.688 Zeilen)** unter `tests/` (Unit- und API-Tests). Einzelne Tests sind jedoch durch Weiterentwicklungen veraltet (z. B. erwartet `tests/test_screener_query_builder.py` noch ein 3-Tupel statt des 4-Tupels von `build_query_parts`).
 
 ---
 
@@ -82,11 +85,9 @@ Eine Prüfung der Importe zeigt jedoch: **Keine einzige dieser 10 Dateien wird i
   * `EarningsView.js` holt erst bis zu 100 Stocks und feuert danach pro Aktie weitere Requests (`/calendar`, `/extended-data`).
 * **Fragile Hook-Synchronisation:** `StockChart.js` synchronisiert den Output von `useChartData` über drei Refs (`previousChartPayloadRef`, `previousChartRangeRef`, `pendingChartRangeRef`) zurück in lokalen `chartData`-State, damit nachfolgende Hooks diesen State mutieren können – ein klassischer Indikator für vermischte Daten- und UI-Zuständigkeiten.
 
-### 2.4 Konkrete Frontend-/Backend-Vertragsbrüche (reale Bugs in der Codebasis)
-Durch die fehlende gemeinsame Typisierung zeigen sich bereits konkrete Brüche zwischen Frontend und Backend:
-1. **Theme-Umschaltung defekt:** `GET /api/settings/themes` liefert `{ themes: { default: {...}, orange: {...} } }` (Objekt-Wrapper), `App.js` (Z. 104, 113) und `AppHeader.js` (Z. 73) erwarten jedoch ein Array (`themes.find(...)`, `themes.map(...)`) mit einem `.variables`-Feld.
-2. **Nicht existierender Endpunkt:** `StockTable.js:423` und `StockDetailPage.js:192` rufen `/api/stock-data/:id?limit=...` auf – diesen Endpunkt gibt es in `server/routes.js` nicht (dort existieren nur `/stock-data/:id/chart`, `/technical-indicators` usw.).
-3. **Schema-Mismatch bei `extended_data`:** `StockDetailPage.js` liest tief verschachtelte Felder (`extendedData.financial_ratios.gross_margins`, `balance_sheet.*`, `price_data.*`), während das Backend unter `/stocks/:id/detailed` überwiegend flache Felder in `extended_data` liefert. Zudem enthält `StockDetailPage.js` verbliebene Debug-`console.log`-Ausgaben.
+### 2.4 Backend-/Frontend-Verträge (Abgleich mit dem FastAPI-Backend)
+* **Entwarnung bei Themes & `/stock-data`:** Die im Express-Port vermuteten Vertragsbrüche bestehen im originalen FastAPI-Backend so nicht – `GET /settings/themes` liefert in `backend/app/routes/settings.py` direkt `list[schemas.ThemePalette]` (Array mit `.variables`), und alle Frontend-Calls unter `/stock-data/{id}/...` treffen auf passende FastAPI-Endpunkte in `backend/app/routes/stock_data.py`.
+* **Verbleibende Schwachstelle bei JSON-Blobs (`extended_data`):** Da `extended_data` in der Datenbank als unstrukturiertes JSON abgelegt und im Backend über mehrere Fallback-Pfade (`financial_ratios`, `market_data`, `risk_metrics` vs. flache `yfinance`-Keys) zusammengeführt wird, fehlen zwischen Backend-JSON-Blob und Frontend-Komponenten harte statische Verträge (z. B. gemeinsame TypeScript-Typen aus dem OpenAPI-Schema).
 
 ### 2.5 Was ist im Frontend nicht State-of-the-Art?
 * **Create React App (`react-scripts@5.0.1`):** Seit 2022 unmaintained; funktioniert mit React 19 + Node 22 aktuell nur über `--legacy-peer-deps` und einen gepinnten `ajv@^8.17.1`-Workaround. State-of-the-Art ist **Vite**.
@@ -97,28 +98,26 @@ Durch die fehlende gemeinsame Typisierung zeigen sich bereits konkrete Brüche z
 
 ## 3. Ist ein Refactoring sinnvoll – und wo?
 
-**Ja – ein gezieltes, schrittweises Refactoring ist hier sehr sinnvoll**, weil die Codebasis bereits an Wartungsgrenzen stößt (tote Extraktionen neben 1.500-Zeilen-Dateien, API-Schema-Abweichungen, N+1-Loads). Ein kompletter „Big-Bang-Rewrite“ wäre allerdings unnötig riskant, da zentrale Teile (z. B. die Pure-Functions in `server/indicators.js` oder die neueren Chart-Subkomponenten unter `components/chart/` und `components/subcharts/`) fachlich eine gute Basis haben.
+**Ja – ein gezieltes, schrittweises Refactoring ist sinnvoll**, um gewachsene God-Files in den älteren Backend-Routen und großen Frontend-Komponenten abzubauen sowie Betrieb/Sicherheit und Daten-Fetching zu modernisieren. Ein „Big-Bang-Rewrite“ wäre unnötig, da zentrale Bausteine (das FastAPI-Schichtenmodell mit Pydantic/SQLAlchemy, die neueren Services wie `screener_service.py` / `investment_check_service.py` sowie die neueren Chart-Subkomponenten) bereits eine gute Basis bieten.
 
 ### Priorisierte Refactoring-Roadmap
 
-1. **Priorität 1 – Vertragsbugs & Altlasten sofort bereinigen (hoher Nutzen, geringes Risiko)**
-   * Theme-API-Format zwischen `server/routes.js` und `App.js`/`AppHeader.js` angleichen, doppeltes `THEMES` konsolidieren.
-   * Fehlerhafte Calls auf `/stock-data/:id` und Schema-Abweichungen in `StockDetailPage.js` beheben, `console.log`-Reste entfernen.
-   * Die 10 ungenutzten Table-Module sauber in `StockTable.js` aktivieren, damit keine Schein-Architektur im Repo liegt.
+1. **Priorität 1 – Akute Altlasten & Duplikate bereinigen (hoher Nutzen, geringes Risiko)**
+   * In `backend/app/routes/stocks.py` die dreifach kopierten Helfer (`_to_int_safe`, `_to_float_safe`, Short-Interest-Merging) in eine zentrale Hilfsfunktion auslagern.
+   * Veraltete Backend-Tests (z. B. `tests/test_screener_query_builder.py`) an die aktuellen Service-Signaturen anpassen.
+   * Ungenutzte Frontend-Extraktionen und etwaige Debug-Logs bereinigen.
 
-2. **Priorität 2 – Backend in klare Schichten aufteilen**
-   * `server/routes.js` nach Domänen splitten (`routes/stocks.js`, `routes/watchlists.js`, `routes/portfolio.js`, `routes/screener.js`, `routes/indices.js`, `routes/alerts.js`, `routes/admin.js`).
-   * Inline-Logik (Screener-Filterung, Market-Breadth, Investment-Check, Top/Flops) aus den Route-Handlern in reine Service-Module extrahieren.
-   * Globale Express-Error-Middleware + Async-Wrapper + Input-Validierung (z. B. `zod`) einführen.
-   * `server/store.js` über ein Repository-Interface entkoppeln, damit Seed-/CSV-/Yahoo-Daten und persistenter Speicher (SQLite/PostgreSQL) austauschbar werden.
+2. **Priorität 2 – Ältere Backend-Monolithen verschlanken & Betrieb härten**
+   * `backend/app/routes/stocks.py` (**2.629 Z.**) nach Sub-Routern/Domänen aufteilen und verbliebene Inline-Logik (`get_stock_peers`, `list_stocks_performance`, `get_fundamentals_timeseries`, `bulk_add_stocks`, `get_stock_seasonality`, `update_market_data`, sowie `get_index_sector_breakdown` in `indices.py`) in Services verschieben.
+   * Große Services wie `calculated_metrics_service.py` (1.693 Z.) und `alert_service.py` (955 Z.) modularisieren.
+   * `main.py` härten: `allow_origins=["*"]` + `allow_credentials=True` korrigieren, Rate-Limiting (insb. für `yfinance`-Endpunkte), Security-Header, globale `@app.exception_handler` und strukturiertes Logging (inkl. Request-ID) ergänzen; `Base.metadata.create_all` zugunsten sauberer Alembic-Migrationen entfernen.
 
 3. **Priorität 3 – Frontend-God-Components & Data-Fetching modernisieren**
    * **Daten-Layer vereinheitlichen:** Rohe `fetch()`-Aufrufe und `useEffect`+`fetchQuery`-Muster schrittweise auf echte deklarative Custom-Hooks (`useQuery` / `useMutation` mit sauberer Query-Key-Factory und automatischer Invalidierung) umstellen; N+1-Abfragen (z. B. `EarningsView`) über Batch-/Aggregate-Endpunkte ablösen.
-   * **`StockChart.js` (1.251 Z.) entschlacken:** Gemeinsame Chart-Overlays (`SMA`, `Bollinger`, `VWAP`, `Ichimoku`, `VolumeProfile`) in eine gemeinsame `<PriceChartOverlays />`-Komponente auslagern, um die Line/Candlestick-Duplikation zu eliminieren; Chart-State in einen Reducer oder Settings-Hook verlagern; `Ref`-Sync-Workaround durch abgeleitete Daten (`useMemo`) ersetzen.
-   * **`StockTable.js` (1.549 Z.), `StockDetailPage.js` (1.069 Z.) & `CalculatedMetricsTab.js` (1.121 Z.) zerschneiden:** Bereits existierende Bausteine (`useStockSelection`, `useStockSorting`, `ActionMenu`, `TransferModal`, `DeleteConfirmationModal`) konsequent einbinden; Detail-Tabs in eigenständige Komponenten mit eigenen Queries zerlegen.
-   * **Routing & globale UI vereinheitlichen:** `react-router-dom` für echte URLs/History einführen; zentralen Toast-/Confirm-Dialog-Context bauen und `window.alert`/`window.confirm` vollständig entfernen; auf **eine** Styling-Strategie (z. B. CSS Modules + globale Design-Tokens oder Tailwind) konsolidieren.
+   * **`StockChart.js` entschlacken:** Gemeinsame Chart-Overlays (`SMA`, `Bollinger`, `VWAP`, `Ichimoku`, `VolumeProfile`) in eine gemeinsame `<PriceChartOverlays />`-Komponente auslagern, um die Line/Candlestick-Duplikation zu eliminieren; Chart-State in einen Reducer oder Settings-Hook verlagern; `Ref`-Sync-Workaround durch abgeleitete Daten (`useMemo`) ersetzen.
+   * **Große UI-Module zerschneiden & Styling vereinheitlichen:** Verbliebene Monolithen aufteilen, browser-blockierende `window.alert`/`window.confirm` durch einen zentralen Dialog-/Toast-Context ersetzen und konsequent auf **eine** Styling-Strategie (CSS Modules + `variables.css` Design-Tokens) konsolidieren.
 
 4. **Priorität 4 – Toolchain & Qualitätssicherung auf State-of-the-Art heben**
    * Migration von CRA 5 auf **Vite** (entfernt `ajv`/`--legacy-peer-deps`-Workarounds und beschleunigt Builds massiv).
-   * Schrittweise Einführung von **TypeScript** (zunächst für gemeinsame API-DTOs, Services und neue Komponenten via `allowJs: true`).
-   * Aufbau von **Unit-Tests für `server/indicators.js`** sowie API-Integrationstests für kritische Endpunkte (Screener, Portfolio, Alerts, Investment-Check).
+   * Schrittweise Einführung von **TypeScript** im Frontend (inkl. Typgenerierung aus dem vorhandenen FastAPI-OpenAPI-Schema `/openapi.json` via `openapi-typescript`).
+   * Backend-Testsuite (`tests/`) weiter ausbauen & in CI grün halten sowie Frontend-Komponententests (z. B. mit MSW) ergänzen.
