@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-08 (Priorität-1-FastAPI-Refactoring & Test-Konsistenz)
+
+- **Extended-Data-Normalisierung zentralisiert**: Dreifach duplizierte Mapping-Blöcke in `backend/app/routes/stocks.py` (`/extended-data`, `/detailed`, `/with-calculated-metrics`) entfernt und in `build_extended_stock_data`, `coerce_int_safe` sowie `coerce_float_safe` unter `backend/app/services/stock_service.py` konsolidiert – inklusive einheitlicher Fallbacks für `sharesShortPriorMonth`, `shortPercent*` und `averageVolume10Days`-Varianten.
+- **Startup-Logging bereinigt**: `print()`-Warnungen beim Datenbank-Bootstrap in `backend/app/main.py` auf `logger.warning()` umgestellt.
+- **Veraltete Backend-Tests aktualisiert**: `tests/test_screener_query_builder.py` auf die 4-Tupel-Signatur `(cte_sql, where_with_joins, params, flags)` inkl. `include_technical=True`-Testfall umgestellt, `test_invalid_stock_id` in `tests/unit_tests/test_volume_profile_unit.py` auf `HTTPException` (`404`) angepasst und `test_peers_endpoint_structure` in `tests/unit_tests/test_fundamentals_and_peers.py` an das aktuelle `/peers`-Schema angeglichen.
+- **Pytest-Warnungen & neue Unit-Tests**: `PytestReturnNotNoneWarning`s in `tests/test_utils_consolidation.py` und `tests/test_refactoring_dependencies.py` durch `assert`-Prüfungen und UTF-8-CLI-Ausgabe behoben sowie `tests/unit_tests/test_stock_extended_data_mapper.py` ergänzt.
+
 ### 2026-12-06 (Priorität-3-Frontend-Architektur & Modularisierung)
 
 - **StockChart-Architektur (State-of-the-Art)**: Zentrale `useChartReducer`-Zustandsmaschine, unidirektionale React-Query-Datenabfrage (`useChartData`, `useChartIndicators`, `useChartEvents`) ohne Ref-Rücksync-Loops, vereinheitlichte `UnifiedPriceChart`-Komponente (Linie + Kerzenchart) sowie nativer SVG/Canvas-Export (`useChartExport`).
