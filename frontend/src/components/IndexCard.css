@@ -15,7 +15,29 @@
 }
 
 .index-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 12px;
+}
+
+.index-card-heading {
+  min-width: 0;
+}
+
+.index-refresh-button {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.index-refresh-button span {
+  display: inline-block;
 }
 
 .index-name {

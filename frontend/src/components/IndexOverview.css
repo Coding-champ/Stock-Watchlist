@@ -24,6 +24,16 @@
   color: #666;
 }
 
+.index-overview-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.index-overview-actions .btn {
+  white-space: nowrap;
+}
+
 .region-group {
   margin-bottom: 40px;
 }
@@ -63,4 +73,17 @@
   font-size: 14px;
   color: #999;
   font-style: italic;
+}
+
+@media (max-width: 600px) {
+  .index-overview-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .index-overview-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

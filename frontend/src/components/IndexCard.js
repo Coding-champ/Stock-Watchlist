@@ -3,7 +3,7 @@ import { formatPriceWithCurrencyCode } from '../utils/formatting';
 import { formatDisplayNumber } from '../utils/numberFormatting';
 import './IndexCard.css';
 
-function IndexCard({ index, onClick }) {
+function IndexCard({ index, onClick, onRefresh, refreshing = false, refreshDisabled = false }) {
   const latestPrice = index.latest_price;
   
   // Calculate change (if we have enough data)
@@ -15,8 +15,26 @@ function IndexCard({ index, onClick }) {
   return (
     <div className="index-card" onClick={onClick}>
       <div className="index-card-header">
-        <div className="index-name">{index.name}</div>
-        <div className="index-symbol">{index.ticker_symbol}</div>
+        <div className="index-card-heading">
+          <div className="index-name">{index.name}</div>
+          <div className="index-symbol">{index.ticker_symbol}</div>
+        </div>
+        <button
+          type="button"
+          className="btn btn--ghost index-refresh-button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRefresh && onRefresh();
+          }}
+          disabled={refreshDisabled}
+          aria-label={`Kursdaten für ${index.name} aktualisieren`}
+          aria-busy={refreshing}
+          title={`Kursdaten für ${index.name} aktualisieren`}
+        >
+          <span aria-hidden="true" className={refreshing ? 'icon-spinner' : ''}>
+            {refreshing ? '⟳' : '↻'}
+          </span>
+        </button>
       </div>
       
       <div className="index-card-body">
