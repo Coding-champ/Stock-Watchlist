@@ -814,13 +814,19 @@ def get_index_breadth_history(
         if mode == "mcclellan":
             include_mcclellan = True
         history = service.calculate_advance_decline_history(index.id, days=days, mode=base_mode)
-        if history.get("error"):
-            raise HTTPException(status_code=400, detail=history["error"])
         history["mode"] = mode
+        if history.get("data_status") != "available":
+            logger.warning(
+                "Breadth history unavailable for %s: %s",
+                ticker_symbol,
+                history.get("data_status"),
+            )
         if include_mcclellan:
             osc = service.calculate_mcclellan_oscillator(index.id, days=min(days, 90), mode=base_mode)
             if "mcclellan" in osc:
                 history["mcclellan_oscillator"] = osc["mcclellan"]
+            elif "error" in osc:
+                history["mcclellan_warning"] = osc["error"]
         return history
     except HTTPException:
         raise

@@ -176,9 +176,16 @@ class MarketBreadthService:
         mode = (mode or "sma200").lower().strip()
         if mode not in {"sma200", "classic"}:
             raise ValueError("Invalid mode")
+        method = 'close_to_close' if mode == 'classic' else 'close_vs_sma200'
         stock_ids = self._get_active_stock_ids(index_id)
         if not stock_ids:
-            return {'error': 'No constituents'}
+            return {
+                'index_id': index_id,
+                'days': days,
+                'method': method,
+                'records': [],
+                'data_status': 'no_constituents',
+            }
         end_date = date.today()
         start_date = end_date - timedelta(days=days + 260)  # fetch sufficient backfill (SMA200 + ~52w hi/lo)
         # Build per-stock DataFrame of closes
@@ -195,7 +202,7 @@ class MarketBreadthService:
                 if len(rows) < 2:
                     continue
             else:
-                if len(rows) < 30:
+                if len(rows) < 50:
                     continue
             df = pd.DataFrame({'date': [r.date for r in rows], 'close': [r.close for r in rows]})
             df['date'] = pd.to_datetime(df['date'])
@@ -211,7 +218,13 @@ class MarketBreadthService:
             df['rolling_low_252'] = df['close'].rolling(window=252, min_periods=30).min()
             series_map[sid] = df
         if not series_map:
-            return {'error': 'Insufficient data for constituents'}
+            return {
+                'index_id': index_id,
+                'days': days,
+                'method': method,
+                'records': [],
+                'data_status': 'insufficient_price_history',
+            }
         # Aggregate by date
         all_dates = sorted(set().union(*[df.index for df in series_map.values()]))
         recent_dates = [d for d in all_dates if d.date() >= (end_date - timedelta(days=days))]
@@ -261,11 +274,21 @@ class MarketBreadthService:
                 'new_highs': new_highs,
                 'new_lows': new_lows
             })
+        records = [record for record in records if record['total_count'] > 0]
+        if not records:
+            return {
+                'index_id': index_id,
+                'days': days,
+                'method': method,
+                'records': [],
+                'data_status': 'insufficient_price_history',
+            }
         return {
             'index_id': index_id,
             'days': days,
-            'method': 'close_to_close' if mode == 'classic' else 'close_vs_sma200',
-            'records': records
+            'method': method,
+            'records': records,
+            'data_status': 'available',
         }
 
     def calculate_mcclellan_oscillator(self, index_id: int, days: int = 90, mode: str = "classic") -> Dict[str, Any]:

@@ -39,7 +39,7 @@ def calculate_monthly_returns(df: pd.DataFrame, price_col: str = 'Close') -> pd.
 
     # Resample to month-end prices (last available price in each calendar month)
     try:
-        monthly_prices = df[price_col_actual].resample('M').last()
+        monthly_prices = df[price_col_actual].resample(pd.offsets.MonthEnd()).last()
     except Exception:
         # If resampling fails for any reason, return an empty series
         return pd.Series(dtype=float)
@@ -57,7 +57,7 @@ def calculate_monthly_returns(df: pd.DataFrame, price_col: str = 'Close') -> pd.
         if len(monthly_prices) > 0 and monthly_prices.index.max().month == last_row_date.month and monthly_prices.index.max().year == last_row_date.year:
             monthly_prices = monthly_prices.iloc[:-1]
 
-    monthly_returns = monthly_prices.pct_change() * 100
+    monthly_returns = monthly_prices.pct_change(fill_method=None) * 100
     return monthly_returns.dropna()
 
 def calculate_seasonality(monthly_returns: pd.Series, years_back: Optional[int] = None) -> pd.DataFrame:

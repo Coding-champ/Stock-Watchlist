@@ -8,18 +8,30 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Example: Centralized condition evaluation
+_CONDITION_ALIASES = {
+    'gt': 'gt',
+    'above': 'gt',
+    'greater_than': 'gt',
+    'lt': 'lt',
+    'below': 'lt',
+    'less_than': 'lt',
+    'eq': 'eq',
+    'equals': 'eq',
+    'gte': 'gte',
+    'lte': 'lte',
+}
 
 def evaluate_condition(value: float, condition: str, threshold: float) -> bool:
-    if condition == 'gt':
+    normalized_condition = _CONDITION_ALIASES.get(condition.strip().lower())
+    if normalized_condition == 'gt':
         return value > threshold
-    elif condition == 'lt':
+    elif normalized_condition == 'lt':
         return value < threshold
-    elif condition == 'eq':
+    elif normalized_condition == 'eq':
         return value == threshold
-    elif condition == 'gte':
+    elif normalized_condition == 'gte':
         return value >= threshold
-    elif condition == 'lte':
+    elif normalized_condition == 'lte':
         return value <= threshold
     else:
         logger.warning(f"Unknown condition: {condition}")

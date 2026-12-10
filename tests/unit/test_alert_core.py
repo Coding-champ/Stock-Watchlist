@@ -1,6 +1,6 @@
 import pytest
 
-from backend.app.services.alert_core import check_indicator_alert
+from backend.app.services.alert_core import check_indicator_alert, evaluate_condition
 
 GT_ZERO = {"condition": "gt", "threshold": 0}
 
@@ -21,6 +21,20 @@ def test_threshold_alerts(alert_type, indicator_data, expected):
 
 def test_missing_values_do_not_trigger():
     assert check_indicator_alert({"ma_short": None, "ma_long": 100}, "ma_cross", GT_ZERO) is False
+
+
+@pytest.mark.parametrize("condition, value, threshold, expected", [
+    ("gt", 11, 10, True),
+    ("above", 11, 10, True),
+    ("greater_than", 11, 10, True),
+    ("lt", 9, 10, True),
+    ("below", 9, 10, True),
+    ("less_than", 9, 10, True),
+    ("eq", 10, 10, True),
+    ("equals", 10, 10, True),
+])
+def test_condition_aliases(condition, value, threshold, expected):
+    assert evaluate_condition(value, condition, threshold) is expected
 
 
 @pytest.mark.parametrize("alert_type", ["macd_bullish_divergence", "macd_bearish_divergence"])

@@ -1,73 +1,69 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+
 from backend.app.routes import (
     watchlists, stocks, alerts, stock_data, screener, indices, portfolio,
-    investment_check, settings, admin, watchlist_expiry,
+    investment_check, settings as settings_routes, admin, watchlist_expiry,
 )
-from dotenv import load_dotenv
+from backend.app.config import settings
+from backend.app.core.logging import configure_logging
+from backend.app.core.middleware import (
+    NoCacheMiddleware,
+    RequestIdLoggingMiddleware,
+    SecurityHeadersMiddleware,
+)
+from backend.app.core.exceptions import (
+    ProviderRateLimitError,
+    ProviderTimeoutError,
+    ProviderUnavailableError,
+    UnsupportedAssetCapabilityError,
+    http_exception_handler,
+    provider_rate_limit_handler,
+    provider_timeout_handler,
+    provider_unavailable_handler,
+    unexpected_exception_handler,
+    unsupported_capability_handler,
+    validation_exception_handler,
+)
+from backend.app.core.rate_limit import limiter, rate_limit_exceeded_handler
 import os
 import logging
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+configure_logging()
 logger = logging.getLogger(__name__)
-
-# Load environment variables from .env file
-load_dotenv()
-
-# Try to create database tables if database is available
-try:
-    from backend.app.database import engine, Base, SessionLocal
-    # Register models on Base.metadata before create_all (incl. portfolios/holdings).
-    from backend.app import models as _models  # noqa: F401
-    Base.metadata.create_all(bind=engine)
-    from backend.app.services.portfolio_bootstrap import ensure_default_portfolio
-    _db = SessionLocal()
-    try:
-        ensure_default_portfolio(_db)
-    finally:
-        _db.close()
-except Exception as e:
-    logger.warning(f"Could not connect to database: {e}")
-    logger.warning("The API will start but database operations will fail until database is configured.")
 
 app = FastAPI(
     title="Stock Watchlist API",
     description="API for managing stock watchlists with alerts and detailed stock data",
     version="1.0.0"
 )
+app.state.limiter = limiter
 
-
-# Custom middleware to add cache control headers for API endpoints
-class NoCacheMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next):
-        response = await call_next(request)
-        # Add no-cache headers for API endpoints (not static files)
-        if request.url.path.startswith(        ("/stocks", "/watchlists", "/alerts", "/watchlist-expiry", "/stock-data", "/screener", "/indices", "/portfolio", "/investment-check", "/admin")):
-            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-            response.headers["Pragma"] = "no-cache"
-            response.headers["Expires"] = "0"
-        return response
-
-
-# Add middlewares
-app.add_middleware(NoCacheMiddleware)
-
-# Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(NoCacheMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RequestIdLoggingMiddleware)
+app.add_middleware(SlowAPIMiddleware)
+
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(ProviderUnavailableError, provider_unavailable_handler)
+app.add_exception_handler(ProviderTimeoutError, provider_timeout_handler)
+app.add_exception_handler(ProviderRateLimitError, provider_rate_limit_handler)
+app.add_exception_handler(UnsupportedAssetCapabilityError, unsupported_capability_handler)
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
+app.add_exception_handler(Exception, unexpected_exception_handler)
 
 # Include routers
 app.include_router(watchlists.router)
@@ -79,7 +75,7 @@ app.include_router(screener.router)
 app.include_router(indices.router)
 app.include_router(portfolio.router)
 app.include_router(investment_check.router)
-app.include_router(settings.router)
+app.include_router(settings_routes.router)
 app.include_router(admin.router)
 
 
@@ -88,9 +84,18 @@ app.include_router(admin.router)
 async def startup_event():
     """Start background services on application startup"""
     try:
-        # Scheduler can be disabled via environment variable for debugging or CI
-        enable_scheduler = os.environ.get("ENABLE_SCHEDULER", "true").lower() != "false"
-        if enable_scheduler:
+        try:
+            from backend.app.database import SessionLocal
+            from backend.app.services.portfolio_bootstrap import ensure_default_portfolio
+            db = SessionLocal()
+            try:
+                ensure_default_portfolio(db)
+            finally:
+                db.close()
+        except Exception as exc:
+            logger.warning("Could not initialize database-backed services: %s", exc)
+
+        if settings.enable_scheduler:
             from backend.app.services.scheduler import start_scheduler
             # Check alerts every 15 minutes
             start_scheduler(interval_minutes=15)

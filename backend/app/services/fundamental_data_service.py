@@ -33,6 +33,8 @@ class FundamentalDataService:
         ).order_by(desc(StockFundamentalData.updated_at)).first()
         if latest is None or latest.updated_at is None:
             return True
+        if latest.revenue is None or latest.ebitda is None:
+            return True
         return datetime.utcnow() - latest.updated_at >= max_age
     
     def load_and_save_fundamental_data(self, stock_id: int) -> Dict[str, Any]:
@@ -214,7 +216,11 @@ class FundamentalDataService:
             return None
         
         # Income Statement data
-        revenue = safe_get(income_df, 'Total Revenue', period_date)
+        revenue = safe_get_any(
+            income_df,
+            ['Total Revenue', 'Operating Revenue', 'Revenue'],
+            period_date,
+        )
         earnings = safe_get(income_df, 'Net Income', period_date)
         eps_basic = safe_get_any(
             income_df,
@@ -233,7 +239,11 @@ class FundamentalDataService:
         )
         operating_income = safe_get(income_df, 'Operating Income', period_date)
         gross_profit = safe_get(income_df, 'Gross Profit', period_date)
-        ebitda = safe_get(income_df, 'EBITDA', period_date)
+        ebitda = safe_get_any(
+            income_df,
+            ['EBITDA', 'Normalized EBITDA'],
+            period_date,
+        )
         
         # Balance Sheet data
         total_assets = safe_get(balance_df, 'Total Assets', period_date)
@@ -307,7 +317,7 @@ class FundamentalDataService:
         """Update an existing fundamental data record"""
         record.period_end_date = period_end
         for key, value in data.items():
-            if hasattr(record, key):
+            if hasattr(record, key) and value is not None:
                 setattr(record, key, value)
         record.updated_at = datetime.utcnow()
     

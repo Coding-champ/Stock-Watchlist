@@ -1,6 +1,6 @@
 import os
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -80,8 +80,8 @@ def test_breadth_classic_snapshot_counts(client, db_session):
     )
 
     # Two days of daily closes so classic mode can compare latest to prior.
-    d0 = date(2025, 12, 19)
-    d1 = date(2025, 12, 20)
+    d1 = date.today()
+    d0 = d1 - timedelta(days=1)
     db_session.add_all(
         [
             StockPriceData(stock_id=s1.id, date=d0, close=100.0),
@@ -116,8 +116,8 @@ def test_breadth_mcclellan_history_includes_oscillator(client, db_session):
             IndexConstituent(index_id=idx.id, stock_id=s2.id, status="active", weight=0.5, date_added=date.today()),
         ]
     )
-    d0 = date(2025, 12, 19)
-    d1 = date(2025, 12, 20)
+    d1 = date.today()
+    d0 = d1 - timedelta(days=1)
     db_session.add_all(
         [
             StockPriceData(stock_id=s1.id, date=d0, close=100.0),
@@ -135,3 +135,62 @@ def test_breadth_mcclellan_history_includes_oscillator(client, db_session):
     assert "records" in data
     assert "mcclellan_oscillator" in data
     assert isinstance(data["mcclellan_oscillator"], list)
+
+
+def test_breadth_history_without_active_constituents_returns_empty_data(client, db_session):
+    idx = MarketIndex(ticker_symbol="^EMPTY", name="Empty Index", region="US", index_type="broad_market")
+    db_session.add(idx)
+    db_session.flush()
+
+    resp = _get(client, "/indices/%5EEMPTY/breadth/history?mode=classic")
+
+    assert resp.status_code == 200
+    assert resp.json()["records"] == []
+    assert resp.json()["data_status"] == "no_constituents"
+
+
+def test_breadth_history_without_price_data_returns_empty_data(client, db_session):
+    idx = MarketIndex(ticker_symbol="^NOHISTORY", name="No History Index", region="US", index_type="broad_market")
+    stock = Stock(ticker_symbol="NOHIST", name="No History Stock")
+    db_session.add_all([idx, stock])
+    db_session.flush()
+    db_session.add(IndexConstituent(
+        index_id=idx.id,
+        stock_id=stock.id,
+        status="active",
+        weight=1.0,
+        date_added=date.today(),
+    ))
+    db_session.flush()
+
+    resp = _get(client, "/indices/%5ENOHISTORY/breadth/history?mode=classic")
+
+    assert resp.status_code == 200
+    assert resp.json()["records"] == []
+    assert resp.json()["data_status"] == "insufficient_price_history"
+
+
+def test_sma200_history_rejects_too_few_prices_for_its_warmup(client, db_session):
+    idx = MarketIndex(ticker_symbol="^SHORT", name="Short History Index", region="US", index_type="broad_market")
+    stock = Stock(ticker_symbol="SHORTHIST", name="Short History Stock")
+    db_session.add_all([idx, stock])
+    db_session.flush()
+    db_session.add(IndexConstituent(
+        index_id=idx.id,
+        stock_id=stock.id,
+        status="active",
+        weight=1.0,
+        date_added=date.today(),
+    ))
+    today = date.today()
+    db_session.add_all([
+        StockPriceData(stock_id=stock.id, date=today - timedelta(days=day), close=100.0 + day)
+        for day in range(49)
+    ])
+    db_session.flush()
+
+    resp = _get(client, "/indices/%5ESHORT/breadth/history?mode=sma200")
+
+    assert resp.status_code == 200
+    assert resp.json()["records"] == []
+    assert resp.json()["data_status"] == "insufficient_price_history"

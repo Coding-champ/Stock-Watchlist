@@ -8,6 +8,10 @@
   color: var(--danger-color);
 }
 
+.dataNotice {
+  color: var(--text-secondary);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

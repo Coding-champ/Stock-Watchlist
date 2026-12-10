@@ -6,6 +6,7 @@ pydantic==2.5.0
 pydantic-settings==2.1.0
 python-dotenv==1.0.0
 alembic==1.12.1
+slowapi==0.1.9
 requests==2.31.0
 yfinance>=0.2.0
 lxml>=5.0.0

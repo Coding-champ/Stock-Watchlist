@@ -64,11 +64,18 @@ function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {
     : { adv: 'Steigend', dec: 'Fallend', unch: 'Unverändert', total: 'Abgedeckt' };
 
   const gaugeValue = snapshot?.advance_decline?.percentage_advancing ?? null;
+  const dataStatus = history?.data_status || mcclellanHistory?.data_status;
+  const dataNotice = dataStatus === 'no_constituents'
+    ? 'Für diesen Index sind keine aktiven Mitglieder hinterlegt.'
+    : dataStatus === 'insufficient_price_history'
+      ? 'Für die aktiven Mitglieder liegen nicht genügend historische Kurse vor.'
+      : null;
 
   return (
     <div className={`breadth-dashboard ${styles.dashboard}`}>
       {(snapLoading || histLoading || mccLoading) && <div>Lade Marktbreite…</div>}
       {(snapError || histError || mccError) && <div className={styles.error}>Fehler beim Laden der Marktbreite.</div>}
+      {dataNotice && <div className={styles.dataNotice} role="status">{dataNotice}</div>}
 
       {/* Controls */}
       <div className={styles.controls}>

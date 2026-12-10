@@ -1,5 +1,17 @@
 # Change Log
 
+### 2026-12-10 (Marktbreite, Alert-Bedingungen & Seasonality)
+
+- **Marktbreite ohne Daten**: Historische Breadth-Anfragen liefern bei fehlenden aktiven Indexmitgliedern oder Kursdaten eine leere Historie mit `data_status` statt `400 Bad Request`; das Dashboard zeigt den Grund an.
+- **Alert-Bedingungen vereinheitlicht**: `above`/`greater_than`, `below`/`less_than` und `equals` werden bei der Auswertung auf die internen Operatoren abgebildet.
+- **Seasonality-Warnungen entfernt**: Monatsende-Resampling nutzt einen expliziten `MonthEnd`-Offset und `pct_change(fill_method=None)`.
+
+### 2026-12-10 (Phase A: Backend-Betriebsfundamente)
+
+- **Zentrale Konfiguration und Logging**: `Settings` bündelt Datenbank-, CORS-, Rate-Limit-, Scheduler- und Provider-Timeout-Einstellungen; strukturiertes JSON-Logging ergänzt Request-IDs aus dem Middleware-Kontext.
+- **API-Härtung**: Explizite CORS-Ursprünge ersetzen den Wildcard mit Credentials; Request-ID- und Security-Header-Middleware, globale Fehlerantworten sowie In-Memory-Rate-Limiting mit `slowapi` sind eingebunden.
+- **Migrationen**: Alembic mit Baseline auf Basis der SQLAlchemy-Metadaten eingerichtet; automatisches `Base.metadata.create_all()` beim Import von `main.py` entfernt. `.env.example` dokumentiert die nötigen Beispielwerte.
+
 ### 2026-12-08 (Priorität-1-FastAPI-Refactoring & Test-Konsistenz)
 
 - **Extended-Data-Normalisierung zentralisiert**: Dreifach duplizierte Mapping-Blöcke in `backend/app/routes/stocks.py` (`/extended-data`, `/detailed`, `/with-calculated-metrics`) entfernt und in `build_extended_stock_data`, `coerce_int_safe` sowie `coerce_float_safe` unter `backend/app/services/stock_service.py` konsolidiert – inklusive einheitlicher Fallbacks für `sharesShortPriorMonth`, `shortPercent*` und `averageVolume10Days`-Varianten.
