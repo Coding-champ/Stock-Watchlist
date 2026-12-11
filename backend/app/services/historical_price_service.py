@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, desc
+from sqlalchemy import and_, asc, desc
 import logging
 
 from backend.app.models import Stock, StockPriceData
@@ -196,13 +196,11 @@ class HistoricalPriceService:
             if end_date:
                 query = query.filter(StockPriceData.date <= end_date)
             
-            # Order by date descending (newest first)
-            query = query.order_by(desc(StockPriceData.date))
-            
             if limit:
-                query = query.limit(limit)
-            
-            return query.all()
+                latest = query.order_by(desc(StockPriceData.date)).limit(limit).all()
+                return list(reversed(latest))
+
+            return query.order_by(asc(StockPriceData.date)).all()
             
         except Exception as e:
             logger.error(f"Error retrieving historical prices: {e}")

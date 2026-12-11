@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-11 (Phase D: Stock-Routen-Aufteilung & Service-Extraktion)
+
+- **Stock-Routen modularisiert**: `routes/stocks.py` ist jetzt ein schlanker `/stocks`-Aggregator für spezialisierte Sub-Router für CRUD, Watchlist-Operationen, Marktdaten, Fundamentals/Peers und Analytics; bestehende Pfade und OpenAPI-Verträge bleiben unverändert.
+- **Fachlogik in Services ausgelagert**: Performance, Fundamentals-Zeitreihen, Peer-Vergleiche, Bulk-Imports, Seasonality und Markt-Datenupdates werden jetzt durch `StockPerformanceService`, `FundamentalTimeseriesService`, `StockPeerService`, `StockBulkService`, `StockSeasonalityFacade` und `StockMarketUpdateService` verarbeitet.
+- **Teure Routen abgesichert**: Strikte Rate-Limits wurden für Bulk-Import, Suchaufrufe, Markt- und Historien-Refreshes, Fundamentals-Refreshes sowie die Index-Gewicht-Neuberechnung ergänzt.
+- **Historien-Reihenfolge korrigiert**: `HistoricalPriceService` liefert gefilterte Kursdaten chronologisch aufsteigend zurück; bei `limit` werden die jüngsten Datensätze zuerst ausgewählt und danach ebenfalls chronologisch ausgegeben.
+
 ### 2026-12-11 (Phase C: Service-Modularisierung)
 
 - **Calculated-Metrics-Modularisierung**: Die Berechnungsimplementierungen sind in fokussierte Pakete für Technik, Bewertung, Risiko, Scores, Chart-Anzeige und Aggregation aufgeteilt; `calculated_metrics_service.py` bleibt als vollständige Re-Export-Fassade kompatibel.

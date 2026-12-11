@@ -4,12 +4,16 @@ Endpoints for market indices operations
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
+from fastapi import Request
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import date
 import logging
 import tempfile
 import os
+
+from backend.app.config import settings
+from backend.app.core.rate_limit import limiter
 
 from backend.app.database import get_db
 from backend.app.services.index_service import IndexService
@@ -469,8 +473,10 @@ async def import_constituents_from_csv(
         raise HTTPException(status_code=500, detail=str(e))
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/constituents/recalculate-weights")
 def recalculate_weights(
+    request: Request,
     ticker_symbol: str,
     method: str = Query("market_cap", description="Weight calculation method: market_cap or equal"),
     refresh_market_caps: bool = Query(True, description="Refresh market cap data from yfinance"),
