@@ -1,6 +1,6 @@
-# Priorität 4 – Frontend-Toolchain, Vitest-Tests & React Query v5
+# Priorität 4 – Frontend-Toolchain, Laufzeiten, Abhängigkeiten & React Query v5
 
-Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Server-State-Bibliothek des Frontends auf einen modernen Stand: Create React App wird durch Vite ersetzt, Jest weicht Vitest inklusive neuer Flow-Integrationstests, und React Query wird von v4 auf v5 aktualisiert. Der Ausgabeordner bleibt unverändert `build`, TypeScript wird vereinbarungsgemäß zunächst zurückgestellt, und das bestehende FastAPI-Backend bleibt unberührt.
+Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Abhängigkeiten des Projekts auf einen unterstützten Stand: Create React App wird durch Vite ersetzt, Jest weicht Vitest inklusive neuer Flow-Integrationstests, React Query wird von v4 auf v5 aktualisiert und Laufzeiten sowie Backend-Abhängigkeiten werden angeglichen. Der Ausgabeordner bleibt unverändert `build`, TypeScript wird vereinbarungsgemäß zunächst zurückgestellt. Fachliche Backend- und API-Änderungen sind nicht vorgesehen.
 
 ## User Review & Critical Decisions
 
@@ -11,6 +11,17 @@ Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Server-State-Bibliot
 * **TypeScript (bestätigt):** Eine Einführung von TypeScript wird **zunächst komplett zurückgestellt**; die Codebasis bleibt in modernem JavaScript.
 * **Tests & React Query (bestätigt):** Umstellung auf **Vitest**, Reparatur des fehlerhaften Kennzahlen-Label-Tests, Aufbau **kritischer Flow-Integrationstests** sowie vollständiges Upgrade auf **React Query v5**.
 
+## Zusätzliche Anforderungen außerhalb des Code Reviews
+
+> [!IMPORTANT] Die folgenden Anforderungen stammen aus der separaten Abhängigkeits- und Laufzeitanalyse, nicht aus dem Code Review. Sie erweitern den ursprünglichen Prio-4-Umfang und sind bei der Umsetzung zusätzlich zu berücksichtigen.
+
+* **Python-Laufzeit:** Python 3.14 ist bereits lokal installiert. Das vorhandene Projekt-`.venv` verwendet jedoch noch Python 3.9. Es muss mit dem installierten Python 3.14 neu erstellt werden. Python-Versionseinstellungen und CI sind auf 3.14 auszurichten.
+* **Node.js-Laufzeit:** Node 20 in der CI ist abgelöst und nicht mehr unterstützt. CI und lokale Entwicklung sollen auf dieselbe unterstützte LTS-Hauptversion aktualisiert werden; für die Vite-Toolchain ist Node 26 LTS das Ziel. Die vorhandene lokale Node-24-Installation ist ebenfalls auf einen aktuellen Stand zu bringen.
+* **Backend-Abhängigkeiten:** Die veralteten FastAPI-/Starlette-/Pydantic-/Uvicorn-Pins sowie die übrigen direkten Python-Abhängigkeiten müssen auf unterstützte, miteinander kompatible Versionen aktualisiert und mit der Python-3.14-Umgebung getestet werden. Die API-Verträge und fachliche Backend-Logik bleiben dabei unverändert.
+* **Reproduzierbare Python-Installation:** Die Python-Abhängigkeiten sind vollständig aufzulösen und über ein Lockfile reproduzierbar festzuschreiben; bestehende offene Versionsbereiche dürfen keine unkontrollierten Installationsstände erzeugen.
+* **Frontend-Sicherheit:** Die CRA-Abhängigkeiten verursachen in der Ausgangsanalyse 99 npm-Audit-Befunde (4 kritisch, 37 hoch, 52 mittel, 6 niedrig). Die CRA-Ablösung ist daher auch eine Sicherheitsmaßnahme. Vor Abschluss sind npm-Audit erneut auszuführen und kritische bzw. hohe Befunde zu beheben oder mit konkreter Begründung zu dokumentieren.
+* **Python-Sicherheitsprüfung:** Einen Python-Abhängigkeitsscan in CI ergänzen und die aktualisierten Abhängigkeiten auf bekannte Schwachstellen prüfen.
+
 ---
 
 ## 1. Overview & Core Concept
@@ -19,8 +30,9 @@ Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Server-State-Bibliot
   * Die seit Jahren nicht mehr gepflegte Create-React-App-Toolchain samt Node-22-/React-19-Workarounds (`--legacy-peer-deps`, gepinnte transitive Pakete) verschwindet vollständig zugunsten von Vite mit Sekunden-schnellen Kaltstarts und Produktions-Builds.
   * Die Test-Pipeline läuft unter Vitest im selben Modul- und Bundler-Kontext wie der Produktions-Build, prüft neben reinen Hilfsfunktionen auch zentrale Nutzerflüsse End-to-End im DOM und liefert eine grüne Gesamt-Suite ohne bekannte Fehltests.
   * React Query v5 ersetzt alle veralteten v4-Signaturen (`onError`-Callbacks direkt in Queries, `keepPreviousData`-Flag, `mutation.isLoading`, Positionsargumente) durch die aktuelle, konsistente Objekt-API.
+  * Unterstützte, aufeinander abgestimmte Python- und Node.js-Laufzeiten sowie geprüfte Backend- und Frontend-Abhängigkeiten ersetzen die veralteten Runtime- und Paketstände.
 * **Zielgruppe:** Entwicklerinnen und Entwickler (schnelle Builds, saubere Abhängigkeiten ohne Install-Flags, verlässliche Regressionstests vor Releases) sowie mittelbar Anlegerinnen und Anleger durch stabile Lade-, Fehler- und Mutationszustände.
-* **Kernnutzen:** Beseitigung des größten verbliebenen Wartungs- und Upgrade-Risikos im Frontend bei null Eingriffen ins FastAPI-Backend.
+* **Kernnutzen:** Beseitigung des größten verbliebenen Wartungs- und Upgrade-Risikos in Toolchain und Abhängigkeiten, ohne fachliche Änderungen an der FastAPI-API oder Backend-Logik.
 
 ---
 
@@ -86,17 +98,24 @@ Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Server-State-Bibliot
 └───────────────────────────────────────┘   └───────────────────────────────┘
 ```
 
-### Migrations- & Prüfungsfahrplan in drei geordneten Schritten
+### Migrations- & Prüfungsfahrplan in vier geordneten Schritten
 
-1. **Schritt 1 – Vite-Migration & Proxy-Ablösung:**
+1. **Schritt 1 – Laufzeiten, Backend-Abhängigkeiten & Sicherheitsbasis:**
+   * Projekt-`.venv` mit dem lokal vorhandenen Python 3.14 neu erstellen und die Python-Version in der CI auf 3.14 setzen; keine erneute Python-Installation durchführen.
+   * Node 20 in der CI durch Node 26 LTS ersetzen und lokale Entwicklungsumgebungen auf dieselbe unterstützte LTS-Hauptversion ausrichten.
+   * FastAPI, Starlette, Pydantic, Uvicorn und die übrigen direkten Python-Abhängigkeiten kompatibel aktualisieren; API-Verträge und fachliche Backend-Logik unverändert lassen.
+   * Python-Abhängigkeiten reproduzierbar locken und einen Python-Schwachstellenscan in CI ergänzen.
+   * Den aktuellen npm-Audit-Befund als Ausgangsbasis dokumentieren; die CRA-bedingten Befunde im Zuge der Toolchain-Ablösung bereinigen.
+2. **Schritt 2 – Vite-Migration & Proxy-Ablösung:**
    * Entfernen von Create React App und Legacy-Proxy-Abhängigkeiten; Einführung von Vite inklusive React-Plugin und sauberem JSX-Handling für bestehende JavaScript-Module.
    * Verlagerung des HTML-Templates an die von Vite erwartete Root-Position des Frontends ohne CRA-Platzhalter, Anpassung der Umgebungsvariablen-Auswertung und Konfiguration des Ausgabeordners `build` sowie des lokalen `/api`-Proxys.
    * Bereinigung der Paketabhängigkeiten, sodass Installation und Produktions-Build sauber ohne `--legacy-peer-deps`-Zwang laufen.
-2. **Schritt 2 – Upgrade auf React Query v5:**
+3. **Schritt 3 – Upgrade auf React Query v5:**
    * Aktualisierung von Kernbibliothek und Devtools auf v5.
    * Einheitliche Umstellung aller Hooks, Views und des zentralen Query-Wrappers auf v5-Objektsignaturen (`queryKey`, `queryFn`, `mutationFn`, `invalidateQueries({ queryKey })`), Überführung von `onError`-Query-Callbacks auf v5-kompatible Cache-/Effekt-Muster, Umstellung von `keepPreviousData`, `mutation.isPending` sowie `initialPageParam` in paginierten Abfragen.
    * Sicherstellen, dass alle Lade-, Disabled-, Cache-Invalidierungs- und Toast-Verhalten exakt erhalten bleiben.
-3. **Schritt 3 – Vitest-Umstellung & kritische Flow-Tests:**
+4. **Schritt 4 – Vitest-Umstellung & kritische Flow-Tests:**
    * Einführung von Vitest mit `jsdom`-Umgebung, Polyfills (`ResizeObserver`, `matchMedia`) und `jest-dom`-Matchern.
    * Portierung aller bestehenden Test-Suiten auf Vitest und Angleichung des veralteten Kennzahlen-Label-Tests an die fachlich bereits korrekte deutsche Übersetzung.
    * Ergänzung robuster Flow-Integrationstests für zentrale Nutzerflüsse (Watchlist/Aktienverwaltung, Screener-Filterung & Ergebnisse, Portfolio-Transaktionen, Alert-Workflow sowie Investitions-Check-Stepper) mit vollständigem Nachweis über Build, Lint und Live-Endpunkte.
+   * Produktions-Build und CI auf den festgelegten Laufzeiten ausführen; npm- und Python-Schwachstellenscans erneut prüfen und kritische bzw. hohe Befunde beheben oder dokumentiert begründen.
