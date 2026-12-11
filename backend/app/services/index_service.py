@@ -366,3 +366,61 @@ class IndexService:
             "top": top,
             "flops": flops,
         }
+
+    def get_sector_breakdown(self, ticker_symbol: str) -> Dict[str, Any]:
+        """Aggregate active index constituents into a sector breakdown."""
+        index = self.get_index_by_symbol(ticker_symbol)
+        if not index:
+            raise LookupError(f"Index {ticker_symbol} not found")
+
+        constituents = self.constituent_service.get_active_constituents(index.id)
+        sector_data: Dict[str, Dict[str, Any]] = {}
+        total_weight = 0.0
+
+        for constituent in constituents:
+            stock = constituent.stock
+            sector = stock.sector or "Unknown"
+            weight = constituent.weight or 0
+
+            if sector not in sector_data:
+                sector_data[sector] = {
+                    "count": 0,
+                    "total_weight": 0,
+                    "stocks": [],
+                }
+
+            sector_data[sector]["count"] += 1
+            sector_data[sector]["total_weight"] += weight
+            sector_data[sector]["stocks"].append({
+                "ticker_symbol": stock.ticker_symbol,
+                "name": stock.name,
+                "weight": weight,
+            })
+            total_weight += weight
+
+        sectors = []
+        for sector, sector_info in sector_data.items():
+            percentage = (
+                sector_info["total_weight"] / total_weight * 100
+                if total_weight > 0
+                else 0
+            )
+            sectors.append({
+                "sector": sector,
+                "count": sector_info["count"],
+                "weight": round(sector_info["total_weight"], 2),
+                "percentage": round(percentage, 2),
+                "top_stocks": sorted(
+                    sector_info["stocks"],
+                    key=lambda item: item["weight"],
+                    reverse=True,
+                )[:5],
+            })
+
+        sectors.sort(key=lambda item: item["weight"], reverse=True)
+        return {
+            "ticker_symbol": ticker_symbol,
+            "total_constituents": len(constituents),
+            "total_weight": round(total_weight, 2),
+            "sectors": sectors,
+        }

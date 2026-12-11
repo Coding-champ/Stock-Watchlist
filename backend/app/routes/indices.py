@@ -686,63 +686,11 @@ def get_index_sector_breakdown(
     - Sector distribution
     """
     try:
-        # Verify index exists
         service = IndexService(db)
-        index = service.get_index_by_symbol(ticker_symbol)
-        if not index:
+        try:
+            return service.get_sector_breakdown(ticker_symbol)
+        except LookupError:
             raise HTTPException(status_code=404, detail=f"Index {ticker_symbol} not found")
-        
-        # Get constituents with stock details
-        constituent_service = IndexConstituentService(db)
-        constituents = constituent_service.get_active_constituents(index.id)
-        
-        # Aggregate by sector
-        sector_data = {}
-        total_weight = 0
-        
-        for constituent in constituents:
-            stock = constituent.stock
-            sector = stock.sector or "Unknown"
-            weight = constituent.weight or 0
-            
-            if sector not in sector_data:
-                sector_data[sector] = {
-                    "sector": sector,
-                    "count": 0,
-                    "total_weight": 0,
-                    "stocks": []
-                }
-            
-            sector_data[sector]["count"] += 1
-            sector_data[sector]["total_weight"] += weight
-            sector_data[sector]["stocks"].append({
-                "ticker_symbol": stock.ticker_symbol,
-                "name": stock.name,
-                "weight": weight
-            })
-            total_weight += weight
-        
-        # Calculate percentages and sort
-        sectors = []
-        for sector_info in sector_data.values():
-            percentage = (sector_info["total_weight"] / total_weight * 100) if total_weight > 0 else 0
-            sectors.append({
-                "sector": sector_info["sector"],
-                "count": sector_info["count"],
-                "weight": round(sector_info["total_weight"], 2),
-                "percentage": round(percentage, 2),
-                "top_stocks": sorted(sector_info["stocks"], key=lambda x: x["weight"], reverse=True)[:5]
-            })
-        
-        # Sort by weight descending
-        sectors.sort(key=lambda x: x["weight"], reverse=True)
-        
-        return {
-            "ticker_symbol": ticker_symbol,
-            "total_constituents": len(constituents),
-            "total_weight": round(total_weight, 2),
-            "sectors": sectors
-        }
     except HTTPException:
         raise
     except Exception as e:
