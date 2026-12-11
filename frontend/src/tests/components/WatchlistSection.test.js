@@ -1,19 +1,18 @@
+import { vi } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import WatchlistSection from '../../components/WatchlistSection';
 
 beforeEach(() => {
-  global.fetch = jest.fn().mockResolvedValue({
+  global.fetch = vi.fn().mockResolvedValue({
     ok: true,
     json: () => Promise.resolve({ id: 1, name: 'Test Watchlist' })
   });
 });
-
 afterEach(() => {
   global.fetch = undefined;
 });
-
 test('creates a watchlist with no expiry date when expiry is disabled', async () => {
   const queryClient = new QueryClient();
   render(
@@ -21,8 +20,8 @@ test('creates a watchlist with no expiry date when expiry is disabled', async ()
       <WatchlistSection
         watchlists={[]}
         currentWatchlist={null}
-        onWatchlistSelect={jest.fn()}
-        onWatchlistsChange={jest.fn()}
+        onWatchlistSelect={vi.fn()}
+        onWatchlistsChange={vi.fn()}
       />
     </QueryClientProvider>
   );

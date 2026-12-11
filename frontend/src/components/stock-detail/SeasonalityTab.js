@@ -83,15 +83,13 @@ function SeasonalityTab({ stockId }) {
   const baseYearsBack = selectedPeriod === 'all' ? null : selectedPeriod.replace('y', '');
   const baseIncludeSeries = baseYearsBack !== null && Number(baseYearsBack) <= 10;
 
-  const baseQuery = useQuery(
-    queryKeys.stocks.seasonality(stockId, { yearsBack: baseYearsBack, includeSeries: baseIncludeSeries }),
-    ({ signal }) => apiJson(buildSeasonalityUrl(stockId, baseYearsBack, baseIncludeSeries), { signal }),
-    {
-      enabled: Boolean(stockId),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const baseQuery = useQuery({
+    queryKey: queryKeys.stocks.seasonality(stockId, { yearsBack: baseYearsBack, includeSeries: baseIncludeSeries }),
+    queryFn: ({ signal }) => apiJson(buildSeasonalityUrl(stockId, baseYearsBack, baseIncludeSeries), { signal }),
+    enabled: Boolean(stockId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const autoYearsBack = useMemo(() => {
     if (selectedPeriod !== 'all') return null;
@@ -103,15 +101,13 @@ function SeasonalityTab({ stockId }) {
     return null;
   }, [selectedPeriod, baseQuery.data]);
 
-  const seriesQuery = useQuery(
-    queryKeys.stocks.seasonality(stockId, { yearsBack: autoYearsBack, includeSeries: true }),
-    ({ signal }) => apiJson(buildSeasonalityUrl(stockId, autoYearsBack, true), { signal }),
-    {
-      enabled: Boolean(stockId && autoYearsBack),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const seriesQuery = useQuery({
+    queryKey: queryKeys.stocks.seasonality(stockId, { yearsBack: autoYearsBack, includeSeries: true }),
+    queryFn: ({ signal }) => apiJson(buildSeasonalityUrl(stockId, autoYearsBack, true), { signal }),
+    enabled: Boolean(stockId && autoYearsBack),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const activeData = autoYearsBack && seriesQuery.data ? seriesQuery.data : baseQuery.data;
   const loading = baseQuery.isLoading || (Boolean(autoYearsBack) && seriesQuery.isLoading && !seriesQuery.data);

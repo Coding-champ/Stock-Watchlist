@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useCallback } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   INITIAL_CHART_INDICATORS,
   buildChartRangeKey,
@@ -42,7 +42,7 @@ export function useChartData({
     enabled: isEnabled,
     staleTime: 60000,
     refetchOnWindowFocus: false,
-    keepPreviousData: true,
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const interval = getPeriodInterval(period);
       const rangeParams = buildChartRangeParams(period, customStartDate, customEndDate);

@@ -16,36 +16,35 @@ function PerformanceGallery({ period, onToast }) {
   const containerRef = useRef(null);
   const loadMoreRef = useRef(null);
 
-  const performanceQuery = useInfiniteQuery(
-    queryKeys.stocks.performance(period, 'infinite', PAGE_LIMIT),
-    ({ pageParam = 1, signal }) =>
+  const performanceQuery = useInfiniteQuery({
+    queryKey: queryKeys.stocks.performance(period, 'infinite', PAGE_LIMIT),
+    initialPageParam: 1,
+    queryFn: ({ pageParam = 1, signal }) =>
       apiJson(
         `/stocks/performance?period=${encodeURIComponent(period)}&points=24&sort=desc&page=${pageParam}&limit=${PAGE_LIMIT}&includeSignals=true`,
         { signal }
       ),
-    {
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-      getNextPageParam: (lastPage, allPages) => {
-        const count = Array.isArray(lastPage?.items) ? lastPage.items.length : 0;
-        return count === PAGE_LIMIT ? allPages.length + 1 : undefined;
-      },
-    }
-  );
+
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    getNextPageParam: (lastPage, allPages) => {
+      const count = Array.isArray(lastPage?.items) ? lastPage.items.length : 0;
+      return count === PAGE_LIMIT ? allPages.length + 1 : undefined;
+    },
+  });
 
   const items = useMemo(
     () => (performanceQuery.data?.pages || []).flatMap((page) => (Array.isArray(page?.items) ? page.items : [])),
     [performanceQuery.data]
   );
 
-  const watchlistsQuery = useQuery(
-    queryKeys.watchlists.all(),
-    ({ signal }) => apiJson('/watchlists/', { signal }),
-    {
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const watchlistsQuery = useQuery({
+    queryKey: queryKeys.watchlists.all(),
+    queryFn: ({ signal }) => apiJson('/watchlists/', { signal }),
+
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   const quickWatchlist = useMemo(() => {
     const lists = Array.isArray(watchlistsQuery.data) ? watchlistsQuery.data : [];
@@ -54,15 +53,14 @@ function PerformanceGallery({ period, onToast }) {
 
   const quickWatchlistId = quickWatchlist?.id || null;
 
-  const quickStocksQuery = useQuery(
-    queryKeys.stocks.inWatchlist(quickWatchlistId),
-    ({ signal }) => apiJson(`/stocks/?watchlist_id=${quickWatchlistId}`, { signal }),
-    {
-      enabled: Boolean(quickWatchlistId),
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const quickStocksQuery = useQuery({
+    queryKey: queryKeys.stocks.inWatchlist(quickWatchlistId),
+    queryFn: ({ signal }) => apiJson(`/stocks/?watchlist_id=${quickWatchlistId}`, { signal }),
+
+    enabled: Boolean(quickWatchlistId),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
 
   const favoritedTickers = useMemo(() => {
     const stocks = Array.isArray(quickStocksQuery.data) ? quickStocksQuery.data : [];
@@ -91,8 +89,8 @@ function PerformanceGallery({ period, onToast }) {
     return () => obs.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const favoriteMutation = useMutation(
-    async ({ ticker, stockId, already }) => {
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ ticker, stockId, already }) => {
       let wlId = quickWatchlistId;
       if (!wlId) {
         const lists = await apiJson('/watchlists/');
@@ -128,34 +126,36 @@ function PerformanceGallery({ period, onToast }) {
         throw err;
       }
     },
-    {
-      onMutate: ({ ticker }) => {
-        setBusyTicker(ticker);
-      },
-      onSuccess: ({ action, wlId, ticker }) => {
-        queryClient.invalidateQueries(queryKeys.watchlists.all());
-        queryClient.invalidateQueries(queryKeys.stocks.inWatchlist(wlId));
-        if (action === 'removed') {
-          notify?.(`Entfernt · ${ticker} aus Quick Insights`, 'info');
-        } else if (action === 'exists') {
-          notify?.(`Bereits vorhanden · ${ticker} in Quick Insights`, 'info');
-        } else {
-          notify?.(`✓ Hinzugefügt · ${ticker} → Quick Insights`, 'info');
-        }
-      },
-      onError: (err, { ticker, already }) => {
-        console.error('Favorite error', err);
-        if (already) {
-          notify?.(`Konnte ${ticker} nicht entfernen`, 'error');
-        } else {
-          notify?.(`Fehler beim Hinzufügen · ${ticker}`, 'error');
-        }
-      },
-      onSettled: () => {
-        setBusyTicker(null);
-      },
+
+    onMutate: ({ ticker }) => {
+      setBusyTicker(ticker);
+    },
+
+    onSuccess: ({ action, wlId, ticker }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.watchlists.all() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.stocks.inWatchlist(wlId) });
+      if (action === 'removed') {
+        notify?.(`Entfernt · ${ticker} aus Quick Insights`, 'info');
+      } else if (action === 'exists') {
+        notify?.(`Bereits vorhanden · ${ticker} in Quick Insights`, 'info');
+      } else {
+        notify?.(`✓ Hinzugefügt · ${ticker} → Quick Insights`, 'info');
+      }
+    },
+
+    onError: (err, { ticker, already }) => {
+      console.error('Favorite error', err);
+      if (already) {
+        notify?.(`Konnte ${ticker} nicht entfernen`, 'error');
+      } else {
+        notify?.(`Fehler beim Hinzufügen · ${ticker}`, 'error');
+      }
+    },
+
+    onSettled: () => {
+      setBusyTicker(null);
     }
-  );
+  });
 
   if (isLoading && !items.length) return <div className="loading">Lade…</div>;
   if (error && !items.length) return <div className="empty-state">Konnte Performance nicht laden</div>;

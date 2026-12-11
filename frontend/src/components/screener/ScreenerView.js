@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
 import styles from './ScreenerView.module.css';
@@ -56,15 +56,13 @@ const ScreenerView = () => {
   const [hasLeftShadow, setHasLeftShadow] = useState(false);
   const [hasRightShadow, setHasRightShadow] = useState(false);
 
-  const facetsQuery = useQuery(
-    queryKeys.screener.filters(),
-    ({ signal }) => apiJson('/screener/filters', { signal }),
-    {
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: false,
-    }
-  );
+  const facetsQuery = useQuery({
+    queryKey: queryKeys.screener.filters(),
+    queryFn: ({ signal }) => apiJson('/screener/filters', { signal }),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false
+  });
 
   const facets = useMemo(() => {
     const data = facetsQuery.data;
@@ -91,15 +89,13 @@ const ScreenerView = () => {
     return params.toString();
   }, [filters, page, pageSize, sort, order]);
 
-  const runQuery = useQuery(
-    queryKeys.screener.run(queryString),
-    ({ signal }) => apiJson(`/screener/run?${queryString}`, { signal }),
-    {
-      keepPreviousData: true,
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const runQuery = useQuery({
+    queryKey: queryKeys.screener.run(queryString),
+    queryFn: ({ signal }) => apiJson(`/screener/run?${queryString}`, { signal }),
+    placeholderData: keepPreviousData,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const results = useMemo(
     () => (Array.isArray(runQuery.data?.results) ? runQuery.data.results : []),

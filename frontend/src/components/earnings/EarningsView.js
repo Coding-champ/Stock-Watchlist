@@ -121,14 +121,12 @@ const formatDateShort = (d) => new Date(d).toLocaleDateString();
 const EarningsView = () => {
   const [groupByDate, setGroupByDate] = useState(false);
 
-  const stocksQuery = useQuery(
-    queryKeys.stocks.list({ limit: 100 }),
-    ({ signal }) => apiJson('/stocks?limit=100', { signal }),
-    {
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const stocksQuery = useQuery({
+    queryKey: queryKeys.stocks.list({ limit: 100 }),
+    queryFn: ({ signal }) => apiJson('/stocks?limit=100', { signal }),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const stocks = useMemo(
     () => (Array.isArray(stocksQuery.data) ? stocksQuery.data : []),

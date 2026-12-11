@@ -31,32 +31,36 @@ export function useInvestmentCheck({ showToast: propShowToast, initialIdentifier
     }
   }, [initialIdentifier]);
 
-  const portfolioQuery = useQuery(
-    queryKeys.portfolio.detail(),
-    ({ signal }) => apiJson('/portfolio', { signal }),
-    {
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-      onError: (error) => {
-        console.error('Error loading portfolio gate:', error);
-        notify?.('Portfolio-Status konnte nicht geprüft werden', 'error');
-      },
+  const portfolioQuery = useQuery({
+    queryKey: queryKeys.portfolio.detail(),
+    queryFn: ({ signal }) => apiJson('/portfolio', { signal }),
+
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (portfolioQuery.error) {
+      console.error('Error loading portfolio gate:', portfolioQuery.error);
+      notify?.('Portfolio-Status konnte nicht geprüft werden', 'error');
     }
-  );
+  }, [portfolioQuery.error, notify]);
 
   const hasPortfolioHoldings = Array.isArray(portfolioQuery.data?.holdings) && portfolioQuery.data.holdings.length > 0;
 
-  const runCheckMutation = useMutation(async ({ id, qty }) => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-    try {
-      return await apiJson('/investment-check', {
-        method: 'POST',
-        body: { identifier: id, quantity: qty },
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
+  const runCheckMutation = useMutation({
+    mutationFn: async ({ id, qty }) => {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 60000);
+      try {
+        return await apiJson('/investment-check', {
+          method: 'POST',
+          body: { identifier: id, quantity: qty },
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
     }
   });
 
@@ -109,7 +113,7 @@ export function useInvestmentCheck({ showToast: propShowToast, initialIdentifier
     quantity,
     setQuantity,
     result,
-    loading: runCheckMutation.isLoading,
+    loading: runCheckMutation.isPending,
     portfolioLoading: portfolioQuery.isLoading,
     hasPortfolioHoldings,
     runCheck,

@@ -77,9 +77,9 @@ export function useApi() {
     try {
       // Use React Query for GET requests to leverage caching and deduplication
       if (useCache && method === 'GET') {
-        const data = await queryClient.fetchQuery(
-          ['api', url],
-          async () => {
+        const data = await queryClient.fetchQuery({
+          queryKey: ['api', url],
+          queryFn: async () => {
             const response = await fetch(url, fetchOptions);
             if (!response.ok) {
               const message = await errorFromResponse(response);
@@ -87,8 +87,8 @@ export function useApi() {
             }
             return response.json();
           },
-          { staleTime }
-        );
+          staleTime,
+        });
         return data;
       }
 
@@ -105,7 +105,9 @@ export function useApi() {
       // Invalidate related cache entries after mutations
       if (method !== 'GET') {
         // Invalidate all queries that start with the endpoint
-        await queryClient.invalidateQueries(['api', `${API_BASE}${endpoint.split('?')[0]}`]);
+        await queryClient.invalidateQueries({
+          queryKey: ['api', `${API_BASE}${endpoint.split('?')[0]}`],
+        });
       }
 
       return data;

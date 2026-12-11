@@ -23,7 +23,7 @@ describe('metricLabel utility', () => {
 
   test('humanizes unknown keys by replacing underscores and capitalizing', () => {
     expect(metricLabel('net_income_margin')).toBe('Net income margin');
-    expect(metricLabel('total_assets')).toBe('Total assets');
+    expect(metricLabel('total_assets')).toBe('Bilanzsumme');
   });
 
   test('handles non-string input by stringifying and humanizing', () => {

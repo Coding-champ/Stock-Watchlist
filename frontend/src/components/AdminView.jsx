@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
@@ -27,145 +27,153 @@ function AdminView({ showToast: propShowToast }) {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm);
 
-  const assetsQuery = useQuery(
-    queryKeys.admin.assets(includeArchived),
-    ({ signal }) => apiJson(`/admin/assets?include_archived=${includeArchived}`, { signal }),
-    {
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-      onSuccess: () => {
-        setSelectedIds([]);
-      },
-      onError: (error) => {
-        console.error('Admin assets could not be loaded:', error);
-        notify('Assets konnten nicht geladen werden', 'error');
-      },
+  const assetsQuery = useQuery({
+    queryKey: queryKeys.admin.assets(includeArchived),
+    queryFn: ({ signal }) => apiJson(`/admin/assets?include_archived=${includeArchived}`, { signal }),
+
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (assetsQuery.isSuccess) {
+      setSelectedIds([]);
     }
-  );
+  }, [assetsQuery.dataUpdatedAt, assetsQuery.isSuccess]);
+
+  useEffect(() => {
+    if (assetsQuery.error) {
+      console.error('Admin assets could not be loaded:', assetsQuery.error);
+      notify('Assets konnten nicht geladen werden', 'error');
+    }
+  }, [assetsQuery.error, notify]);
 
   const assets = useMemo(() => assetsQuery.data?.items || [], [assetsQuery.data]);
   const loading = assetsQuery.isLoading;
 
-  const invalidateAssets = () => queryClient.invalidateQueries(queryKeys.admin.assetsRoot());
+  const invalidateAssets = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.assetsRoot() });
 
-  const reloadSelectedMutation = useMutation(
-    (stockIds) =>
+  const reloadSelectedMutation = useMutation({
+    mutationFn: (stockIds) =>
       apiJson('/admin/assets/reload-selected', {
         method: 'POST',
         body: { stock_ids: stockIds },
       }),
-    {
-      onSuccess: (result) => {
-        invalidateAssets();
-        if (result?.failed) {
-          notify(`${result.refreshed} ausgewählte Assets geladen, ${result.failed} fehlgeschlagen`, 'warning');
-        } else {
-          notify(`${result?.refreshed || 0} ausgewählte Assets erfolgreich neu geladen`, 'success');
-        }
-      },
-      onError: (error) => {
-        notify(`Reload selected fehlgeschlagen: ${error.message}`, 'error');
-      },
-    }
-  );
 
-  const reloadAllMutation = useMutation(
-    () => apiJson('/admin/assets/reload-all', { method: 'POST' }),
-    {
-      onSuccess: (result) => {
-        invalidateAssets();
-        if (result?.failed) {
-          notify(`${result.refreshed} Assets geladen, ${result.failed} fehlgeschlagen`, 'warning');
-        } else {
-          notify(`${result?.refreshed || 0} Assets erfolgreich neu geladen`, 'success');
-        }
-      },
-      onError: (error) => {
-        notify(`Reload all fehlgeschlagen: ${error.message}`, 'error');
-      },
-    }
-  );
+    onSuccess: (result) => {
+      invalidateAssets();
+      if (result?.failed) {
+        notify(`${result.refreshed} ausgewählte Assets geladen, ${result.failed} fehlgeschlagen`, 'warning');
+      } else {
+        notify(`${result?.refreshed || 0} ausgewählte Assets erfolgreich neu geladen`, 'success');
+      }
+    },
 
-  const reloadAssetMutation = useMutation(
-    (asset) => apiJson(`/admin/assets/${asset.id}/reload`, { method: 'POST' }),
-    {
-      onMutate: (asset) => setBusyId(asset.id),
-      onSuccess: (_, asset) => {
-        invalidateAssets();
-        notify(`Daten für ${asset.ticker_symbol} wurden neu geladen`, 'success');
-      },
-      onError: (error) => {
-        notify(`Reload fehlgeschlagen: ${error.message}`, 'error');
-      },
-      onSettled: () => setBusyId(null),
+    onError: (error) => {
+      notify(`Reload selected fehlgeschlagen: ${error.message}`, 'error');
     }
-  );
+  });
 
-  const archiveAssetMutation = useMutation(
-    (asset) => apiJson(`/admin/assets/${asset.id}`, { method: 'DELETE' }),
-    {
-      onMutate: (asset) => setBusyId(asset.id),
-      onSuccess: (_, asset) => {
-        invalidateAssets();
-        notify(`${asset.name} wurde archiviert`, 'success');
-      },
-      onError: () => {
-        notify('Asset konnte nicht archiviert werden', 'error');
-      },
-      onSettled: () => setBusyId(null),
+  const reloadAllMutation = useMutation({
+    mutationFn: () => apiJson('/admin/assets/reload-all', { method: 'POST' }),
+
+    onSuccess: (result) => {
+      invalidateAssets();
+      if (result?.failed) {
+        notify(`${result.refreshed} Assets geladen, ${result.failed} fehlgeschlagen`, 'warning');
+      } else {
+        notify(`${result?.refreshed || 0} Assets erfolgreich neu geladen`, 'success');
+      }
+    },
+
+    onError: (error) => {
+      notify(`Reload all fehlgeschlagen: ${error.message}`, 'error');
     }
-  );
+  });
 
-  const restoreAssetMutation = useMutation(
-    (asset) => apiJson(`/admin/assets/${asset.id}/restore`, { method: 'POST' }),
-    {
-      onMutate: (asset) => setBusyId(asset.id),
-      onSuccess: (_, asset) => {
-        invalidateAssets();
-        notify(`${asset.name} wurde wieder aktiviert`, 'success');
-      },
-      onError: () => {
-        notify('Asset konnte nicht aktiviert werden', 'error');
-      },
-      onSettled: () => setBusyId(null),
-    }
-  );
+  const reloadAssetMutation = useMutation({
+    mutationFn: (asset) => apiJson(`/admin/assets/${asset.id}/reload`, { method: 'POST' }),
+    onMutate: (asset) => setBusyId(asset.id),
 
-  const importAssetMutation = useMutation(
-    (tickerSymbol) =>
+    onSuccess: (_, asset) => {
+      invalidateAssets();
+      notify(`Daten für ${asset.ticker_symbol} wurden neu geladen`, 'success');
+    },
+
+    onError: (error) => {
+      notify(`Reload fehlgeschlagen: ${error.message}`, 'error');
+    },
+
+    onSettled: () => setBusyId(null)
+  });
+
+  const archiveAssetMutation = useMutation({
+    mutationFn: (asset) => apiJson(`/admin/assets/${asset.id}`, { method: 'DELETE' }),
+    onMutate: (asset) => setBusyId(asset.id),
+
+    onSuccess: (_, asset) => {
+      invalidateAssets();
+      notify(`${asset.name} wurde archiviert`, 'success');
+    },
+
+    onError: () => {
+      notify('Asset konnte nicht archiviert werden', 'error');
+    },
+
+    onSettled: () => setBusyId(null)
+  });
+
+  const restoreAssetMutation = useMutation({
+    mutationFn: (asset) => apiJson(`/admin/assets/${asset.id}/restore`, { method: 'POST' }),
+    onMutate: (asset) => setBusyId(asset.id),
+
+    onSuccess: (_, asset) => {
+      invalidateAssets();
+      notify(`${asset.name} wurde wieder aktiviert`, 'success');
+    },
+
+    onError: () => {
+      notify('Asset konnte nicht aktiviert werden', 'error');
+    },
+
+    onSettled: () => setBusyId(null)
+  });
+
+  const importAssetMutation = useMutation({
+    mutationFn: (tickerSymbol) =>
       apiJson('/admin/assets/import', {
         method: 'POST',
         body: { ticker_symbol: tickerSymbol, period: 'max', interval: '1d' },
       }),
-    {
-      onSuccess: () => {
-        setTicker('');
-        invalidateAssets();
-        notify('Asset und Historie wurden importiert', 'success');
-      },
-      onError: (error) => {
-        notify(`Import fehlgeschlagen: ${error.message}`, 'error');
-      },
-    }
-  );
 
-  const saveAssetMutation = useMutation(
-    ({ id, payload }) =>
+    onSuccess: () => {
+      setTicker('');
+      invalidateAssets();
+      notify('Asset und Historie wurden importiert', 'success');
+    },
+
+    onError: (error) => {
+      notify(`Import fehlgeschlagen: ${error.message}`, 'error');
+    }
+  });
+
+  const saveAssetMutation = useMutation({
+    mutationFn: ({ id, payload }) =>
       apiJson(`/admin/assets/${id}`, {
         method: 'PUT',
         body: payload,
       }),
-    {
-      onSuccess: () => {
-        setEditing(null);
-        invalidateAssets();
-        notify('Asset gespeichert', 'success');
-      },
-      onError: () => {
-        notify('Asset konnte nicht gespeichert werden', 'error');
-      },
+
+    onSuccess: () => {
+      setEditing(null);
+      invalidateAssets();
+      notify('Asset gespeichert', 'success');
+    },
+
+    onError: () => {
+      notify('Asset konnte nicht gespeichert werden', 'error');
     }
-  );
+  });
 
   const toggleSelected = (assetId) => {
     setSelectedIds((current) => (current.includes(assetId)
@@ -219,9 +227,9 @@ function AdminView({ showToast: propShowToast }) {
     saveAssetMutation.mutate({ id: editing.id, payload: form });
   };
 
-  const reloadingAll = reloadAllMutation.isLoading;
-  const reloadingSelected = reloadSelectedMutation.isLoading;
-  const importing = importAssetMutation.isLoading;
+  const reloadingAll = reloadAllMutation.isPending;
+  const reloadingSelected = reloadSelectedMutation.isPending;
+  const importing = importAssetMutation.isPending;
 
   return (
     <main className={`layout__content ${styles.adminView}`}>
@@ -298,7 +306,7 @@ function AdminView({ showToast: propShowToast }) {
             {Object.keys(form).map((field) => (
               <label className={styles.field} key={field}><span>{field.replace('_', ' ')}</span><input value={form[field]} onChange={(event) => setForm({ ...form, [field]: event.target.value })} /></label>
             ))}
-            <div className={styles.modalActions}><button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>Abbrechen</button><button type="submit" className="btn" disabled={saveAssetMutation.isLoading}>Speichern</button></div>
+            <div className={styles.modalActions}><button type="button" className="btn btn--ghost" onClick={() => setEditing(null)}>Abbrechen</button><button type="submit" className="btn" disabled={saveAssetMutation.isPending}>Speichern</button></div>
           </form>
         </div>
       )}

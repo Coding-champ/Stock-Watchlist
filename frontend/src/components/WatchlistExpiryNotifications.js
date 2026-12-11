@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
@@ -9,21 +9,23 @@ function WatchlistExpiryNotifications({ onResolved }) {
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
 
-  const notificationsQuery = useQuery(
-    queryKeys.expiry.notifications(),
-    ({ signal }) => apiJson('/watchlist-expiry/notifications', { signal }),
-    {
-      staleTime: 30 * 1000,
-      refetchInterval: 60 * 1000,
-      refetchOnWindowFocus: false,
-      onError: (loadError) => {
-        console.error('Error loading watchlist expiry notifications:', loadError);
-      },
-    }
-  );
+  const notificationsQuery = useQuery({
+    queryKey: queryKeys.expiry.notifications(),
+    queryFn: ({ signal }) => apiJson('/watchlist-expiry/notifications', { signal }),
 
-  const resolveMutation = useMutation(
-    ({ notificationId, action, expiryDate }) =>
+    staleTime: 30 * 1000,
+    refetchInterval: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (notificationsQuery.error) {
+      console.error('Error loading watchlist expiry notifications:', notificationsQuery.error);
+    }
+  }, [notificationsQuery.error]);
+
+  const resolveMutation = useMutation({
+    mutationFn: ({ notificationId, action, expiryDate }) =>
       apiJson(`/watchlist-expiry/notifications/${notificationId}/resolve`, {
         method: 'POST',
         body: {
@@ -31,22 +33,22 @@ function WatchlistExpiryNotifications({ onResolved }) {
           expiry_date: expiryDate ? new Date(`${expiryDate}T23:59:59`).toISOString() : null,
         },
       }),
-    {
-      onSuccess: (_, { notificationId }) => {
-        queryClient.setQueryData(queryKeys.expiry.notifications(), (current) =>
-          Array.isArray(current) ? current.filter((item) => item.id !== notificationId) : current
-        );
-        setRescheduleId(null);
-        setNewDate('');
-        setError('');
-        onResolved?.();
-      },
-      onError: (resolveError) => {
-        console.error('Error resolving watchlist expiry notification:', resolveError);
-        setError('Die Entscheidung konnte nicht gespeichert werden.');
-      },
+
+    onSuccess: (_, { notificationId }) => {
+      queryClient.setQueryData(queryKeys.expiry.notifications(), (current) =>
+        Array.isArray(current) ? current.filter((item) => item.id !== notificationId) : current
+      );
+      setRescheduleId(null);
+      setNewDate('');
+      setError('');
+      onResolved?.();
+    },
+
+    onError: (resolveError) => {
+      console.error('Error resolving watchlist expiry notification:', resolveError);
+      setError('Die Entscheidung konnte nicht gespeichert werden.');
     }
-  );
+  });
 
   const notifications = Array.isArray(notificationsQuery.data) ? notificationsQuery.data : [];
   if (notifications.length === 0) return null;
@@ -66,7 +68,7 @@ function WatchlistExpiryNotifications({ onResolved }) {
                 <button
                   type="button"
                   className="btn btn-danger"
-                  disabled={resolveMutation.isLoading}
+                  disabled={resolveMutation.isPending}
                   onClick={() => resolveMutation.mutate({ notificationId: notification.id, action: 'remove', expiryDate: null })}
                 >
                   Entfernen
@@ -74,7 +76,7 @@ function WatchlistExpiryNotifications({ onResolved }) {
                 <button
                   type="button"
                   className="btn"
-                  disabled={resolveMutation.isLoading}
+                  disabled={resolveMutation.isPending}
                   onClick={() => resolveMutation.mutate({ notificationId: notification.id, action: 'disable', expiryDate: null })}
                 >
                   Behalten und deaktivieren
@@ -91,7 +93,7 @@ function WatchlistExpiryNotifications({ onResolved }) {
                     <button
                       type="button"
                       className="btn btn-primary"
-                      disabled={!newDate || resolveMutation.isLoading}
+                      disabled={!newDate || resolveMutation.isPending}
                       onClick={() => resolveMutation.mutate({ notificationId: notification.id, action: 'reschedule', expiryDate: newDate })}
                     >
                       Neues Datum speichern

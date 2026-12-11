@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
@@ -40,78 +40,80 @@ function PortfolioView({ showToast: propShowToast, onOpenStock, onOpenInvestment
   const [buyingHolding, setBuyingHolding] = useState(null);
   const [buyForm, setBuyForm] = useState({ quantity: '', purchase_price: '' });
 
-  const portfolioQuery = useQuery(
-    queryKeys.portfolio.detail(),
-    ({ signal }) => apiJson('/portfolio', { signal }),
-    {
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-      onError: (error) => {
-        console.error('Error loading portfolio:', error);
-        notify('Portfolio konnte nicht geladen werden', 'error');
-      },
-    }
-  );
+  const portfolioQuery = useQuery({
+    queryKey: queryKeys.portfolio.detail(),
+    queryFn: ({ signal }) => apiJson('/portfolio', { signal }),
 
-  const createHoldingMutation = useMutation(
-    (payload) =>
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (portfolioQuery.error) {
+      console.error('Error loading portfolio:', portfolioQuery.error);
+      notify('Portfolio konnte nicht geladen werden', 'error');
+    }
+  }, [portfolioQuery.error, notify]);
+
+  const createHoldingMutation = useMutation({
+    mutationFn: (payload) =>
       apiJson('/portfolio/holdings', {
         method: 'POST',
         body: payload,
       }),
-    {
-      onSuccess: () => {
-        setForm(createEmptyForm());
-        notify('Position im Portfolio gespeichert', 'success');
-        queryClient.invalidateQueries(queryKeys.portfolio.detail());
-      },
-      onError: (error) => {
-        console.error('Error creating portfolio holding:', error);
-        notify(error.message || 'Position konnte nicht gespeichert werden', 'error');
-      },
-    }
-  );
 
-  const buyHoldingMutation = useMutation(
-    ({ holdingId, payload }) =>
+    onSuccess: () => {
+      setForm(createEmptyForm());
+      notify('Position im Portfolio gespeichert', 'success');
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolio.detail() });
+    },
+
+    onError: (error) => {
+      console.error('Error creating portfolio holding:', error);
+      notify(error.message || 'Position konnte nicht gespeichert werden', 'error');
+    }
+  });
+
+  const buyHoldingMutation = useMutation({
+    mutationFn: ({ holdingId, payload }) =>
       apiJson(`/portfolio/holdings/${holdingId}/buy`, {
         method: 'POST',
         body: payload,
       }),
-    {
-      onSuccess: () => {
-        setBuyingHolding(null);
-        setBuyForm({ quantity: '', purchase_price: '' });
-        notify('Nachkauf gespeichert und Einstand gewichtet gemittelt', 'success');
-        queryClient.invalidateQueries(queryKeys.portfolio.detail());
-      },
-      onError: (error) => {
-        console.error('Error buying portfolio holding:', error);
-        notify(error.message || 'Nachkauf konnte nicht gespeichert werden', 'error');
-      },
-    }
-  );
 
-  const deleteHoldingMutation = useMutation(
-    (holdingId) =>
+    onSuccess: () => {
+      setBuyingHolding(null);
+      setBuyForm({ quantity: '', purchase_price: '' });
+      notify('Nachkauf gespeichert und Einstand gewichtet gemittelt', 'success');
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolio.detail() });
+    },
+
+    onError: (error) => {
+      console.error('Error buying portfolio holding:', error);
+      notify(error.message || 'Nachkauf konnte nicht gespeichert werden', 'error');
+    }
+  });
+
+  const deleteHoldingMutation = useMutation({
+    mutationFn: (holdingId) =>
       apiJson(`/portfolio/holdings/${holdingId}`, {
         method: 'DELETE',
       }),
-    {
-      onSuccess: () => {
-        notify('Position gelöscht', 'success');
-        queryClient.invalidateQueries(queryKeys.portfolio.detail());
-      },
-      onError: (error) => {
-        console.error('Error deleting portfolio holding:', error);
-        notify(error.message || 'Position konnte nicht gelöscht werden', 'error');
-      },
+
+    onSuccess: () => {
+      notify('Position gelöscht', 'success');
+      queryClient.invalidateQueries({ queryKey: queryKeys.portfolio.detail() });
+    },
+
+    onError: (error) => {
+      console.error('Error deleting portfolio holding:', error);
+      notify(error.message || 'Position konnte nicht gelöscht werden', 'error');
     }
-  );
+  });
 
   const portfolio = portfolioQuery.data || null;
   const loading = portfolioQuery.isLoading;
-  const saving = createHoldingMutation.isLoading || buyHoldingMutation.isLoading;
+  const saving = createHoldingMutation.isPending || buyHoldingMutation.isPending;
 
   const submit = (event) => {
     event.preventDefault();
@@ -241,7 +243,7 @@ function PortfolioView({ showToast: propShowToast, onOpenStock, onOpenInvestment
                         <div className={styles.actions}>
                           <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonPrimary}`} type="button" onClick={() => onOpenInvestmentCheck?.(holding.ticker_symbol)}>Check</button>
                           <button className={`${styles.button} ${styles.buttonSmall}`} type="button" onClick={() => setBuyingHolding(holding)}>Nachkauf</button>
-                          <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonDanger}`} type="button" disabled={deleteHoldingMutation.isLoading} onClick={() => deleteHolding(holding)}>Löschen</button>
+                          <button className={`${styles.button} ${styles.buttonSmall} ${styles.buttonDanger}`} type="button" disabled={deleteHoldingMutation.isPending} onClick={() => deleteHolding(holding)}>Löschen</button>
                         </div>
                       )}
                     </td>

@@ -13,16 +13,14 @@ import styles from './DrawdownChartTooltip.module.css';
 function DrawdownChartTooltip({ stockId, maxDrawdown, children }) {
   const [showTooltip, setShowTooltip] = useState(false);
 
-  const chartQuery = useQuery(
-    queryKeys.stocks.chart(stockId, { period: '1y', interval: '1d' }),
-    ({ signal }) => apiJson(`/stock-data/${stockId}/chart?period=1y&interval=1d`, { signal }),
-    {
-      enabled: showTooltip && Boolean(stockId),
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: false,
-    }
-  );
+  const chartQuery = useQuery({
+    queryKey: queryKeys.stocks.chart(stockId, { period: '1y', interval: '1d' }),
+    queryFn: ({ signal }) => apiJson(`/stock-data/${stockId}/chart?period=1y&interval=1d`, { signal }),
+    enabled: showTooltip && Boolean(stockId),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false
+  });
 
   const drawdownData = useMemo(() => {
     const chartData = chartQuery.data;

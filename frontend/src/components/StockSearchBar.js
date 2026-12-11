@@ -27,15 +27,13 @@ function StockSearchBar({ onStockSelect, placeholder = 'Aktie suchen...' }) {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  const searchQueryHook = useQuery(
-    queryKeys.stocks.search(debouncedQuery, 10),
-    ({ signal }) => apiJson(`/stocks/search-db/?q=${encodeURIComponent(debouncedQuery)}&limit=10`, { signal }),
-    {
-      enabled: Boolean(debouncedQuery),
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const searchQueryHook = useQuery({
+    queryKey: queryKeys.stocks.search(debouncedQuery, 10),
+    queryFn: ({ signal }) => apiJson(`/stocks/search-db/?q=${encodeURIComponent(debouncedQuery)}&limit=10`, { signal }),
+    enabled: Boolean(debouncedQuery),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const searchResults = useMemo(
     () => (Array.isArray(searchQueryHook.data) ? searchQueryHook.data : []),

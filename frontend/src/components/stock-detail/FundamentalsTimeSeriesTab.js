@@ -56,31 +56,32 @@ function FundamentalsTimeSeriesTab({ stockId }) {
   const [financialPeriod, setFinancialPeriod] = useState('5y');
   const [selectedMetrics, setSelectedMetrics] = useState(DEFAULT_FINANCIAL_METRICS);
 
-  const valuationQuery = useQuery(
-    queryKeys.stocks.timeseries(stockId, { metric: valuationMetric, period: valuationPeriod }),
-    ({ signal }) => {
+  const valuationQuery = useQuery({
+    queryKey: queryKeys.stocks.timeseries(stockId, { metric: valuationMetric, period: valuationPeriod }),
+
+    queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         metric: valuationMetric,
         period: valuationPeriod,
       });
       return apiJson(`/stocks/${stockId}/fundamentals/timeseries?${params}`, { signal });
     },
-    {
-      enabled: Boolean(stockId),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+
+    enabled: Boolean(stockId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const sortedMetricsKey = useMemo(() => [...selectedMetrics].sort().join(','), [selectedMetrics]);
 
-  const financialQuery = useQuery(
-    queryKeys.stocks.timeseries(stockId, {
+  const financialQuery = useQuery({
+    queryKey: queryKeys.stocks.timeseries(stockId, {
       metrics: sortedMetricsKey,
       frequency: financialFrequency,
       period: financialPeriod,
     }),
-    ({ signal }) => {
+
+    queryFn: ({ signal }) => {
       const params = new URLSearchParams({
         metrics: selectedMetrics.join(','),
         frequency: financialFrequency,
@@ -88,12 +89,11 @@ function FundamentalsTimeSeriesTab({ stockId }) {
       });
       return apiJson(`/stocks/${stockId}/fundamentals/timeseries?${params}`, { signal });
     },
-    {
-      enabled: Boolean(stockId && selectedMetrics.length > 0),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+
+    enabled: Boolean(stockId && selectedMetrics.length > 0),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const valuationData = useMemo(
     () =>

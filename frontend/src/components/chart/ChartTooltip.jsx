@@ -27,14 +27,12 @@ export const ChartTooltip = ({
   const isPct = isPercentageView && chartType === CHART_TYPES.LINE;
   
   const pctText = (() => {
-    try {
-      const idx = data && typeof data.displayClose === 'number' ? data.displayClose : null;
-      if (idx != null && isFinite(idx)) {
-        const pct = (idx - 1) * 100;
-        const sign = pct > 0 ? '+' : '';
-        return `${sign}${pct.toFixed(2)}%`;
-      }
-    } catch {}
+    const idx = data && typeof data.displayClose === 'number' ? data.displayClose : null;
+    if (idx != null && Number.isFinite(idx)) {
+      const pct = (idx - 1) * 100;
+      const sign = pct > 0 ? '+' : '';
+      return `${sign}${pct.toFixed(2)}%`;
+    }
     return null;
   })();
 

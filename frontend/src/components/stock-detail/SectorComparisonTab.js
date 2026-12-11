@@ -254,32 +254,32 @@ function SectorComparisonTab({ stockId }) {
   const [perfPeriod, setPerfPeriod] = useState('1m');
   const [compareMode, setCompareMode] = useState('absolute');
 
-  const peersQuery = useQuery(
-    queryKeys.stocks.peers(stockId, { perfPeriod, limit, by, metric }),
-    ({ signal }) =>
+  const peersQuery = useQuery({
+    queryKey: queryKeys.stocks.peers(stockId, { perfPeriod, limit, by, metric }),
+
+    queryFn: ({ signal }) =>
       apiJson(
         `/stocks/${stockId}/peers?perf_period=${encodeURIComponent(perfPeriod)}&limit=${encodeURIComponent(limit)}&by=${encodeURIComponent(by)}&metric=${encodeURIComponent(metric)}`,
         { signal }
       ),
-    {
-      enabled: Boolean(stockId),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+
+    enabled: Boolean(stockId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const startDate = useMemo(() => computePeriodStartDate(perfPeriod), [perfPeriod]);
 
-  const perfQuery = useQuery(
-    queryKeys.stocks.priceHistory(stockId, { startDate }),
-    ({ signal }) =>
+  const perfQuery = useQuery({
+    queryKey: queryKeys.stocks.priceHistory(stockId, { startDate }),
+
+    queryFn: ({ signal }) =>
       apiJson(`/stocks/${stockId}/price-history?start_date=${encodeURIComponent(startDate)}`, { signal }),
-    {
-      enabled: Boolean(stockId),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+
+    enabled: Boolean(stockId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const peers = useMemo(() => peersQuery.data?.peers || [], [peersQuery.data]);
 

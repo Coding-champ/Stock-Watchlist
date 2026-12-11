@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getAlertTypeLabel, getConditionLabel, getUnitForAlertType, formatNumber } from '../../utils/currencyUtils';
 import { useAlerts } from '../../hooks/useAlerts';
@@ -14,18 +14,20 @@ function AlertsView({ showToast: propShowToast }) {
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'inactive', 'triggered'
   const [sortBy, setSortBy] = useState('created'); // 'created', 'triggered', 'stock', 'type'
 
-  const watchlistsQuery = useQuery(
-    queryKeys.watchlists.all(),
-    ({ signal }) => apiJson('/watchlists/', { signal }),
-    {
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-      onError: (error) => {
-        console.error('Error loading watchlists for alerts:', error);
-        notify('Fehler beim Laden der Daten', 'error');
-      },
+  const watchlistsQuery = useQuery({
+    queryKey: queryKeys.watchlists.all(),
+    queryFn: ({ signal }) => apiJson('/watchlists/', { signal }),
+
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (watchlistsQuery.error) {
+      console.error('Error loading watchlists for alerts:', watchlistsQuery.error);
+      notify('Fehler beim Laden der Daten', 'error');
     }
-  );
+  }, [watchlistsQuery.error, notify]);
 
   const stocks = useMemo(() => {
     const stockLookup = {};

@@ -1,11 +1,12 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import StockTable from '../../components/StockTable';
 
 // Mock global fetch used by StockTable for sparklines and extended data
 beforeEach(() => {
-  global.fetch = jest.fn((url) => {
+  global.fetch = vi.fn((url) => {
     if (String(url).includes('/stocks/1/price-history')) {
       return Promise.resolve({
         ok: true,
@@ -29,11 +30,11 @@ beforeEach(() => {
 
 afterEach(() => {
   global.fetch = undefined;
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
 
 test('renders BMW.DE with euro currency symbol and localized quote type', async () => {
-  jest.spyOn(Date, 'now').mockReturnValue(new Date('2024-01-03T12:00:00').getTime());
+  vi.spyOn(Date, 'now').mockReturnValue(new Date('2024-01-03T12:00:00').getTime());
 
   const stock = {
     id: 1,

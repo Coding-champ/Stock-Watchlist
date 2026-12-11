@@ -1,5 +1,13 @@
 # Change Log
 
+### 2026-12-11 (Priorität 4: Frontend-Toolchain, Laufzeiten & Abhängigkeiten)
+
+- **Frontend-Toolchain modernisiert**: Create React App durch Vite ersetzt; Produktionsausgabe bleibt in `build`, API-Proxy und Kompatibilität mit bestehenden API-Umgebungsvariablen bleiben erhalten.
+- **Test-Infrastruktur erneuert**: Jest durch Vitest ersetzt, bestehende Tests migriert und kritische Nutzerflüsse für Watchlists, Screener, Portfolio, Alarme und Investment-Check ergänzt.
+- **React Query v5 eingeführt**: Hooks und Mutationen auf die Objekt-API migriert; Lade-, Fehler-, Cache- und Toast-Verhalten beibehalten.
+- **Laufzeiten und Abhängigkeiten aktualisiert**: Python 3.14 und Node.js 26 für Entwicklung und CI festgelegt, Python-Abhängigkeiten reproduzierbar gelockt sowie Python- und npm-Sicherheitsprüfungen in die CI aufgenommen.
+- **Validierung**: 68 Backend-Tests und 31 Frontend-Tests bestanden; Frontend-Lint und Produktions-Build erfolgreich, `npm audit` ohne bekannte Schwachstellen.
+
 ### 2026-12-11 (Phase D: Stock-Routen-Aufteilung & Service-Extraktion)
 
 - **Stock-Routen modularisiert**: `routes/stocks.py` ist jetzt ein schlanker `/stocks`-Aggregator für spezialisierte Sub-Router für CRUD, Watchlist-Operationen, Marktdaten, Fundamentals/Peers und Analytics; bestehende Pfade und OpenAPI-Verträge bleiben unverändert.

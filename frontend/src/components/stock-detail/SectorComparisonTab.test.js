@@ -1,12 +1,10 @@
+import { vi } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import SectorComparisonTab from './SectorComparisonTab';
 
-// Recharts uses ResizeObserver which isn't provided by jsdom in the test
-// environment. Provide a minimal mock so ResponsiveContainer doesn't throw.
 beforeAll(() => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   class MockResizeObserver {
     constructor(callback) { this.callback = callback; }
     observe() {}
@@ -19,7 +17,7 @@ beforeAll(() => {
 
 
 beforeEach(() => {
-  global.fetch = jest.fn((url) => {
+  global.fetch = vi.fn((url) => {
     // Return a mocked peers response for any request
     return Promise.resolve({
       ok: true,

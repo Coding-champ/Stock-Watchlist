@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -9,9 +10,8 @@ const originalFetch = global.fetch;
 afterEach(() => {
   global.fetch = originalFetch;
 });
-
 test('applies the API base only once when fetching a query', async () => {
-  global.fetch = jest.fn().mockResolvedValue({
+  global.fetch = vi.fn().mockResolvedValue({
     ok: true,
     status: 200,
     text: () => Promise.resolve('[]'),

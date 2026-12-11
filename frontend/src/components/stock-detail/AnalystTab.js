@@ -23,15 +23,13 @@ function getRatingModifier(rating) {
 }
 
 function AnalystTab({ stockId }) {
-  const { data: analystData, isLoading, error } = useQuery(
-    queryKeys.stocks.analyst(stockId),
-    ({ signal }) => apiJson(`/stocks/${stockId}/analyst-ratings`, { signal }),
-    {
-      enabled: Boolean(stockId),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-    }
-  );
+  const { data: analystData, isLoading, error } = useQuery({
+    queryKey: queryKeys.stocks.analyst(stockId),
+    queryFn: ({ signal }) => apiJson(`/stocks/${stockId}/analyst-ratings`, { signal }),
+    enabled: Boolean(stockId),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false
+  });
 
   const latestDateFormatted = (() => {
     const rawDate = analystData?.recommendations?.latest_date;

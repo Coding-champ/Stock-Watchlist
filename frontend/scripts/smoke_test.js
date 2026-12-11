@@ -1,7 +1,7 @@
 const http = require('http');
 const https = require('https');
 
-const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:3000/api';
+const API_BASE = process.env.VITE_API_BASE || process.env.REACT_APP_API_BASE || 'http://localhost:5173/api';
 
 const endpoints = [
   '/health',           // optional health endpoint

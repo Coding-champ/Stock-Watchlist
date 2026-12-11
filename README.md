@@ -87,9 +87,9 @@ Hinweis: Sektor-/Themen-Indizes ohne führendes `^` werden (sofern als handelbar
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.14
 - PostgreSQL database
-- Node.js 14+ and npm (for frontend development)
+- Node.js 26 LTS and npm (for frontend development)
 
 ### Setup
 
@@ -99,9 +99,27 @@ git clone https://github.com/Coding-champ/Stock-Watchlist.git
 cd Stock-Watchlist
 ```
 
-2. Install backend dependencies:
+2. Create and activate a Python 3.14 virtual environment, then install the locked backend dependencies:
 ```bash
-pip install -r requirements.txt
+# Windows:
+py -3.14 -m venv .venv
+# macOS/Linux: python3.14 -m venv .venv
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS/Linux:
+source .venv/bin/activate
+python -m pip install --require-hashes -r requirements.txt
+```
+
+For development and tests, install the development lock instead:
+```bash
+python -m pip install --require-hashes -r requirements-dev.txt
+```
+
+After changing dependency inputs, regenerate both locks with:
+```bash
+pip-compile --upgrade --allow-unsafe --generate-hashes --output-file=requirements.txt requirements.in
+pip-compile --upgrade --allow-unsafe --generate-hashes --output-file=requirements-dev.txt requirements-dev.in
 ```
 
 3. Configure database:

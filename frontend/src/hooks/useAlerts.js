@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson } from './useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
@@ -17,19 +17,23 @@ export function useAlerts(stockId = null, showToast = null, options = {}) {
 
   const endpoint = stockId ? `/alerts/?stock_id=${stockId}` : '/alerts/';
 
-  const alertsQuery = useQuery(
-    queryKeys.alerts.list(stockId),
-    ({ signal }) => apiJson(endpoint, { signal }),
-    {
-      enabled,
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-      onError: () => notify('Fehler beim Laden der Alarme', 'error'),
+  const alertsQuery = useQuery({
+    queryKey: queryKeys.alerts.list(stockId),
+    queryFn: ({ signal }) => apiJson(endpoint, { signal }),
+
+    enabled,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (alertsQuery.error) {
+      notify('Fehler beim Laden der Alarme', 'error');
     }
-  );
+  }, [alertsQuery.error, notify]);
 
   const invalidateAlerts = useCallback(
-    () => queryClient.invalidateQueries(queryKeys.alerts.root()),
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.alerts.root() }),
     [queryClient]
   );
 
@@ -39,77 +43,73 @@ export function useAlerts(stockId = null, showToast = null, options = {}) {
     return result.data || [];
   }, [alertsQuery]);
 
-  const toggleMutation = useMutation(
-    (alert) =>
+  const toggleMutation = useMutation({
+    mutationFn: (alert) =>
       apiJson(`/alerts/${alert.id}`, {
         method: 'PUT',
         body: { is_active: !alert.is_active },
       }),
-    {
-      onSuccess: (_, alert) => {
-        invalidateAlerts();
-        notify(`Alarm ${alert.is_active ? 'deaktiviert' : 'aktiviert'}`, 'success');
-      },
-      onError: () => notify('Fehler beim Aktualisieren des Alarms', 'error'),
-    }
-  );
 
-  const deleteMutation = useMutation(
-    (alertId) => apiJson(`/alerts/${alertId}`, { method: 'DELETE' }),
-    {
-      onSuccess: () => {
-        invalidateAlerts();
-        notify('Alarm gelöscht', 'success');
-      },
-      onError: () => notify('Fehler beim Löschen des Alarms', 'error'),
-    }
-  );
+    onSuccess: (_, alert) => {
+      invalidateAlerts();
+      notify(`Alarm ${alert.is_active ? 'deaktiviert' : 'aktiviert'}`, 'success');
+    },
 
-  const createMutation = useMutation(
-    (alertData) =>
+    onError: () => notify('Fehler beim Aktualisieren des Alarms', 'error')
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (alertId) => apiJson(`/alerts/${alertId}`, { method: 'DELETE' }),
+
+    onSuccess: () => {
+      invalidateAlerts();
+      notify('Alarm gelöscht', 'success');
+    },
+
+    onError: () => notify('Fehler beim Löschen des Alarms', 'error')
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (alertData) =>
       apiJson('/alerts/', {
         method: 'POST',
         body: alertData,
       }),
-    {
-      onSuccess: () => {
-        invalidateAlerts();
-        notify('Alarm erstellt', 'success');
-      },
-      onError: () => notify('Fehler beim Erstellen des Alarms', 'error'),
-    }
-  );
 
-  const updateMutation = useMutation(
-    ({ alertId, alertData }) =>
+    onSuccess: () => {
+      invalidateAlerts();
+      notify('Alarm erstellt', 'success');
+    },
+
+    onError: () => notify('Fehler beim Erstellen des Alarms', 'error')
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ alertId, alertData }) =>
       apiJson(`/alerts/${alertId}`, {
         method: 'PUT',
         body: alertData,
       }),
-    {
-      onSuccess: () => {
-        invalidateAlerts();
-        notify('Alarm aktualisiert', 'success');
-      },
-      onError: () => notify('Fehler beim Aktualisieren des Alarms', 'error'),
-    }
-  );
 
-  const checkAllMutation = useMutation(
-    () => apiJson('/alerts/check-all', { method: 'POST' }),
-    {
-      onSuccess: () => invalidateAlerts(),
-      onError: () => notify('Fehler beim Prüfen der Alarme', 'error'),
-    }
-  );
+    onSuccess: () => {
+      invalidateAlerts();
+      notify('Alarm aktualisiert', 'success');
+    },
 
-  const checkSingleMutation = useMutation(
-    (alertId) => apiJson(`/alerts/check/${alertId}`, { method: 'POST' }),
-    {
-      onSuccess: () => invalidateAlerts(),
-      onError: () => notify('Fehler beim Prüfen des Alarms', 'error'),
-    }
-  );
+    onError: () => notify('Fehler beim Aktualisieren des Alarms', 'error')
+  });
+
+  const checkAllMutation = useMutation({
+    mutationFn: () => apiJson('/alerts/check-all', { method: 'POST' }),
+    onSuccess: () => invalidateAlerts(),
+    onError: () => notify('Fehler beim Prüfen der Alarme', 'error')
+  });
+
+  const checkSingleMutation = useMutation({
+    mutationFn: (alertId) => apiJson(`/alerts/check/${alertId}`, { method: 'POST' }),
+    onSuccess: () => invalidateAlerts(),
+    onError: () => notify('Fehler beim Prüfen des Alarms', 'error')
+  });
 
   const toggleAlert = useCallback(async (alert) => {
     try {

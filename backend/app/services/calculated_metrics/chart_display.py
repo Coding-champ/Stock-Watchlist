@@ -27,6 +27,7 @@ from .technical import (
     _calculate_price_momentum,
     _calculate_volume_metrics,
 )
+from .risk import calculate_maximum_drawdown, calculate_volatility_metrics
 
 def calculate_chart_metrics_for_display(ticker_symbol: str, period: str = "1y") -> Dict[str, Any]:
     """

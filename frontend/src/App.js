@@ -170,39 +170,43 @@ function App() {
   const [galleryPeriod, setGalleryPeriod] = useState('1y');
   const settingsRef = useRef(null);
 
-  const watchlistsQuery = useQuery(
-    queryKeys.watchlists.all(),
-    ({ signal }) => apiJson('/watchlists/', { signal }),
-    {
-      staleTime: 60 * 1000,
-      onError: (error) => {
-        console.error('Error loading watchlists:', error);
-        showToast('Laden fehlgeschlagen · Watchlists konnten nicht geladen werden', 'error');
-      },
-    }
-  );
+  const watchlistsQuery = useQuery({
+    queryKey: queryKeys.watchlists.all(),
+    queryFn: ({ signal }) => apiJson('/watchlists/', { signal }),
 
-  const settingsQuery = useQuery(
-    queryKeys.settings.app(),
-    ({ signal }) => apiJson('/settings', { signal }),
-    {
-      staleTime: 5 * 60 * 1000,
-      onError: (error) => {
-        console.error('Error loading application settings:', error);
-      },
-    }
-  );
+    staleTime: 60 * 1000,
+  });
 
-  const themesQuery = useQuery(
-    queryKeys.settings.themes(),
-    ({ signal }) => apiJson('/settings/themes', { signal }),
-    {
-      staleTime: 10 * 60 * 1000,
-      onError: (error) => {
-        console.error('Error loading themes:', error);
-      },
+  const settingsQuery = useQuery({
+    queryKey: queryKeys.settings.app(),
+    queryFn: ({ signal }) => apiJson('/settings', { signal }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const themesQuery = useQuery({
+    queryKey: queryKeys.settings.themes(),
+    queryFn: ({ signal }) => apiJson('/settings/themes', { signal }),
+    staleTime: 10 * 60 * 1000,
+  });
+
+  useEffect(() => {
+    if (watchlistsQuery.error) {
+      console.error('Error loading watchlists:', watchlistsQuery.error);
+      showToast('Laden fehlgeschlagen · Watchlists konnten nicht geladen werden', 'error');
     }
-  );
+  }, [watchlistsQuery.error, showToast]);
+
+  useEffect(() => {
+    if (settingsQuery.error) {
+      console.error('Error loading application settings:', settingsQuery.error);
+    }
+  }, [settingsQuery.error]);
+
+  useEffect(() => {
+    if (themesQuery.error) {
+      console.error('Error loading themes:', themesQuery.error);
+    }
+  }, [themesQuery.error]);
 
   const watchlists = useMemo(
     () => (Array.isArray(watchlistsQuery.data) ? watchlistsQuery.data : []),
@@ -225,21 +229,20 @@ function App() {
     }));
   }, [themesQuery.data]);
 
-  const saveSettingsMutation = useMutation(
-    (patch) => apiJson('/settings', { method: 'PUT', body: patch }),
-    {
-      onSuccess: (saved, patch) => {
-        queryClient.setQueryData(queryKeys.settings.app(), saved);
-        if (patch.default_page) {
-          navigate(routeForView(patch.default_page));
-        }
-      },
-      onError: (error) => {
-        console.error('Error saving application settings:', error);
-        showToast('Einstellungen konnten nicht gespeichert werden', 'error');
-      },
-    }
-  );
+  const saveSettingsMutation = useMutation({
+    mutationFn: (patch) => apiJson('/settings', { method: 'PUT', body: patch }),
+
+    onSuccess: (saved, patch) => {
+      queryClient.setQueryData(queryKeys.settings.app(), saved);
+      if (patch.default_page) {
+        navigate(routeForView(patch.default_page));
+      }
+    },
+    onError: (error) => {
+      console.error('Error saving application settings:', error);
+      showToast('Einstellungen konnten nicht gespeichert werden', 'error');
+    },
+  });
 
   const saveSettings = useCallback(
     (patch) => saveSettingsMutation.mutateAsync(patch),
@@ -271,7 +274,7 @@ function App() {
   }, []);
 
   const loadWatchlists = useCallback(
-    () => queryClient.invalidateQueries(queryKeys.watchlists.all()),
+    () => queryClient.invalidateQueries({ queryKey: queryKeys.watchlists.all() }),
     [queryClient]
   );
 

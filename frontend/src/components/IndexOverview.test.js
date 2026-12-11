@@ -1,4 +1,5 @@
 import React from 'react';
+import { vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { UIProvider } from '../context/UIContext';
@@ -6,12 +7,12 @@ import { apiJson } from '../hooks/useApiQuery';
 import { useIndices } from '../hooks/useIndices';
 import IndexOverview from './IndexOverview';
 
-jest.mock('../hooks/useIndices', () => ({
-  useIndices: jest.fn(),
+vi.mock('../hooks/useIndices', () => ({
+  useIndices: vi.fn(),
 }));
 
-jest.mock('../hooks/useApiQuery', () => ({
-  apiJson: jest.fn(),
+vi.mock('../hooks/useApiQuery', () => ({
+  apiJson: vi.fn(),
   resolveApiUrl: (path) => `http://localhost${path}`,
 }));
 
@@ -20,7 +21,7 @@ const indices = [
   { id: 2, name: 'NASDAQ 100', ticker_symbol: '^NDX', region: 'USA' },
 ];
 
-function renderOverview(onIndexClick = jest.fn()) {
+function renderOverview(onIndexClick = vi.fn()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -41,8 +42,8 @@ describe('IndexOverview price refresh', () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
-    jest.restoreAllMocks();
+    vi.clearAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('refreshes one index without opening its card', async () => {
@@ -59,7 +60,7 @@ describe('IndexOverview price refresh', () => {
   });
 
   it('continues refreshing the remaining indices after one request fails', async () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     apiJson.mockImplementation((path) => (
       path.includes('%5EGSPC')
         ? Promise.reject(new Error('Provider nicht erreichbar'))

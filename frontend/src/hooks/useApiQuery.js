@@ -90,20 +90,21 @@ export async function apiJson(pathOrUrl, options = {}) {
 export function useApiQuery(pathOrUrl, options = {}) {
   const { queryKey, ...queryOptions } = options;
   const url = resolveApiUrl(pathOrUrl);
-  return useQuery(
-    queryKey || ['api', url],
-    ({ signal }) => apiJson(pathOrUrl, { signal }),
-    {
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-      ...queryOptions,
-      enabled: Boolean(pathOrUrl) && (queryOptions.enabled ?? true),
-    }
-  );
+  return useQuery({
+    queryKey: queryKey || ['api', url],
+    queryFn: ({ signal }) => apiJson(pathOrUrl, { signal }),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    ...queryOptions,
+    enabled: Boolean(pathOrUrl) && (queryOptions.enabled ?? true),
+  });
 }
 
 export function useApiMutation(mutationFn, options = {}) {
-  return useMutation(mutationFn, options);
+  return useMutation({
+    mutationFn,
+    ...options,
+  });
 }
 
 export default useApiQuery;

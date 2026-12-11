@@ -15,7 +15,9 @@ function IndexOverview({ onIndexClick }) {
   const isRefreshing = Boolean(refreshingSymbol || refreshAllProgress);
 
   const invalidateIndexData = async (symbols) => {
-    await queryClient.invalidateQueries(['api', resolveApiUrl('/indices')]);
+    await queryClient.invalidateQueries({
+      queryKey: ['api', resolveApiUrl('/indices')],
+    });
 
     const indexUrls = symbols.flatMap((symbol) => [
       resolveApiUrl(`/indices/${symbol}`),

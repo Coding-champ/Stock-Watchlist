@@ -35,10 +35,11 @@ export function metricLabel(key) {
       return 'Operativer Cashflow';
     case 'free_cashflow':
       return 'Free Cashflow';
-    default:
+    default: {
       // Replace underscores with spaces and capitalize first letter
       const human = String(key).replace(/_/g, ' ');
       return human.charAt(0).toUpperCase() + human.slice(1);
+    }
   }
 }
 

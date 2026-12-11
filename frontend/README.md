@@ -8,7 +8,6 @@ This is the React frontend for the Stock Watchlist application.
 frontend/
 ├── public/              # Static files
 │   ├── favicon.ico     # App icon
-│   └── index.html      # HTML template
 ├── src/
 │   ├── components/      # React components
 │   │   ├── WatchlistSection.js      # Watchlist management
@@ -19,6 +18,8 @@ frontend/
 │   ├── App.js          # Main application component
 │   ├── App.css         # Global styles
 │   └── index.js        # Application entry point
+├── index.html          # Vite HTML entry
+├── vite.config.mjs     # Vite, API proxy, and Vitest configuration
 ├── package.json        # Dependencies and scripts
 └── README.md          # This file
 ```
@@ -28,7 +29,7 @@ frontend/
 ### Install Dependencies
 
 ```bash
-npm install
+npm ci
 ```
 
 ### Start Development Server
@@ -37,7 +38,7 @@ npm install
 npm start
 ```
 
-The app will run on [http://localhost:3000](http://localhost:3000) and automatically proxy API requests to the backend at `http://localhost:8000` (see `src/setupProxy.js`). Set `REACT_APP_API_TARGET` if the backend uses another URL.
+The app will run on [http://localhost:5173](http://localhost:5173) and automatically proxy API requests to the backend at `http://localhost:8000` (see `vite.config.mjs`). Set `VITE_API_TARGET` if the backend uses another URL. The former `REACT_APP_API_TARGET` variable remains supported.
 
 ### Build for Production
 
@@ -46,6 +47,13 @@ npm run build
 ```
 
 This creates an optimized production build in the `build/` directory, which is served by the FastAPI backend.
+
+### Test and lint
+
+```bash
+npm test
+npm run lint
+```
 
 ## Features
 
@@ -71,15 +79,15 @@ All API endpoints are documented in the backend's Swagger UI at [http://localhos
 
 The frontend uses a centralized `API_BASE` exported from `src/config.js`.
 
-- Development (`npm start`): `API_BASE = '/api'` — requests like `/api/screener/run` are proxied to the backend without the `/api` prefix (see `src/setupProxy.js`).
+- Development (`npm start`): `API_BASE = '/api'` — requests like `/api/screener/run` are proxied to the backend without the `/api` prefix (see `vite.config.mjs`).
 - Production build (`npm run build`): `API_BASE = ''` — the backend serves `frontend/build` and the API from the same origin.
-- Override both with `REACT_APP_API_BASE` (for example `https://api.example.com`) if the API runs elsewhere.
+- Override both with `VITE_API_BASE` (for example `https://api.example.com`) if the API runs elsewhere. The former `REACT_APP_API_BASE` variable remains supported.
 
 Examples:
 
 ```bash
 # Run production build with a real API base
-REACT_APP_API_BASE=https://api.stockwatchlist.com npm run build
+VITE_API_BASE=https://api.stockwatchlist.com npm run build
 ```
 
 The centralized config helps avoid mismatched URLs across components and keeps dev/prod behavior consistent.
@@ -87,8 +95,10 @@ The centralized config helps avoid mismatched URLs across components and keeps d
 ## Technologies
 
 - **React 19**: UI library
+- **TanStack React Query v5**: Server-state and API caching
 - **CSS3**: Styling (no external CSS framework needed)
-- **Create React App**: Build tooling
+- **Vite**: Build tooling and development server
+- **Vitest**: Test runner
 
 ## Browser Support
 

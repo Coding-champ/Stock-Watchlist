@@ -39,19 +39,21 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
 
   const stocksQueryKey = queryKeys.stocks.inWatchlist(watchlist?.id);
 
-  const stocksQuery = useQuery(
-    stocksQueryKey,
-    ({ signal }) => apiJson(`/stocks/?watchlist_id=${watchlist.id}`, { signal }),
-    {
-      enabled: Boolean(watchlist?.id),
-      staleTime: 30 * 1000,
-      refetchOnWindowFocus: false,
-      onError: (error) => {
-        console.error('Error loading stocks:', error);
-        showToast('Fehler beim Laden der Aktien', 'error');
-      },
+  const stocksQuery = useQuery({
+    queryKey: stocksQueryKey,
+    queryFn: ({ signal }) => apiJson(`/stocks/?watchlist_id=${watchlist.id}`, { signal }),
+
+    enabled: Boolean(watchlist?.id),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  useEffect(() => {
+    if (stocksQuery.error) {
+      console.error('Error loading stocks:', stocksQuery.error);
+      showToast('Fehler beim Laden der Aktien', 'error');
     }
-  );
+  }, [showToast, stocksQuery.error]);
 
   const stocks = useMemo(
     () => (Array.isArray(stocksQuery.data) ? stocksQuery.data : []),
@@ -60,7 +62,7 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
   const loading = stocksQuery.isLoading;
 
   const loadStocks = useCallback(
-    () => queryClient.invalidateQueries(stocksQueryKey),
+    () => queryClient.invalidateQueries({ queryKey: stocksQueryKey }),
     [queryClient, stocksQueryKey]
   );
 
@@ -263,7 +265,7 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
         },
       });
       loadStocks();
-      queryClient.invalidateQueries(queryKeys.stocks.inWatchlist(targetWatchlistId));
+      queryClient.invalidateQueries({ queryKey: queryKeys.stocks.inWatchlist(targetWatchlistId) });
       showToast('Aktie erfolgreich verschoben!', 'success');
     } catch (error) {
       console.error('Error moving stock:', error);
@@ -286,7 +288,7 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
         },
       });
       loadStocks();
-      queryClient.invalidateQueries(queryKeys.stocks.inWatchlist(targetWatchlistId));
+      queryClient.invalidateQueries({ queryKey: queryKeys.stocks.inWatchlist(targetWatchlistId) });
       const stockName = stocks.find((stock) => stock.id === stockId)?.name;
       showToast(`Aktie kopiert${stockName ? ` · ${stockName}` : ''}`, 'success');
     } catch (error) {

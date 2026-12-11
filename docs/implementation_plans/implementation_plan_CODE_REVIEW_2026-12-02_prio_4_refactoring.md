@@ -110,12 +110,11 @@ Dieses Vorhaben hebt Build-Pipeline, Test-Infrastruktur und Abhängigkeiten des 
    * Entfernen von Create React App und Legacy-Proxy-Abhängigkeiten; Einführung von Vite inklusive React-Plugin und sauberem JSX-Handling für bestehende JavaScript-Module.
    * Verlagerung des HTML-Templates an die von Vite erwartete Root-Position des Frontends ohne CRA-Platzhalter, Anpassung der Umgebungsvariablen-Auswertung und Konfiguration des Ausgabeordners `build` sowie des lokalen `/api`-Proxys.
    * Bereinigung der Paketabhängigkeiten, sodass Installation und Produktions-Build sauber ohne `--legacy-peer-deps`-Zwang laufen.
+   * **Ablaufanpassung:** Vitest-Grundkonfiguration und Portierung der bestehenden Jest-Tests werden in diesen Schritt vorgezogen, da CRA zugleich den bisherigen Jest-Runner bereitstellt. Damit bleibt die Anwendung nach dem Entfernen von `react-scripts` direkt testbar; die neuen Flow-Integrationstests bleiben Schritt 4 vorbehalten.
 3. **Schritt 3 – Upgrade auf React Query v5:**
    * Aktualisierung von Kernbibliothek und Devtools auf v5.
    * Einheitliche Umstellung aller Hooks, Views und des zentralen Query-Wrappers auf v5-Objektsignaturen (`queryKey`, `queryFn`, `mutationFn`, `invalidateQueries({ queryKey })`), Überführung von `onError`-Query-Callbacks auf v5-kompatible Cache-/Effekt-Muster, Umstellung von `keepPreviousData`, `mutation.isPending` sowie `initialPageParam` in paginierten Abfragen.
    * Sicherstellen, dass alle Lade-, Disabled-, Cache-Invalidierungs- und Toast-Verhalten exakt erhalten bleiben.
-4. **Schritt 4 – Vitest-Umstellung & kritische Flow-Tests:**
-   * Einführung von Vitest mit `jsdom`-Umgebung, Polyfills (`ResizeObserver`, `matchMedia`) und `jest-dom`-Matchern.
-   * Portierung aller bestehenden Test-Suiten auf Vitest und Angleichung des veralteten Kennzahlen-Label-Tests an die fachlich bereits korrekte deutsche Übersetzung.
-   * Ergänzung robuster Flow-Integrationstests für zentrale Nutzerflüsse (Watchlist/Aktienverwaltung, Screener-Filterung & Ergebnisse, Portfolio-Transaktionen, Alert-Workflow sowie Investitions-Check-Stepper) mit vollständigem Nachweis über Build, Lint und Live-Endpunkte.
+4. **Schritt 4 – Kritische Flow-Tests & Abschlussprüfung:**
+   * Ergänzung robuster Flow-Integrationstests für zentrale Nutzerflüsse (Watchlist/Aktienverwaltung, Screener-Filterung & Ergebnisse, Portfolio-Transaktionen, Alert-Workflow sowie Investitions-Check-Stepper) auf der in Schritt 2 eingeführten Vitest- und `jsdom`-Basis.
    * Produktions-Build und CI auf den festgelegten Laufzeiten ausführen; npm- und Python-Schwachstellenscans erneut prüfen und kritische bzw. hohe Befunde beheben oder dokumentiert begründen.
