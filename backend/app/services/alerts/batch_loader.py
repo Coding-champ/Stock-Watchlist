@@ -1,7 +1,11 @@
+from datetime import datetime
 from typing import Iterable
+import logging
 
 from backend.app.models import Alert, AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
+
+logger = logging.getLogger(__name__)
 
 
 class BatchAlertDataLoader:
@@ -43,6 +47,7 @@ class BatchAlertDataLoader:
                         "volume": current_volume,
                         "average_volume": average_volume,
                     },
+                    "history": frame,
                 }
                 needs_extended = any(
                     alert.alert_type in ("pe_ratio", "volatility", "earnings")
@@ -65,6 +70,7 @@ class BatchAlertDataLoader:
                 result[ticker_symbol] = {
                     "fast_data": fast_data,
                     "extended_data": extended_data,
+                    "loaded_at": datetime.utcnow(),
                 }
             except Exception:
                 result[ticker_symbol] = None

@@ -7,6 +7,17 @@ from backend.app.services.calculated_metrics_service import (
     calculate_all_metrics,
 )
 from backend.app.services.index_service import IndexService
+from backend.app.services.alerts.batch_loader import BatchAlertDataLoader
+from backend.app.services.alerts.evaluators_price import (
+    check_price_alert,
+    check_volume_spike_alert,
+)
+from backend.app.services.alerts.evaluators_technical import (
+    check_percent_from_sma_alert,
+)
+from backend.app.services.calculated_metrics.technical import calculate_52week_distance
+import pandas as pd
+from types import SimpleNamespace
 
 
 def test_calculated_metrics_compatibility_exports():
@@ -44,3 +55,70 @@ def test_index_sector_breakdown_is_service_method():
         "Technology",
         "Finance",
     ]
+
+
+def test_calculated_metrics_technical_module_is_real_export():
+    assert callable(calculate_52week_distance)
+    result = calculate_52week_distance(100, 120, 80)
+    assert result["position_in_52w_range"] == 50.0
+
+
+def test_price_evaluator_uses_cached_context():
+    alert = SimpleNamespace(condition="above", threshold_value=90)
+    cached = {
+        "fast_data": {
+            "price_data": {"current_price": 95},
+        }
+    }
+    assert check_price_alert(alert, cached) is True
+
+
+def test_volume_spike_evaluator_detects_ratio():
+    alert = SimpleNamespace(
+        condition="above",
+        threshold_value=1.5,
+        composite_conditions={"baseline_days": 3, "use_zscore": False},
+    )
+    frame = pd.DataFrame({
+        "Volume": [100, 100, 100, 300],
+    })
+    cached = {"fast_data": {"history": frame}}
+    assert check_volume_spike_alert(alert, cached) is True
+
+
+def test_percent_from_sma_evaluator():
+    alert = SimpleNamespace(
+        condition="above",
+        threshold_value=10,
+        composite_conditions={"sma_period": 3},
+    )
+    frame = pd.DataFrame({"Close": [100, 110, 120, 140]})
+    cached = {"fast_data": {"history": frame}}
+    assert check_percent_from_sma_alert(alert, cached) is True
+
+
+def test_batch_loader_uses_orchestrator_methods():
+    class FakeHistory:
+        frame = pd.DataFrame({
+            "Close": [98, 100],
+            "Volume": [100, 120],
+        })
+
+    class FakeMarketData:
+        def get_quote(self, symbol, asset_type):
+            return SimpleNamespace(price=100)
+
+        def get_history(self, symbol, asset_type, period, interval):
+            return FakeHistory()
+
+        def get_fundamentals(self, symbol, asset_type):
+            return {"pe_ratio": 20}
+
+    alert = SimpleNamespace(
+        alert_type="price",
+        stock=SimpleNamespace(ticker_symbol="TEST"),
+    )
+    result = BatchAlertDataLoader(FakeMarketData()).load([alert])
+
+    assert "TEST" in result
+    assert result["TEST"]["fast_data"]["price_data"]["current_price"] == 100

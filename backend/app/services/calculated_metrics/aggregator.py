@@ -56,6 +56,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('fifty_two_week_high'),
         stock_data.get('fifty_two_week_low')
     )
+    result['basic_indicators']['week_52_metrics'] = week_52_metrics
     result['basic_indicators'].update(week_52_metrics)
     
     # SMA Crossover - merge the dict into basic_indicators
@@ -64,6 +65,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('fifty_day_average'),
         stock_data.get('two_hundred_day_average')
     )
+    result['basic_indicators']['sma_metrics'] = sma_metrics
     result['basic_indicators'].update(sma_metrics)
     # SMA 50 und SMA 200 explizit setzen
     result['basic_indicators']['sma_50'] = stock_data.get('fifty_day_average')
@@ -74,6 +76,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('volume'),
         stock_data.get('average_volume')
     )
+    result['basic_indicators']['volume_metrics'] = volume_metrics
     result['basic_indicators'].update(volume_metrics)
     
     # Free Cashflow Yield
@@ -123,6 +126,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('price_to_book'),
         stock_data.get('price_to_sales')
     )
+    result['valuation_scores']['value_metrics'] = value_metrics
     result['valuation_scores'].update(value_metrics)
     
     # Quality Score - merge the dict into valuation_scores
@@ -133,6 +137,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('operating_margins'),
         stock_data.get('debt_to_equity')
     )
+    result['valuation_scores']['quality_metrics'] = quality_metrics
     result['valuation_scores'].update(quality_metrics)
     
     # Dividend Safety Score - merge the dict into valuation_scores
@@ -143,6 +148,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         stock_data.get('dividend_rate'),
         stock_data.get('five_year_avg_dividend_yield')
     )
+    result['valuation_scores']['dividend_metrics'] = dividend_metrics
     result['valuation_scores'].update(dividend_metrics)
 
     # ========== ADVANCED ANALYSIS ==========
@@ -151,9 +157,10 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
         # MACD - merge the dict into advanced_analysis
         if 'Close' in historical_prices.columns:
             macd_metrics = calculate_macd(historical_prices['Close'])
+            result['advanced_analysis']['macd'] = macd_metrics
             result['advanced_analysis'].update(macd_metrics)
             # MACD und Signal explizit setzen
-            result['advanced_analysis']['macd'] = macd_metrics.get('macd_line')
+            result['advanced_analysis']['macd_value'] = macd_metrics.get('macd_line')
             result['advanced_analysis']['macd_signal'] = macd_metrics.get('signal_line')
         # RSI explizit setzen
         if 'Close' in historical_prices.columns:
@@ -166,6 +173,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
                 historical_prices['Low'],
                 historical_prices['Close']
             )
+            result['advanced_analysis']['stochastic'] = stochastic_metrics
             result['advanced_analysis'].update(stochastic_metrics)
             # Backwards-compatible aliases used by frontend (CalculatedMetricsTab expects stochastic_k)
             try:
@@ -230,6 +238,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
                 close_for_period = close_series
 
             volatility_metrics = calculate_volatility_metrics(close_for_period)
+            result['advanced_analysis']['volatility'] = volatility_metrics
             result['advanced_analysis'].update(volatility_metrics)
             drawdown_metrics = calculate_maximum_drawdown(close_for_period)
             result['advanced_analysis'].update(drawdown_metrics)
@@ -240,6 +249,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
                 risk_free_rate=0.03,  # 3% risikofreier Zins (anpassbar)
                 market_return=0.10    # 10% erwartete Marktrendite (anpassbar)
             )
+            result['advanced_analysis']['beta_adjusted_metrics'] = beta_adjusted
             result['advanced_analysis'].update(beta_adjusted)
             # Beta explizit setzen
             result['advanced_analysis']['beta'] = stock_data.get('beta')
@@ -250,6 +260,7 @@ def calculate_all_metrics(stock_data: Dict[str, Any],
                 beta_adjusted.get('sortino_ratio'),
                 beta_adjusted.get('information_ratio')
             )
+            result['advanced_analysis']['risk_adjusted_performance'] = risk_adjusted_perf
             result['advanced_analysis'].update(risk_adjusted_perf)
     
     # Analyst Metrics - merge the dict into advanced_analysis

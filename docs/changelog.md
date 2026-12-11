@@ -3,7 +3,7 @@
 ### 2026-12-11 (Phase C: Service-Modularisierung)
 
 - **Calculated-Metrics-Modularisierung**: Die Berechnungsimplementierungen sind in fokussierte Pakete für Technik, Bewertung, Risiko, Scores, Chart-Anzeige und Aggregation aufgeteilt; `calculated_metrics_service.py` bleibt als vollständige Re-Export-Fassade kompatibel.
-- **Alert-Modularisierung**: Die Alert-Fassade bleibt unter `backend/app/services/alert_service.py` erhalten, die Implementierung lebt jetzt unter `backend/app/services/alerts/service.py`
+- **Alert-Modularisierung**: Die Alert-Fassade bleibt unter `backend/app/services/alert_service.py` erhalten, die Implementierung lebt jetzt unter `backend/app/services/alerts/service.py`; `BatchAlertDataLoader` und eigenständige Preis-, Fundamental- und Technik-Evaluatoren bilden den gemeinsamen Auswertungspfad.
 - **Index-Sektor-Aggregation**: Die Sektoraufschlüsselung liegt jetzt in `IndexService.get_sector_breakdown()`; die HTTP-Route in `routes/indices.py` delegiert ausschließlich an den Domain-Service.
 
 ### 2026-12-11 (Phase B: API-Zentrale & Provider-Migration)
