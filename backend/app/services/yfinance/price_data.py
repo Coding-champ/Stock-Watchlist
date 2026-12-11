@@ -2,7 +2,6 @@
 Price data and chart functions
 """
 
-import yfinance as yf
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
@@ -22,6 +21,10 @@ from backend.app.utils.time_series_utils import (
     filter_indicators_by_dates as util_filter_indicators,
     estimate_required_warmup_bars as util_warmup_bars
 )
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
+
+_market_data = get_market_data_orchestrator()
 
 logger = logging.getLogger(__name__)
 
@@ -112,31 +115,30 @@ def get_fast_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with fast stock data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        fast_info = ticker.fast_info
+        fast_info = _market_data.get_fast_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         return {
             # Price Data (from fast_info - much faster)
             'price_data': {
-                'current_price': getattr(fast_info, 'last_price', None),
-                'day_high': getattr(fast_info, 'day_high', None),
-                'day_low': getattr(fast_info, 'day_low', None),
-                'fifty_two_week_high': getattr(fast_info, 'year_high', None),
-                'fifty_two_week_low': getattr(fast_info, 'year_low', None),
+                'current_price': fast_info.get('last_price'),
+                'day_high': fast_info.get('day_high'),
+                'day_low': fast_info.get('day_low'),
+                'fifty_two_week_high': fast_info.get('year_high'),
+                'fifty_two_week_low': fast_info.get('year_low'),
             },
             
             # Volume Data (from fast_info)
             'volume_data': {
-                'volume': getattr(fast_info, 'last_volume', None),
-                'average_volume': getattr(fast_info, 'average_volume', None),
-                'average_volume_10days': getattr(fast_info, 'average_volume_10days', None)
+                'volume': fast_info.get('last_volume'),
+                'average_volume': fast_info.get('average_volume'),
+                'average_volume_10days': fast_info.get('average_volume_10days')
             },
             
             # Basic Market Data (from fast_info)
             'market_data': {
-                'market_cap': getattr(fast_info, 'market_cap', None),
-                'currency': getattr(fast_info, 'currency', None),
-                'timezone': getattr(fast_info, 'timezone', None)
+                'market_cap': fast_info.get('market_cap'),
+                'currency': fast_info.get('currency'),
+                'timezone': fast_info.get('timezone')
             }
         }
         
@@ -157,18 +159,20 @@ def get_extended_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with extended stock data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        
         # Get fast data first (much faster)
         fast_data = get_fast_stock_data(ticker_symbol)
         if not fast_data:
             return None
         
         # Get detailed info only for financial data (slower but necessary)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         # Get historical data for volatility calculation
-        hist = ticker.history(period="1y")
+        hist = _market_data.get_history(
+            ticker_symbol,
+            asset_type=AssetType.STOCK,
+            period="1y",
+        ).frame
         volatility_30d = None
         if not hist.empty and len(hist) >= 30:
             # Calculate 30-day annualized volatility
@@ -330,8 +334,11 @@ def get_historical_prices(ticker_symbol: str, period: str = "1y") -> Optional[pd
         DataFrame with historical price data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        hist = ticker.history(period=period)
+        hist = _market_data.get_history(
+            ticker_symbol,
+            asset_type=AssetType.STOCK,
+            period=period,
+        ).frame
         
         if hist.empty:
             logger.warning(f"No historical data found for {ticker_symbol}")
@@ -373,12 +380,17 @@ def get_chart_data(
         Dictionary with chart data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        
         # Get historical data
         if start and end:
             # Use specific date range - no filtering needed
-            hist = ticker.history(start=start, end=end, interval=interval)
+            hist = _market_data.get_history(
+                ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period="max",
+                interval=interval,
+                start=start,
+                end=end,
+            ).frame
             cutoff_date = None
         else:
             # Determine dynamic warmup based on requested indicators
@@ -436,7 +448,12 @@ def get_chart_data(
                 pass
 
             # Fetch historical data for the computed extended_period
-            hist = ticker.history(period=extended_period, interval=interval)
+            hist = _market_data.get_history(
+                ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period=extended_period,
+                interval=interval,
+            ).frame
             # Debug info
             logger.debug(f"extended_period={extended_period}, interval={interval}, indicators={indicators}")
 
@@ -732,7 +749,10 @@ def get_chart_data(
                     end_date = hist.index[-1] if not hist.empty else None
                 
                 # Get dividends
-                dividends = ticker.dividends
+                dividends = _market_data.get_dividends_and_splits(
+                    ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                )["dividends"]
                 dividend_data = []
                 dividends_by_year = {}
                 
@@ -769,7 +789,10 @@ def get_chart_data(
                 result['dividends_annual'] = dividends_annual
                 
                 # Get splits
-                splits = ticker.splits
+                splits = _market_data.get_dividends_and_splits(
+                    ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                )["splits"]
                 split_data = []
                 
                 if not splits.empty and start_date and end_date:
@@ -788,7 +811,10 @@ def get_chart_data(
                 if include_earnings and start_date and end_date:
                     try:
                         # Fetch earnings dates with EPS data
-                        earnings_dates_df = ticker.earnings_dates
+                        earnings_dates_df = _market_data.get_earnings_dates(
+                            ticker_symbol,
+                            asset_type=AssetType.STOCK,
+                        )
                         earnings_data = []
                         
                         if earnings_dates_df is not None and not earnings_dates_df.empty:
@@ -870,8 +896,6 @@ def get_intraday_chart_data(ticker_symbol: str, days: int = 1) -> Optional[Dict[
         Dictionary with intraday chart data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        
         # Determine interval based on days
         if days <= 1:
             interval = "1m"
@@ -889,7 +913,12 @@ def get_intraday_chart_data(ticker_symbol: str, days: int = 1) -> Optional[Dict[
             interval = "90m"
         
         # Get intraday data
-        hist = ticker.history(period=f"{days}d", interval=interval)
+        hist = _market_data.get_history(
+            ticker_symbol,
+            asset_type=AssetType.STOCK,
+            period=f"{days}d",
+            interval=interval,
+        ).frame
         
         if hist.empty:
             logger.warning(f"No intraday data found for {ticker_symbol}")

@@ -2,7 +2,6 @@
 Core yfinance client utilities and base classes
 """
 
-import yfinance as yf
 import pandas as pd
 import numpy as np
 from typing import Optional, Dict, Any, List
@@ -10,6 +9,10 @@ import logging
 
 # Import unified JSON serialization utilities
 from backend.app.utils.json_serialization import clean_for_json
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
+
+_market_data = get_market_data_orchestrator()
 
 logger = logging.getLogger(__name__)
 
@@ -59,9 +62,9 @@ def _is_probable_isin(identifier: str) -> bool:
 def get_ticker_from_isin(isin: str) -> Optional[str]:
     """Resolve an ISIN to a ticker symbol using yfinance utilities."""
     try:
-        ticker = yf.utils.get_ticker_by_isin(isin)
+        ticker = _market_data.resolve_isin(isin, asset_type=AssetType.STOCK)
         if ticker:
-            return ticker.upper()
+            return ticker
     except Exception as exc:
         logger.error(f"Error resolving ISIN {isin} to ticker: {exc}")
     return None

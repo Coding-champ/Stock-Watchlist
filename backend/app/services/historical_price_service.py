@@ -3,7 +3,6 @@ Historical Price Data Service
 Handles loading, storing, and retrieving historical stock price data
 """
 
-import yfinance as yf
 import pandas as pd
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any
@@ -13,6 +12,8 @@ import logging
 
 from backend.app.models import Stock, StockPriceData
 from backend.app.services.stock_query_service import StockQueryService
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +23,7 @@ class HistoricalPriceService:
     
     def __init__(self, db: Session):
         self.db = db
+        self.market_data = get_market_data_orchestrator()
     
     def load_and_save_historical_prices(
         self, 
@@ -47,17 +49,17 @@ class HistoricalPriceService:
             logger.info(f"Loading historical data for {stock.ticker_symbol} (period={period})")
             
             # Fetch data from yfinance
-            ticker = yf.Ticker(stock.ticker_symbol)
-            hist_data = ticker.history(period=period, interval=interval)
+            history = self.market_data.get_history(
+                stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period=period,
+                interval=interval,
+            )
+            hist_data = history.frame
 
             # Try to get exchange and currency metadata from yfinance ticker info
-            info = {}
-            try:
-                info = ticker.info or {}
-            except Exception:
-                info = {}
-            exchange = info.get('exchange') or info.get('market') or None
-            currency = info.get('currency') or None
+            exchange = history.metadata.get('exchange')
+            currency = history.metadata.get('currency')
             
             if hist_data.empty:
                 logger.warning(f"No historical data available for {stock.ticker_symbol}")
@@ -276,8 +278,13 @@ class HistoricalPriceService:
             if not stock:
                 return {"success": False, "error": "Stock not found", "count": 0}
             
-            ticker = yf.Ticker(stock.ticker_symbol)
-            hist_data = ticker.history(period=period, interval="1d")
+            history = self.market_data.get_history(
+                stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period=period,
+                interval="1d",
+            )
+            hist_data = history.frame
             
             if hist_data.empty:
                 return {"success": True, "count": 0, "message": "No new data"}

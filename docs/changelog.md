@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-11 (Phase B: API-Zentrale & Provider-Migration)
+
+- **API-Zentrale eingeführt**: Zentrale Marktdaten-Module unter `backend/app/services/market_data/` mit `contracts.py`, `resilience.py`, `registry.py`, `orchestrator.py` und `providers/yfinance_provider.py` ergänzt; normalisierte OHLCV-, Quote-, Search- und Capability-Verträge stehen für zukünftige Provider bereit.
+- **Provider-Migration abgeschlossen**: `AssetPriceService`, `HistoricalPriceService`, `FundamentalDataService`, `AnalystService`, `IndexWeightCalculator` und `AlertService` nutzen den `MarketDataOrchestrator`; die modularen yfinance-Kompatibilitätsschichten für Stock-Info, Preise, Charts, Finanzen und ISIN-Auflösung greifen ebenfalls über die API-Zentrale zu.
+- **Betriebsresilienz zentralisiert**: Retry mit Backoff, synchrone Timeout-Erfassung und Circuit-Breaker-Zustände (`CLOSED`/`OPEN`/`HALF_OPEN`) sind in der Marktdaten-Zentrale eingebunden; Provider-Fehler werden über einheitliche Domain-Fehler behandelt.
+- **Direkte Provider-Aufrufe reduziert**: Direkte `yf.Ticker`-/`yf.search`-Aufrufe in produktiven Services, Kompatibilitätsmodulen und Wartungsscripts wurden auf den YFinance-Provider konsolidiert. Die Legacy-Imports und Re-Exports bleiben für bestehende Aufrufer erhalten.
+
 ### 2026-12-10 (Marktbreite, Alert-Bedingungen & Seasonality)
 
 - **Marktbreite ohne Daten**: Historische Breadth-Anfragen liefern bei fehlenden aktiven Indexmitgliedern oder Kursdaten eine leere Historie mit `data_status` statt `400 Bad Request`; das Dashboard zeigt den Grund an.

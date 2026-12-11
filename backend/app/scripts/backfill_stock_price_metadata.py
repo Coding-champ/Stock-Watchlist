@@ -20,8 +20,9 @@ import logging
 import time
 from typing import Optional
 
-import yfinance as yf
 from sqlalchemy import or_
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 from backend.app.database import SessionLocal
 from backend.app.models import Stock, StockPriceData, ExtendedStockDataCache, StockInWatchlist
@@ -132,8 +133,10 @@ def backfill(dry_run: bool = True, limit: Optional[int] = None, use_yfinance: bo
                 if (not exchange or not currency) and use_yfinance:
                     try:
                         logger.info(f"  -> Querying yfinance for {ticker}")
-                        t = yf.Ticker(ticker)
-                        info = t.info or {}
+                        info = get_market_data_orchestrator().get_info(
+                            ticker,
+                            asset_type=AssetType.STOCK,
+                        )
                         exchange = exchange or info.get("exchange") or info.get("market")
                         currency = currency or info.get("currency")
                         logger.info(f"  -> yfinance returned: exchange={exchange} currency={currency}")

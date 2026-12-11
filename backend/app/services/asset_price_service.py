@@ -3,13 +3,13 @@ Asset Price Data Service
 Base service for managing universal asset price data (stocks, indices, ETFs, bonds, crypto)
 """
 
-import yfinance as yf
 import pandas as pd
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
 import logging
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 from backend.app.models import AssetPriceData, AssetType, Stock, StockPriceData
 
@@ -21,6 +21,7 @@ class AssetPriceService:
     
     def __init__(self, db: Session):
         self.db = db
+        self.market_data = get_market_data_orchestrator()
     
     def load_and_save_price_data(
         self, 
@@ -45,17 +46,17 @@ class AssetPriceService:
             logger.info(f"Loading price data for {ticker_symbol} ({asset_type.value}, period={period})")
             
             # Fetch data from yfinance
-            ticker = yf.Ticker(ticker_symbol)
-            hist_data = ticker.history(period=period, interval=interval)
+            history = self.market_data.get_history(
+                ticker_symbol,
+                asset_type=asset_type,
+                period=period,
+                interval=interval,
+            )
+            hist_data = history.frame
             
             # Try to get exchange and currency metadata
-            info = {}
-            try:
-                info = ticker.info or {}
-            except Exception:
-                info = {}
-            exchange = info.get('exchange') or info.get('market') or None
-            currency = info.get('currency') or None
+            exchange = history.metadata.get('exchange')
+            currency = history.metadata.get('currency')
             
             if hist_data.empty:
                 logger.warning(f"No price data available for {ticker_symbol}")

@@ -5,7 +5,6 @@ Optimized with batch loading and database-first approach
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional, Set
-import yfinance as yf
 import pandas as pd
 from backend.app.models import Alert as AlertModel, Stock, StockPriceData, StockFundamentalData
 import logging
@@ -25,6 +24,8 @@ from backend.app.services.indicators_core import calculate_sma
 
 # Import optimized yfinance functions
 from backend.app.services.yfinance_service import get_fast_stock_data, get_extended_stock_data
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ class AlertService:
     def __init__(self, db: Session):
         self.db = db
         self._stock_data_cache = {}  # Cache for batch-loaded data
+        self.market_data = get_market_data_orchestrator()
 
     def check_all_active_alerts(self) -> Dict[str, Any]:
         """
@@ -228,8 +230,7 @@ class AlertService:
         """Check RSI alert using cached data"""
         try:
             # For RSI alerts, we still need historical data
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="1mo").frame
             if len(hist) < 14:
                 return False
             close_prices = hist['Close']
@@ -252,8 +253,7 @@ class AlertService:
         try:
             # For divergence detection, we still need historical data
             # This could be further optimized by caching historical data
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="3mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="3mo").frame
             
             if len(hist) < 60:
                 return False
@@ -278,8 +278,7 @@ class AlertService:
     def _check_rsi_bearish_divergence_alert_optimized(self, alert: AlertModel, cached_data: Dict) -> bool:
         """Check for RSI bearish divergence using cached data"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="3mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="3mo").frame
             
             if len(hist) < 60:
                 return False
@@ -304,8 +303,7 @@ class AlertService:
     def _check_rsi_falls_below_alert_optimized(self, alert: AlertModel, cached_data: Dict) -> bool:
         """Check RSI falls below alert using cached data"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="1mo").frame
             
             if len(hist) < 15:  # Need at least 15 days for comparison
                 return False
@@ -491,8 +489,7 @@ class AlertService:
     def _check_rsi_bearish_divergence_alert(self, alert: AlertModel) -> bool:
         """Check for RSI bearish divergence"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="3mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="3mo").frame
             
             if len(hist) < 60:
                 return False
@@ -517,8 +514,7 @@ class AlertService:
     def _check_macd_bullish_divergence_alert(self, alert: AlertModel) -> bool:
         """Check for MACD bullish divergence"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="3mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="3mo").frame
             if len(hist) < 60:
                 return False
             close_prices = hist['Close']
@@ -541,8 +537,7 @@ class AlertService:
     def _check_macd_bearish_divergence_alert(self, alert: AlertModel) -> bool:
         """Check for MACD bearish divergence"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="3mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="3mo").frame
             if len(hist) < 60:
                 return False
             close_prices = hist['Close']
@@ -566,8 +561,7 @@ class AlertService:
         """Check RSI alert condition"""
         try:
             # Get historical data for RSI calculation
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="1mo").frame
             
             if len(hist) < 14:
                 return False
@@ -591,8 +585,7 @@ class AlertService:
         """
         try:
             # Get historical data for RSI calculation
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="1mo").frame
             
             if len(hist) < 15:  # Need at least 15 days (14 for RSI + 1 previous)
                 return False
@@ -626,8 +619,7 @@ class AlertService:
     def _check_volatility_alert(self, alert: AlertModel) -> bool:
         """Check volatility alert condition"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1mo")
+            hist = self.market_data.get_history(alert.stock.ticker_symbol, asset_type=AssetType.STOCK, period="1mo").frame
             
             if len(hist) < 2:
                 return False
@@ -648,10 +640,11 @@ class AlertService:
         """Check percentage price change alert"""
         try:
             timeframe = alert.timeframe_days or 1
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            
-            # Get historical data
-            hist = ticker.history(period=f"{timeframe + 5}d")
+            hist = self.market_data.get_history(
+                alert.stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period=f"{timeframe + 5}d",
+            ).frame
             
             if len(hist) < 2:
                 return False
@@ -670,8 +663,11 @@ class AlertService:
     def _check_ma_cross_alert(self, alert: AlertModel) -> bool:
         """Check moving average crossover alert"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            hist = ticker.history(period="1y")
+            hist = self.market_data.get_history(
+                alert.stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period="1y",
+            ).frame
             
             if len(hist) < 200:
                 return False
@@ -705,9 +701,11 @@ class AlertService:
     def _check_volume_spike_alert(self, alert: AlertModel) -> bool:
         """Check volume spike alert"""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            # allow longer period for flexible baseline windows
-            hist = ticker.history(period="6mo")
+            hist = self.market_data.get_history(
+                alert.stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period="6mo",
+            ).frame
 
             # Options via composite_conditions (can be dict or list with one dict)
             options = self._get_options(alert)
@@ -746,7 +744,6 @@ class AlertService:
     def _check_percent_from_sma_alert(self, alert: AlertModel) -> bool:
         """Check percent distance from SMA (e.g., within/beyond X% of SMA)."""
         try:
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
             options = self._get_options(alert)
             sma_period = int(options.get('sma_period', 50)) if options else 50
 
@@ -754,7 +751,11 @@ class AlertService:
             needed_days = max(sma_period + 5, 30)
             # Use a period string that covers at least needed_days
             period_str = "1y" if needed_days > 180 else ("6mo" if needed_days > 60 else "3mo")
-            hist = ticker.history(period=period_str)
+            hist = self.market_data.get_history(
+                alert.stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+                period=period_str,
+            ).frame
 
             if len(hist) < sma_period:
                 return False
@@ -787,14 +788,16 @@ class AlertService:
             if trail_percent is None or trail_percent <= 0:
                 return False
 
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-
             # Determine start date range
             days = alert.timeframe_days
             if days and days > 0:
                 # use a period string to cover the days
                 period_str = "max" if days > 3650 else ("5y" if days > 365*3 else ("2y" if days > 365 else f"{days+5}d"))
-                hist = ticker.history(period=period_str)
+                hist = self.market_data.get_history(
+                    alert.stock.ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                    period=period_str,
+                ).frame
                 if len(hist) < 2:
                     return False
                 # restrict to last N days
@@ -802,7 +805,11 @@ class AlertService:
             else:
                 # Since alert creation, fetch enough history
                 # Fallback to 5y to be safe, then filter by date
-                hist = ticker.history(period="5y")
+                hist = self.market_data.get_history(
+                    alert.stock.ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                    period="5y",
+                ).frame
                 if len(hist) < 2:
                     return False
                 if alert.created_at:
@@ -872,10 +879,10 @@ class AlertService:
         """Check earnings date alert"""
         try:
             days_before = alert.timeframe_days or 7  # Default 7 days before
-            ticker = yf.Ticker(alert.stock.ticker_symbol)
-            
-            # Get earnings calendar
-            earnings_dates = ticker.earnings_dates
+            earnings_dates = self.market_data.get_earnings_dates(
+                alert.stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+            )
             
             if earnings_dates is None or earnings_dates.empty:
                 return False

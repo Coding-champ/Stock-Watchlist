@@ -9,7 +9,8 @@ import logging
 import time
 from datetime import date
 import csv
-import yfinance as yf
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 # Setup path for imports
 project_root = Path(__file__).parent.parent.parent.parent
@@ -160,10 +161,12 @@ def create_missing_stocks(db: Session, csv_mappings: dict):
             logger.info(f"    Creating stock: {ticker}")
             
             # Fetch stock info from yfinance
-            yf_ticker = yf.Ticker(ticker)
             info = {}
             try:
-                info = yf_ticker.info or {}
+                info = get_market_data_orchestrator().get_info(
+                    ticker,
+                    asset_type=AssetType.STOCK,
+                )
             except Exception as e:
                 logger.warning(f"      ⚠ Could not fetch yfinance info: {e}")
             

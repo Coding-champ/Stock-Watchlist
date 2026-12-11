@@ -2,13 +2,16 @@
 Stock information and resolution functions
 """
 
-import yfinance as yf
 import pandas as pd
 from typing import Optional, Dict, Any, List
 import logging
 from datetime import datetime
 
 from .client import StockInfo, _is_probable_isin, get_ticker_from_isin
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
+
+_market_data = get_market_data_orchestrator()
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +50,7 @@ def get_stock_info(ticker_symbol: str) -> Optional[StockInfo]:
         StockInfo object with comprehensive stock data or None if not found
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         if not info or 'symbol' not in info:
             logger.warning(f"No data found for ticker: {ticker_symbol}")
@@ -72,29 +74,28 @@ def get_fast_market_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with fast market data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        fast = ticker.fast_info
+        fast = _market_data.get_fast_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         return {
             'ticker': ticker_symbol,
-            'last_price': getattr(fast, 'last_price', None),
-            'last_volume': getattr(fast, 'last_volume', None),
-            'day_high': getattr(fast, 'day_high', None),
-            'day_low': getattr(fast, 'day_low', None),
-            'year_high': getattr(fast, 'year_high', None),
-            'year_low': getattr(fast, 'year_low', None),
-            'fifty_day_average': getattr(fast, 'fifty_day_average', None),
-            'two_hundred_day_average': getattr(fast, 'two_hundred_day_average', None),
-            'average_volume': getattr(fast, 'average_volume', None),
-            'average_volume_10days': getattr(fast, 'average_volume_10days', None),
-            'market_cap': getattr(fast, 'market_cap', None),
-            'currency': getattr(fast, 'currency', None),
-            'timezone': getattr(fast, 'timezone', None),
-            'exchange': getattr(fast, 'exchange', None),
-            'quote_type': getattr(fast, 'quote_type', None),
-            'shares_outstanding': getattr(fast, 'shares_outstanding', None),
-            'float_shares': getattr(fast, 'float_shares', None),
-            'last_updated': getattr(fast, 'last_updated', None)
+            'last_price': fast.get('last_price'),
+            'last_volume': fast.get('last_volume'),
+            'day_high': fast.get('day_high'),
+            'day_low': fast.get('day_low'),
+            'year_high': fast.get('year_high'),
+            'year_low': fast.get('year_low'),
+            'fifty_day_average': fast.get('fifty_day_average'),
+            'two_hundred_day_average': fast.get('two_hundred_day_average'),
+            'average_volume': fast.get('average_volume'),
+            'average_volume_10days': fast.get('average_volume_10days'),
+            'market_cap': fast.get('market_cap'),
+            'currency': fast.get('currency'),
+            'timezone': fast.get('timezone'),
+            'exchange': fast.get('exchange'),
+            'quote_type': fast.get('quote_type'),
+            'shares_outstanding': fast.get('shares_outstanding'),
+            'float_shares': fast.get('float_shares'),
+            'last_updated': fast.get('last_updated')
         }
     
     except Exception as e:
@@ -146,8 +147,7 @@ def get_fast_market_data_with_timestamp(ticker_symbol: str) -> Optional[Dict[str
 
         # Fallback: check ticker.info for regularMarketTime
         try:
-            ticker = yf.Ticker(ticker_symbol)
-            info = ticker.info or {}
+            info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
             reg_time = info.get('regularMarketTime')
             if reg_time:
                 ts_iso = _convert_epoch_to_iso(reg_time) or (str(reg_time) if reg_time else None)
@@ -197,8 +197,7 @@ def get_current_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with current stock data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         if not info:
             return None
@@ -240,19 +239,19 @@ def search_stocks(query: str, limit: int = 10) -> List[Dict[str, Any]]:
         List of stock information dictionaries
     """
     try:
-        # Use yfinance search functionality
-        search_results = yf.search(query)
+        search_results = _market_data.search(query, asset_type=AssetType.STOCK)
         
-        if search_results is None or search_results.empty:
+        if not search_results:
             return []
         
         # Convert to list of dictionaries
         results = []
-        for _, row in search_results.head(limit).iterrows():
+        for item in search_results[:limit]:
+            row = item.metadata
             results.append({
-                'ticker': row.get('symbol', ''),
-                'name': row.get('longname', row.get('shortname', '')),
-                'exchange': row.get('exchange', ''),
+                'ticker': item.symbol,
+                'name': item.name or '',
+                'exchange': item.exchange or '',
                 'type': row.get('type', ''),
                 'sector': row.get('sector', ''),
                 'industry': row.get('industry', '')

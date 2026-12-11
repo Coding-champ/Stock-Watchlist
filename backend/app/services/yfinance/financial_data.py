@@ -2,12 +2,15 @@
 Financial data functions (dividends, earnings, analyst data, etc.)
 """
 
-import yfinance as yf
 import pandas as pd
 from typing import Optional, Dict, Any, List
 import logging
 
 from .client import _clean_for_json
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
+
+_market_data = get_market_data_orchestrator()
 
 logger = logging.getLogger(__name__)
 
@@ -23,11 +26,12 @@ def get_stock_dividends_and_splits(ticker_symbol: str) -> Optional[Dict[str, Any
         Dictionary with dividend and split data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        
-        # Get dividend history
-        dividends = ticker.dividends
-        splits = ticker.splits
+        corporate_actions = _market_data.get_dividends_and_splits(
+            ticker_symbol,
+            asset_type=AssetType.STOCK,
+        )
+        dividends = corporate_actions["dividends"]
+        splits = corporate_actions["splits"]
         
         # Convert to lists
         dividend_data = []
@@ -70,15 +74,14 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
         Dictionary with calendar and earnings data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         if not info:
             return None
         
         # Extract earnings-related data
         # Determine next_earnings_date from multiple possible yfinance sources
-        def _extract_next_earnings_date(ticker_obj, info_dict):
+        def _extract_next_earnings_date(info_dict):
             # Try info fields first
             candidates = []
             if info_dict:
@@ -86,9 +89,9 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
                 candidates.append(info_dict.get('nextEarningsDate'))
                 candidates.append(info_dict.get('next_earnings_date'))
 
-            # Try ticker.calendar (pandas DataFrame) if available
+            # Try the provider calendar
             try:
-                cal = getattr(ticker_obj, 'calendar', None)
+                cal = _market_data.get_calendar(ticker_symbol, asset_type=AssetType.STOCK)
                 if cal is not None:
                     # calendar may be a DataFrame or a dict with values containing datetimes
                     try:
@@ -114,10 +117,13 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
             except Exception:
                 pass
 
-            # Try get_earnings_dates if available (recent yfinance)
+            # Try earnings dates
             try:
-                if hasattr(ticker_obj, 'get_earnings_dates'):
-                    ed_df = ticker_obj.get_earnings_dates(limit=5)
+                ed_df = _market_data.get_earnings_dates(
+                    ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                )
+                if ed_df is not None:
                     # ed_df may be a DataFrame with 'Earnings Date' column or index
                     try:
                         if hasattr(ed_df, 'iloc') and len(ed_df) > 0:
@@ -181,7 +187,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
 
             return None
 
-        next_ed = _extract_next_earnings_date(ticker, info)
+        next_ed = _extract_next_earnings_date(info)
 
         # Plausibility checks for the extracted next_earnings_date
         from datetime import datetime, timedelta
@@ -217,7 +223,10 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
             elif ex_div_n is not None and next_ed == ex_div_n:
                 # try to prefer calendar's earnings date if present
                 try:
-                    cal = getattr(ticker, 'calendar', None)
+                    cal = _market_data.get_calendar(
+                        ticker_symbol,
+                        asset_type=AssetType.STOCK,
+                    )
                     if isinstance(cal, dict):
                         ed = cal.get('Earnings Date') or cal.get('earningsDate')
                         if ed:
@@ -294,8 +303,7 @@ def get_analyst_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with analyst data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         if not info:
             return None
@@ -335,8 +343,7 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         Dictionary with institutional holders data or None
     """
     try:
-        ticker = yf.Ticker(ticker_symbol)
-        info = ticker.info
+        info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
         
         if not info:
             return None
@@ -354,7 +361,10 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         
         # Try to get detailed institutional holders if available
         try:
-            institutional_holders = ticker.institutional_holders
+            institutional_holders = _market_data.get_institutional_holders(
+                ticker_symbol,
+                asset_type=AssetType.STOCK,
+            )
             if not institutional_holders.empty:
                 holders_list = []
                 for _, holder in institutional_holders.iterrows():
@@ -371,7 +381,10 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
         
         # Try to get major holders if available
         try:
-            major_holders = ticker.major_holders
+            major_holders = _market_data.get_major_holders(
+                ticker_symbol,
+                asset_type=AssetType.STOCK,
+            )
             if not major_holders.empty:
                 major_holders_list = []
                 for _, holder in major_holders.iterrows():

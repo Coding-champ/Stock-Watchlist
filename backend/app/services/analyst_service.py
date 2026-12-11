@@ -1,14 +1,18 @@
 import pandas as pd
 from datetime import datetime, timedelta
 from typing import Dict, Optional
-import yfinance as yf
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 def get_analyst_ratings_summary(ticker_symbol: str) -> Dict:
-    ticker = yf.Ticker(ticker_symbol)
-    info = ticker.info
-    recommendations = ticker.recommendations
-    analyst_price_targets = ticker.analyst_price_targets
-    current_price = info.get('currentPrice') or info.get('regularMarketPrice')
+    data = get_market_data_orchestrator().get_analyst_data(
+        ticker_symbol,
+        asset_type=AssetType.STOCK,
+    )
+    info = data["info"]
+    recommendations = data["recommendations"]
+    analyst_price_targets = data["analyst_price_targets"]
+    current_price = data["current_price"]
     result = {
         'symbol': ticker_symbol,
         'current_price': current_price,

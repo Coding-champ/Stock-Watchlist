@@ -7,9 +7,8 @@ import logging
 from typing import Dict, List, Optional, Any
 from datetime import datetime
 from sqlalchemy.orm import Session
-import yfinance as yf
-
-from backend.app.models import MarketIndex, IndexConstituent, Stock
+from backend.app.models import MarketIndex, IndexConstituent, Stock, AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +18,7 @@ class IndexWeightCalculator:
     
     def __init__(self, db: Session):
         self.db = db
+        self.market_data = get_market_data_orchestrator()
     
     def calculate_market_cap_weights(
         self,
@@ -66,8 +66,10 @@ class IndexWeightCalculator:
                 if refresh_market_caps:
                     # Fetch fresh market cap from yfinance
                     try:
-                        yf_ticker = yf.Ticker(ticker)
-                        info = yf_ticker.info or {}
+                        info = self.market_data.get_info(
+                            ticker,
+                            asset_type=AssetType.STOCK,
+                        )
                         market_cap = info.get('marketCap')
                         
                         if market_cap and market_cap > 0:

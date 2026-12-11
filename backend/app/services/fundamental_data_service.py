@@ -3,7 +3,6 @@ Fundamental Data Service
 Handles loading, storing, and retrieving quarterly fundamental financial data
 """
 
-import yfinance as yf
 import pandas as pd
 from datetime import datetime, date, timedelta
 from typing import Optional, List, Dict, Any
@@ -16,6 +15,8 @@ from backend.app.services.stock_query_service import StockQueryService
 
 # Import unified time series utilities
 from backend.app.utils.time_series_utils import format_period_string as util_format_period
+from backend.app.models import AssetType
+from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class FundamentalDataService:
     
     def __init__(self, db: Session):
         self.db = db
+        self.market_data = get_market_data_orchestrator()
 
     def needs_refresh(self, stock_id: int, max_age: timedelta = timedelta(days=7)) -> bool:
         """Return whether stored fundamentals are missing or older than max_age."""
@@ -54,16 +56,16 @@ class FundamentalDataService:
             logger.info(f"Loading fundamental data for {stock.ticker_symbol}")
             
             # Fetch data from yfinance
-            ticker = yf.Ticker(stock.ticker_symbol)
-            
-            # Get quarterly and annual financials. Annual statements are
-            # needed for long-range charting; quarterly data remains available.
-            quarterly_income = ticker.quarterly_income_stmt
-            quarterly_balance = ticker.quarterly_balance_sheet
-            quarterly_cashflow = ticker.quarterly_cashflow
-            annual_income = ticker.income_stmt
-            annual_balance = ticker.balance_sheet
-            annual_cashflow = ticker.cashflow
+            fundamentals = self.market_data.get_fundamentals(
+                stock.ticker_symbol,
+                asset_type=AssetType.STOCK,
+            )
+            quarterly_income = fundamentals["quarterly_income"]
+            quarterly_balance = fundamentals["quarterly_balance"]
+            quarterly_cashflow = fundamentals["quarterly_cashflow"]
+            annual_income = fundamentals["annual_income"]
+            annual_balance = fundamentals["annual_balance"]
+            annual_cashflow = fundamentals["annual_cashflow"]
             
             if (
                 quarterly_income.empty
