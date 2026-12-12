@@ -1,10 +1,55 @@
-# 📋 Audit Status Update - November 22, 2025
+# 📋 Audit Status Update - December 12, 2026
 
 ## 🎯 Overview
 
-This document tracks the implementation status of recommendations from the comprehensive codebase audits conducted on October 10, 2025. Updated as of November 22, 2025 to reflect current implementation status.
+This document tracks the implementation status of recommendations from the comprehensive codebase audits conducted on October 10, 2025. The current status below was reviewed on December 12, 2026. The detailed sections after it preserve the November 22, 2025 snapshot and should not be read as the current status.
 
 ---
+
+## 🔄 CURRENT STATUS (DECEMBER 12, 2026)
+
+### ✅ Completed or substantially addressed since the November snapshot
+
+- **Backend modularization:** Stock routes are split into domain subrouters; calculated metrics and alert services are modularized behind compatibility facades. The index sector breakdown is delegated to `IndexService`.
+- **Market-data boundary and resilience:** Providers are accessed through `MarketDataOrchestrator`; retry/backoff, timeout handling, and circuit-breaker behavior are centralized.
+- **Application hardening foundations:** Explicit CORS origins, structured logging with request IDs, security headers, global exception handlers, and in-memory rate limiting are present. Alembic has a baseline and import-time `create_all()` was removed from `main.py`.
+- **Frontend architecture and tooling:** Hash-based routing, a shared UI context, declarative React Query hooks, CSS Modules in refactored areas, Vite, Vitest, and React Query v5 are in place.
+- **Runtime and dependency hygiene:** Python 3.14 and Node.js 26 are configured; Python requirements are pinned with hashes; CI runs Ruff, tests, dependency audits, frontend lint/tests, and a production build. `python-multipart` is present in the requirements.
+- **Large frontend components:** `StockTable.js`, `StockChart.js`, `StockDetailPage.js`, and `CalculatedMetricsTab.js` have been substantially reduced and split into focused modules.
+
+### ⚠️ Open or partially addressed findings
+
+| Area | Current status |
+|---|---|
+| Authentication and authorization | No API-key/JWT or equivalent route dependency found. Admin and user data remain unauthenticated and there is no user/tenant ownership model. Do not expose the app to a network until the deployment/authentication model is explicitly addressed. |
+| Configuration secrets | `Settings.database_url` still has a `postgres:postgres` default. `.env.example` exists, but production configuration should fail closed rather than silently use development credentials. |
+| CORS | The wildcard origin has been removed and origins are configurable. `allow_credentials=True` and wildcard methods/headers remain; disable or narrow them if credentials are not required. |
+| Input/resource limits | Validation has improved, but bulk identifier lists and the index CSV upload still lack clear size limits. The CSV endpoint reads the whole upload into memory. Rate limiting is present but is route-specific and uses per-process in-memory storage. |
+| Error disclosure | Global handlers exist, but routes such as `indices.py` still turn exception text into HTTP error details. Generic client errors and internal exception logging are not consistently enforced. |
+| Cache and scheduled work | `SimpleCache` is still unbounded, removes expired entries only on reads, and chart invalidation is a logging-only operation. APScheduler is started by the web application's startup event, so multiple workers may run duplicate jobs. |
+| Tests and CI coverage | `pytest.ini` selects only `tests/api` and `tests/unit`; `tests/unit_tests` and the legacy top-level `tests` files are outside the default suite. A local `pytest -q` run produced 28 passes and 40 API-test setup errors while initializing the PostgreSQL test schema. An explicit `pytest tests -q` run also encountered a missing `psutil` dependency during collection. The changelog records 68 backend tests passing in CI, but that result was not reproducible in this local environment. |
+| Performance and API contracts | Earnings still makes per-stock calendar requests and follow-up extended-data requests. `/stocks/...` and `/stock-data/...` retain overlapping history/fundamental endpoints. Some routes still return loosely typed dictionaries. |
+| Framework modernization | `@app.on_event`, Pydantic `class Config`, `datetime.utcnow()`, and legacy SQLAlchemy base patterns remain in use. |
+| Frontend delivery | The Vite production build succeeds, but reports a main JavaScript chunk of about 1.23 MB after minification. Lazy loading/code splitting remains worthwhile. |
+
+### 🧪 Current verification
+
+- **Frontend:** `npm test` passed (10 files, 31 tests); `npm run build` succeeded. The build reports a large-chunk warning.
+- **Backend:** The current local default test run did not complete successfully because API fixtures could not initialize their PostgreSQL test schema. The separate broad `pytest tests -q` run also failed collection on missing `psutil`.
+- **Recorded CI status:** `docs/changelog.md` reports 68 backend tests and 31 frontend tests passed, with frontend lint/build and dependency audits successful. Treat this as the latest recorded CI result, not as a substitute for the failed local reproduction above.
+
+### 🎯 Recommended next implementation
+
+1. **Security and safe operation:** Decide local-single-user versus network/multi-user deployment first. Then address authentication/ownership, fail-closed database configuration, request/upload limits, safe error payloads, and production startup/docs settings.
+2. **Runtime and test reliability:** Bound/invalidate the in-memory cache, prevent duplicate scheduler workers, align `pytest.ini`/CI with the intended test directories, and declare or remove test-only dependencies such as `psutil`.
+3. **Measured performance and API cleanup:** Batch earnings requests where practical, profile database access and provider calls, strengthen response schemas, and document/deprecate overlapping legacy endpoints.
+4. **Follow-up modernization:** Migrate framework deprecations and split the frontend bundle; pursue Redis or broad database redesign only if deployment scale justifies it.
+
+---
+
+## 📚 HISTORICAL SNAPSHOT (NOVEMBER 22, 2025)
+
+The status below is retained to preserve the original audit trail. Its “not started” and “current state” labels refer to November 22, 2025, not to the current repository.
 
 ## ✅ COMPLETED ITEMS
 
