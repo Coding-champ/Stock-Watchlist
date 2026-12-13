@@ -43,6 +43,14 @@
 - Doppelte Frontend-Konstanten wie Alert-Typen und Beobachtungsgründe sowie überlappende Formatierungs-Utils durch einen stabilen gemeinsamen Vertrag ersetzen.
 - Frontend-Code-Splitting weiter ausbauen, falls sich der große Haupt-Chunk nach dem aktuellen Vite-Upgrade weiterhin messbar auf Ladezeiten auswirkt.
 
+## Frontend-Modularisierung und Datenabruf
+
+**Priorität: Niedrig / nach Restplan** – Der Restplan beschränkt Frontend-Arbeit auf Lazy-Loading und die Earnings-Batch-Anbindung. Die folgenden Review-Reste bleiben ein eigenes Vorhaben.
+
+- Verbliebene große UI-Module weiter zerlegen, statt nur per Route nachzuladen: insbesondere `StocksSection.js`, `SeasonalityTab.js`, `App.js` und das globale `App.css`.
+- Komponenten nicht weiter flach unter `frontend/src/components/` ansammeln; bestehende lose Dateien analog zu `alerts/`, `chart/` und `stock-detail/` in fachliche Unterordner überführen.
+- Verbliebene Fetch-Muster vereinheitlichen: `useApi` mit imperativem `queryClient.fetchQuery` zugunsten deklarativer `useQuery`/`useApiQuery`-Hooks abbauen, sobald keine Aufrufer mehr davon abhängen.
+
 ## API- und Repository-Weiterentwicklung
 
 **Priorität: Niedrig / eigener Architekturentscheid** – Diese Punkte haben größere Kompatibilitäts- oder Betriebsfolgen.
@@ -62,5 +70,5 @@
 
 ## Zugehöriger Umsetzungsplan
 
-Die unmittelbar umsetzbaren Sicherheits-, Betriebs-, Test- und Refactoring-Reste sind im [Implementierungsplan für die Code-Review-Restarbeiten](implementation_plans/implementation_plan_CODE_REVIEW_2026-12-12_remaining_refactoring.md) gebündelt. Die dort ausgeschlossenen Punkte bleiben als eigenständige Backlog-Arbeit bestehen.
+Die unmittelbar umsetzbaren Sicherheits-, Betriebs-, Test-, Alembic- und Refactoring-Reste sind im [Implementierungsplan für die Code-Review-Restarbeiten](implementation_plans/implementation_plan_CODE_REVIEW_2026-12-12_remaining_refactoring.md) gebündelt. Die dort ausgeschlossenen Punkte bleiben als eigenständige Backlog-Arbeit bestehen.
 

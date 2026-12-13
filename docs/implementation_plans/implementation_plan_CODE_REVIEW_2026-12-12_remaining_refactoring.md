@@ -1,6 +1,6 @@
 # Code-Review-Restarbeiten: API-Härtung, Betriebsstabilität & Wartbarkeit
 
-Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt umsetzbaren Befunde aus dem [Code-Review vom 02.12.2026](../code_reviews/CODE_REVIEW_2026-12-02_Gemini_Hydrogen.md), dem [Maintenance-Review](../code_reviews/CODE_REVIEW_Maintainance_Best_Practises_devin.md) und dem [Security-Maintenance-Review](../code_reviews/CODE_REVIEW_Security_Maintenance_devin.md). Abgeschlossene Arbeiten wie Route-/Service-Modularisierung, CORS-Wildcard-Entfernung, Alembic-Baseline, Vite, Vitest und React Query v5 werden nicht erneut eingeplant.
+Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt umsetzbaren Befunde aus dem [Code-Review vom 02.12.2026](../code_reviews/CODE_REVIEW_2026-12-02_Gemini_Hydrogen.md), dem [Maintenance-Review](../code_reviews/CODE_REVIEW_Maintainance_Best_Practises_devin.md) und dem [Security-Maintenance-Review](../code_reviews/CODE_REVIEW_Security_Maintenance_devin.md). Abgeschlossene Arbeiten wie Route-/Service-Modularisierung, CORS-Wildcard-Entfernung, Vite, Vitest und React Query v5 werden nicht erneut eingeplant. Die Alembic-Infrastruktur (`alembic.ini`, `alembic/env.py`) existiert, es fehlt jedoch eine Baseline-Revision unter `alembic/versions/`; das wird in diesem Plan nachgezogen.
 
 ## User Review & Critical Decisions
 
@@ -21,6 +21,7 @@ Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt
   * Fehlerantworten enthalten keine internen SQL-, DB-, Provider- oder Dateipfad-Details; Details bleiben in Logs mit Request-ID nachvollziehbar.
   * Cache- und Scheduler-Verhalten ist für den dokumentierten Single-Process-Betrieb begrenzt und vorhersehbar.
   * Die Backend-Teststruktur wird mit `pytest.ini`, CI und tatsächlichen Testverzeichnissen in Einklang gebracht; relevante Tests und Abhängigkeiten werden nicht stillschweigend ausgelassen.
+  * Schema-Änderungen laufen über eine Alembic-Baseline und nachfolgende Revisionen statt über Import-`create_all` oder lose Skripte unter `backend/app/migrations/`.
   * Überlappende API-Pfade und schwach typisierte Responses werden dokumentiert und schrittweise stabilisiert, ohne bestehende Clients zu brechen.
   * Die verbleibenden großen bzw. gemischten Datenmodule werden dort weiter zerlegt, wo dies die Provider- und Datenfluss-Grenzen verbessert.
 * **Kernnutzen:** Schließt konkrete Sicherheits- und Zuverlässigkeitslücken, ohne Authentifizierung, Multi-Tenancy, Redis oder eine API-Versionierung in ein unangemessen großes Refactoring hineinzuziehen.
@@ -40,6 +41,7 @@ Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt
 7. Typisierte API-Responses, Legacy-Endpunkt-Inventar und konkrete Earnings-Request-Optimierung.
 8. Weitere Modularisierung der verbliebenen großen yfinance-/Schema-Module, unter Beibehaltung der öffentlichen Importpfade.
 9. Frontend-Code-Splitting für große, nicht initial benötigte Bereiche.
+10. Alembic-Baseline-Revision und dokumentierter Migrationspfad für alle weiteren Schema-Änderungen.
 
 ### Nicht im Umfang
 
@@ -47,6 +49,7 @@ Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt
 - Redis, verteiltes Rate-Limiting, horizontaler Multi-Worker-Betrieb als Ganzes.
 - Vollständige SQLAlchemy-2.0-/Pydantic-/Datetime-Migration; die Deprecations bleiben im Backlog.
 - TypeScript, vollständige CSS-Neuordnung, i18n und API-Versionierung.
+- Weitere Zerlegung verbliebener Frontend-Monolithen (`StocksSection`, `SeasonalityTab`, `App.js`, `App.css`), Umordnung der flachen Komponentenstruktur und Vereinheitlichung verbliebener Fetch-Muster (`useApi`/`fetchQuery`).
 - Crypto-Provider/Asset-UI, Docker/Compose und ein umfassendes DB-Performance-Audit.
 - Pauschaler Ersatz aller yfinance-`.info`-Zugriffe ohne Feld- und Laufzeitmessung.
 
@@ -58,6 +61,7 @@ Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt
 - Cachegröße, Ablauf und gezielte Invalidierung haben fokussierte Tests.
 - Der Scheduler wird pro vorgesehenem Prozess genau einmal initialisiert; Web-Worker starten nicht versehentlich duplizierte Scheduler.
 - Der Standard-CI-Testlauf sammelt die vorgesehenen Unit- und API-Tests. Der PostgreSQL-Service wird benötigt und verwendet ausschließlich eine Testdatenbank.
+- `alembic/versions/` enthält eine Baseline, die zum aktuellen `Base.metadata` passt; `alembic check` bzw. `alembic history` laufen gegen die Testdatenbank ohne Drift zum Modellstand.
 - Vorhandene Frontend-API-Flows bleiben kompatibel; Änderungen an API-Antworten sind durch Vertrags-/Routertests abgedeckt.
 - Frontend-Tests, Lint und Produktions-Build sind erfolgreich; der Build weist keine ungewollte Regression bei initial geladenem Code auf.
 
@@ -81,7 +85,12 @@ Dieser Plan bündelt die nach den Prio-1-bis-4-Refactorings noch offenen, direkt
   * *Vorgeschlagener Ansatz:* `/stocks/...` und `/stock-data/...` werden auf doppelte Ressourcenoperationen geprüft. Der aktuell genutzte Frontend-Pfad gilt als primär; kompatible Zweitpfade werden dokumentiert und gegebenenfalls als deprecated markiert, nicht sofort entfernt.
   * *Warum:* Verhindert, dass eine Refactoring-Bereinigung bestehende Clients bricht.
 
-* **Entscheidung 5: yfinance-Optimierung messen statt blind ersetzen**
+* **Entscheidung 5: Alembic-Baseline nachziehen, historische Skripte nicht als Quelle der Wahrheit belassen**
+  * *Vorgeschlagener Ansatz:* Eine initiale Revision unter `alembic/versions/` aus dem aktuellen SQLAlchemy-`Base.metadata` erzeugen (stamp/baseline für bestehende Datenbanken). Neue Schema-Änderungen entstehen ausschließlich als Alembic-Revisionen. Die Skripte unter `backend/app/migrations/` gelten als historisch; sie werden nicht parallel weitergeführt und im Runbook als nicht kanonisch gekennzeichnet.
+  * *Warum:* `Base.metadata.create_all()` ist aus `main.py` entfernt, ohne Baseline bleibt aber kein reproduzierbarer Migrationspfad. Lose Legacy-Skripte neben Alembic erzeugen Schema-Drift.
+  * *Verworfene Alternative:* `create_all` wieder einzuschalten oder die Legacy-Skripte als inoffiziellen Migrationsweg zu belassen würde den Prio-2-Befund nur scheinbar schließen.
+
+* **Entscheidung 6: yfinance-Optimierung messen statt blind ersetzen**
   * *Vorgeschlagener Ansatz:* `info`-Nutzung bleibt für Datenfelder, die `fast_info` nicht bereitstellt, erlaubt. Dieses Vorhaben modularisiert verbliebene Verantwortlichkeiten und reduziert Request-Wasserfälle; ein allgemeiner Austausch wird erst durch Messwerte begründet.
   * *Warum:* Die bisherigen Reviews identifizieren `.info` als langsam, aber nicht alle Verwendungen sind funktional durch `fast_info` ersetzbar.
 
@@ -102,6 +111,10 @@ pytest.ini -> tests/unit + tests/unit_tests (one canonical location)
            -> tests/api (PostgreSQL test service)
            -> CI executes the same declared suite and required lint targets
 
+alembic/versions baseline -> Base.metadata
+           -> subsequent revisions only for schema changes
+           -> backend/app/migrations/ treated as historical
+
 Earnings screen -> bounded batch request(s) -> normalized response
                 -> React Query cache -> progressive UI rendering
 ```
@@ -118,12 +131,13 @@ Earnings screen -> bounded batch request(s) -> normalized response
 2. **Phase B – API-Härtung und sichere Betriebsdefaults**
    * `Settings` validiert `DATABASE_URL` im Produktionsmodus als erforderlich; `.env.example` enthält ausschließlich sichere Platzhalter und passende CORS-/Scheduler-Beispiele.
    * Konkrete Maximalwerte für Bulk-IDs, Such-/Pagination-Limits und Refresh-Parameter festlegen; Query-Parameter mit `ge`/`le`, Enums/Literals und Request-Schemas mit Maximalgrößen absichern.
-   * CSV-Upload vor dem vollständigen Einlesen auf maximal 1 MiB begrenzen und Zeilen-/Eintragszahl validieren. Fehlerhafte Datei oder Größe liefert eine kontrollierte `4xx`-Antwort.
+   * CSV-Upload vor dem vollständigen Einlesen auf maximal 5 MiB begrenzen und Zeilen-/Eintragszahl validieren. Fehlerhafte Datei oder Größe liefert eine kontrollierte `4xx`-Antwort.
    * Bestehende Rate-Limits inventarisieren und fehlende teure Provider-, Bulk-, Import- und Refresh-Endpunkte absichern. Unbegrenzte Endpunkte erhalten mindestens einen passenden Default; Limits und Single-Process-Beschränkung dokumentieren.
    * Alle bekannten `detail=str(exc)`- und `{"error": str(exc)}`-Pfade in Routern/Services behandeln. Erwartete Fehler bleiben verständlich; unerwartete Fehler werden intern mit `logger.exception` und Request-ID geloggt.
    * CORS auf tatsächlich benötigte Origins, Methoden und Header begrenzen. `allow_credentials=False`, sofern vor Authentifizierung kein Cookie-/Credential-Fluss benötigt wird; bei Vite-Proxy und Same-Origin-Auslieferung CORS nicht unnötig öffnen.
    * Security-Header ergänzen bzw. prüfen: CSP zunächst im Report-Only-Modus testen und erst nach Frontend-/Asset-Verifikation erzwingen. `/docs`, `/redoc` und `/openapi.json` in Produktion per Konfiguration deaktivieren, falls kein öffentlicher API-Vertrag benötigt wird.
    * Dev-Start mit `--reload` von einer dokumentierten Produktions-Startanweisung ohne Reload trennen. Lokale Bindung bleibt Standard; externe Exposition setzt TLS/Reverse-Proxy und die separat geplante Authentifizierung voraus.
+   * Alembic-Baseline anlegen (`alembic/versions/`, passend zu allen aktuellen Modellen). Bestehende Datenbanken per Stamp auf die Baseline setzen, ohne die Tabellen neu zu erzeugen. Zusammenspiel mit den historischen Skripten unter `backend/app/migrations/` dokumentieren; künftige Modelländerungen nur noch als Alembic-Revision. `alembic check` / `alembic history` gegen die Testdatenbank verifizieren.
 
 3. **Phase C – Cache- und Scheduler-Lebenszyklus**
    * `SimpleCache` erhält eine definierte Maximalgröße, deterministisches Entfernen abgelaufener Einträge und threadsicheren Zugriff für den Single-Process-Betrieb.
@@ -158,7 +172,7 @@ ruff check backend tests\api tests\unit tests\unit_tests
 ```
 
 * API-Tests müssen mit dem CI-Postgres-Service laufen; lokal `TEST_DATABASE_URL` ausdrücklich auf eine dedizierte Testdatenbank setzen.
-* Ergänzende Tests: Produktionskonfiguration ohne `DATABASE_URL`, Bulk-/CSV-Grenzwerte, generische 500-Antwort mit Request-ID, Cache-Verhalten, Scheduler-Ownership und API-Response-Verträge.
+* Ergänzende Tests: Produktionskonfiguration ohne `DATABASE_URL`, Bulk-/CSV-Grenzwerte, generische 500-Antwort mit Request-ID, Cache-Verhalten, Scheduler-Ownership, API-Response-Verträge und Alembic-Baseline (`alembic history`, `alembic check` gegen die Testdatenbank).
 * Erwartung: keine unaufgelösten Setup-Fehler; alle für CI vorgesehenen Tests laufen tatsächlich, ohne Live-yfinance- oder externe Netzabhängigkeit.
 
 ### Frontend
@@ -189,6 +203,7 @@ Die folgenden Review-Findings werden absichtlich nicht in diesem allgemeinen Res
 
 - Authentifizierung, Rollen und Mandantentrennung: [Backlog-Eintrag](../feature_backlog.md#authentifizierung-und-mandantentrennung).
 - Redis, verteilte Cache-/Rate-Limit-Infrastruktur und horizontale Skalierung: [Backlog-Eintrag](../feature_backlog.md#verteiltes-caching-und-multi-prozess-betrieb).
-- TypeScript, vollständige CSS-Konsolidierung, i18n, API-Versionierung und Plattform-/Repository-Arbeiten: [Backlog](../feature_backlog.md).
+- TypeScript, vollständige CSS-Konsolidierung, i18n, API-Versionierung und Plattform-/Repository-Arbeiten: [Backlog](../feature_backlog.md#frontend--und-plattformmodernisierung).
+- Verbliebene Frontend-Monolithen, flache Komponentenstruktur und gemischte Fetch-Muster: [Backlog-Eintrag](../feature_backlog.md#frontend-modularisierung-und-datenabruf).
 - Crypto-/Multi-Asset-Produktfunktion, umfassendes DB-Tuning und pauschale `.info`-Ablösung: separate Produkt-/Messvorhaben im [Backlog](../feature_backlog.md).
 
