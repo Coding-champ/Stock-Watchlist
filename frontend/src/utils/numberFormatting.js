@@ -32,17 +32,18 @@ export function formatCompactDisplayNumber(value, decimals = DISPLAY_DECIMAL_PLA
 
   const places = getDecimalPlaces(decimals);
   const number = Number(value);
-  const compactValue = number >= 1e12
+  const absNumber = Math.abs(number);
+  const compactValue = absNumber >= 1e12
     ? `${number / 1e12} Bio.`
-    : number >= 1e9
+    : absNumber >= 1e9
       ? `${number / 1e9} Mrd.`
-    : number >= 1e6
+    : absNumber >= 1e6
       ? `${number / 1e6} Mio.`
-      : number >= 1e3
+      : absNumber >= 1e3
         ? `${number / 1e3} Tsd.`
         : String(number);
 
-  if (number >= 1e3) {
+  if (absNumber >= 1e3) {
     const [integer, fraction] = compactValue.split(' ');
     return `${Number(integer).toLocaleString(DISPLAY_LOCALE, {
       minimumFractionDigits: places,
