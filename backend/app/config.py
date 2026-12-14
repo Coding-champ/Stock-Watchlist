@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     rate_limit_market_data: str = "20/minute"
     log_format: Literal["json", "text"] = "json"
     environment: str = "development"
-    enable_scheduler: bool = True
+    enable_scheduler: bool = False
     provider_timeout_seconds: float = 15.0
 
     model_config = SettingsConfigDict(

@@ -1,3 +1,6 @@
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -37,10 +40,47 @@ import logging
 configure_logging()
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize app services and manage the explicitly assigned scheduler owner."""
+    try:
+        from backend.app.database import SessionLocal
+        from backend.app.services.portfolio_bootstrap import ensure_default_portfolio
+        db = SessionLocal()
+        try:
+            ensure_default_portfolio(db)
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.warning("Could not initialize database-backed services: %s", exc)
+
+    scheduler_started = False
+    if settings.enable_scheduler:
+        from backend.app.services.scheduler import start_scheduler, stop_scheduler
+        try:
+            start_scheduler(interval_minutes=15)
+            scheduler_started = True
+            logger.info("Background alert scheduler started")
+        except Exception:
+            logger.exception("Failed to start alert scheduler")
+            raise
+    else:
+        logger.info("Background alert scheduler disabled via ENABLE_SCHEDULER=false")
+
+    try:
+        yield
+    finally:
+        if scheduler_started:
+            stop_scheduler()
+            logger.info("Background alert scheduler stopped")
+
+
 app = FastAPI(
     title="Stock Watchlist API",
     description="API for managing stock watchlists with alerts and detailed stock data",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 app.state.limiter = limiter
 
@@ -77,45 +117,6 @@ app.include_router(portfolio.router)
 app.include_router(investment_check.router)
 app.include_router(settings_routes.router)
 app.include_router(admin.router)
-
-
-# Startup event - start background scheduler
-@app.on_event("startup")
-async def startup_event():
-    """Start background services on application startup"""
-    try:
-        try:
-            from backend.app.database import SessionLocal
-            from backend.app.services.portfolio_bootstrap import ensure_default_portfolio
-            db = SessionLocal()
-            try:
-                ensure_default_portfolio(db)
-            finally:
-                db.close()
-        except Exception as exc:
-            logger.warning("Could not initialize database-backed services: %s", exc)
-
-        if settings.enable_scheduler:
-            from backend.app.services.scheduler import start_scheduler
-            # Check alerts every 15 minutes
-            start_scheduler(interval_minutes=15)
-            logger.info("Background alert scheduler started")
-        else:
-            logger.info("Background alert scheduler disabled via ENABLE_SCHEDULER=false")
-    except Exception as e:
-        logger.error(f"Failed to start alert scheduler: {e}")
-
-
-# Shutdown event - stop background scheduler
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Stop background services on application shutdown"""
-    try:
-        from backend.app.services.scheduler import stop_scheduler
-        stop_scheduler()
-        logger.info("Background alert scheduler stopped")
-    except Exception as e:
-        logger.error(f"Failed to stop alert scheduler: {e}")
 
 
 # Mount React build directory

@@ -158,6 +158,12 @@ cd ..
 uvicorn backend.app.main:app --reload
 ```
 
+The scheduler is disabled by default (`ENABLE_SCHEDULER=false`). To run alert
+checks, set `ENABLE_SCHEDULER=true` on exactly one application process and keep
+it false on every other web process. The scheduler is process-local; do not
+enable it on a multi-worker Uvicorn instance, because each worker would start
+its own copy.
+
 6. Load sample data (optional):
 ```bash
 python sample_data.py

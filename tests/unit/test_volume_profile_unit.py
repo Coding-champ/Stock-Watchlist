@@ -309,7 +309,7 @@ def test_invalid_stock_id(db_session):
         )
 
     assert exc_info.value.status_code == 404
-    assert "999" in str(exc_info.value.detail)
+    assert exc_info.value.detail == "Stock not found"
 
 
 def test_custom_date_range(db_session, sample_stock, sample_price_data):

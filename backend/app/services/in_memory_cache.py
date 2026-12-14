@@ -2,30 +2,58 @@
 Simple in-memory cache for calculated metrics, chart data, indicators, and comparisons
 """
 
-from datetime import datetime, timedelta
-from typing import Optional, Any, Dict, Tuple
+from collections import OrderedDict
+from threading import RLock
+from time import monotonic
+from typing import Optional, Any, Tuple
 import logging
 
 logger = logging.getLogger(__name__)
 
 class SimpleCache:
-    def __init__(self):
-        self._cache: Dict[str, Tuple[Any, datetime]] = {}
+    def __init__(self, max_size: int = 1000):
+        if max_size < 1:
+            raise ValueError("max_size must be greater than zero")
+        self._cache: OrderedDict[str, Tuple[Any, float]] = OrderedDict()
+        self._max_size = max_size
+        self._lock = RLock()
+
+    def _remove_expired(self, now: float) -> None:
+        expired_keys = [
+            key for key, (_, expire_time) in self._cache.items()
+            if expire_time <= now
+        ]
+        for key in expired_keys:
+            del self._cache[key]
 
     def set(self, key: str, value: Any, ttl: int = 1800):
-        expire_time = datetime.utcnow() + timedelta(seconds=ttl)
-        self._cache[key] = (value, expire_time)
+        with self._lock:
+            now = monotonic()
+            self._remove_expired(now)
+            expire_time = now + ttl
+            if expire_time <= now:
+                self._cache.pop(key, None)
+                return
+            self._cache[key] = (value, expire_time)
+            self._cache.move_to_end(key)
+            while len(self._cache) > self._max_size:
+                self._cache.popitem(last=False)
 
     def get(self, key: str) -> Optional[Any]:
-        entry = self._cache.get(key)
-        if entry:
-            value, expire_time = entry
-            if datetime.utcnow() < expire_time:
-                return value
-            else:
-                # Expired
+        with self._lock:
+            self._remove_expired(monotonic())
+            entry = self._cache.get(key)
+            if entry is None:
+                return None
+            self._cache.move_to_end(key)
+            return entry[0]
+
+    def delete_prefix(self, prefix: str) -> int:
+        with self._lock:
+            matching_keys = [key for key in self._cache if key.startswith(prefix)]
+            for key in matching_keys:
                 del self._cache[key]
-        return None
+            return len(matching_keys)
 
 cache_service = SimpleCache()
 
@@ -80,6 +108,5 @@ def get_cached_comparison_data(tickers: list, period: str) -> Optional[Any]:
     return cache_service.get(cache_key)
 
 def invalidate_chart_cache(ticker: str):
-    # This is a simple implementation - in production you might want to track all keys for a ticker and delete them specifically
-    logger.info(f"Chart cache invalidation requested for {ticker}")
-    # For now, users can force refresh by not using cache
+    removed = cache_service.delete_prefix(f"chart:{ticker}:")
+    logger.info("Invalidated %s chart cache entries for %s", removed, ticker)

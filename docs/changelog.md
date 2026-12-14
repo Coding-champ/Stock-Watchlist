@@ -1,5 +1,10 @@
 # Change Log
 
+### 2026-12-14 (Phase C: Cache- und Scheduler-Lebenszyklus)
+
+- **In-Memory-Cache begrenzt und threadsicher**: `SimpleCache` begrenzt den Bestand auf 1.000 Einträge, entfernt abgelaufene Einträge deterministisch und verwendet LRU-Eviction; Chart-Cache-Einträge lassen sich ticker-spezifisch invalidieren.
+- **Scheduler-Owner explizit festgelegt**: Scheduler-Start und -Shutdown sind an den FastAPI-Lifespan gebunden. `ENABLE_SCHEDULER` ist standardmäßig deaktiviert und darf nur auf einem einzelnen Prozess aktiviert werden; Betriebsanweisungen in `.env.example` und `README.md` ergänzt.
+
 ### 2026-12-14 (Phase A: Test- und CI-Verlässlichkeit abgeschlossen)
 
 - **Test-Struktur konsolidiert**: `tests/unit_tests` in `tests/unit` überführt; alle 17 Unit-Tests liegen nun in einem einzigen Ordner. `pytest.ini` sammelt `tests/api` und `tests/unit`.
