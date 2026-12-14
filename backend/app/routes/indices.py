@@ -62,8 +62,8 @@ def get_all_indices(
         
         return result
     except Exception as e:
-        logger.error(f"Error fetching indices: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Error fetching indices")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.post("", status_code=201)
@@ -103,8 +103,8 @@ def create_index(
             "description": index.description
         }
     except Exception as e:
-        logger.error(f"Error creating index: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Error creating index")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 # ==================== Correlation Matrix ====================
@@ -129,8 +129,8 @@ def get_index_correlation_matrix(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error generating correlation matrix: {e}")
-        raise HTTPException(status_code=500, detail="Internal error generating correlation matrix")
+        logger.exception("Error generating correlation matrix")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.get("/{ticker_symbol}")
@@ -170,8 +170,8 @@ def get_index_details(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error fetching index {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Error fetching index %s", ticker_symbol)
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.put("/{ticker_symbol}")
@@ -224,8 +224,8 @@ def update_index(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error updating index {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.delete("/{ticker_symbol}")
@@ -247,14 +247,16 @@ def delete_index(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error deleting index {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 # ==================== Price Data ====================
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/load-prices")
 def load_index_prices(
+    request: Request,
     ticker_symbol: str,
     period: str = Query("max", description="Time period (1mo, 3mo, 6mo, 1y, 2y, 5y, max)"),
     interval: str = Query("1d", description="Data interval (1d, 1wk, 1mo)"),
@@ -278,8 +280,8 @@ def load_index_prices(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error loading prices for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.get("/{ticker_symbol}/chart")
@@ -339,8 +341,8 @@ def get_index_chart(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error fetching chart for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.get("/{ticker_symbol}/price-history")
@@ -369,8 +371,8 @@ def get_index_price_history(
             "data": price_history
         }
     except Exception as e:
-        logger.error(f"Error fetching price history for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 # ==================== Constituents Management ====================
@@ -415,12 +417,14 @@ def get_index_constituents(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error fetching constituents for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/constituents/import")
 async def import_constituents_from_csv(
+    request: Request,
     ticker_symbol: str,
     file: UploadFile = File(...),
     replace_existing: bool = Query(False, description="Replace all existing constituents"),
@@ -440,9 +444,16 @@ async def import_constituents_from_csv(
         if not index:
             raise HTTPException(status_code=404, detail="Index not found")
         
+        # CSV-Upload vor dem vollständigen Einlesen auf maximale Größe prüfen
+        content = await file.read()
+        if len(content) > settings.max_csv_upload_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"CSV-Datei zu groß. Maximale Größe: {settings.max_csv_upload_bytes // (1024 * 1024)} MiB",
+            )
+        
         # Save uploaded file temporarily
         with tempfile.NamedTemporaryFile(mode='wb', delete=False, suffix='.csv') as tmp_file:
-            content = await file.read()
             tmp_file.write(content)
             tmp_file_path = tmp_file.name
         
@@ -469,8 +480,8 @@ async def import_constituents_from_csv(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error importing constituents for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @limiter.limit(settings.rate_limit_market_data)
@@ -527,8 +538,8 @@ def recalculate_weights(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error recalculating weights for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.post("/{ticker_symbol}/constituents/add")
@@ -571,8 +582,8 @@ def add_constituent(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error adding constituent to {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 @router.delete("/{ticker_symbol}/constituents/{stock_id}")
@@ -608,8 +619,8 @@ def remove_constituent(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error removing constituent from {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 # ==================== Index Statistics ====================
@@ -650,8 +661,8 @@ def get_index_statistics(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error calculating statistics for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 
@@ -700,8 +711,8 @@ def get_index_sector_breakdown(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error calculating sector breakdown for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Internal error")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
 # ==================== Market Breadth ====================
@@ -787,4 +798,6 @@ def get_index_breadth_history(
     except Exception as e:
         logger.error(f"Error calculating breadth history for {ticker_symbol}: {e}")
         raise HTTPException(status_code=500, detail="Internal error calculating breadth history")
+
+
 

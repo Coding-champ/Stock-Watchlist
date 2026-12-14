@@ -1,12 +1,16 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from typing import Optional, Dict, Any
+from backend.app.config import settings
+from backend.app.core.rate_limit import limiter
 from backend.app.services.screener_service import run_screener, get_filter_facets
 
 router = APIRouter(prefix="/screener", tags=["screener"])
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/run")
 def run(
+    request: Request,
     q: Optional[str] = Query(default=None, description="Suche Ticker/Name"),
     country: Optional[str] = None,
     sector: Optional[str] = None,

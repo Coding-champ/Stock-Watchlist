@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,15 @@ class Settings(BaseSettings):
     environment: str = "development"
     enable_scheduler: bool = False
     provider_timeout_seconds: float = 15.0
+    # Eingabe- und Ressourcenlimits (Phase B)
+    max_bulk_identifiers: int = Field(default=100, description="Maximale Anzahl Identifikatoren pro Bulk-Anfrage")
+    max_csv_upload_bytes: int = Field(default=5 * 1024 * 1024, description="Maximale CSV-Upload-Größe in Bytes (5 MiB)")
+    max_csv_rows: int = Field(default=3000, description="Maximale Zeilenanzahl pro CSV-Upload")
+    max_pagination_limit: int = Field(default=100, description="Maximale Pagination-Limit (skip/limit)")
+    max_search_results: int = Field(default=50, description="Maximale Suchergebnisse pro Anfrage")
+    # TODO: Überprüfen, ob der Wert 365 sinnvoll ist, da evtl. mehr Perioden benötigt werden, um historische Daten zu erhalten
+    max_refresh_period_days: int = Field(default=365, description="Maximaler Refresh-Zeitraum in Tagen")
+    docs_enabled: bool = Field(default=True, description="/docs, /redoc und /openapi.json in Produktion aktivieren")
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -30,6 +39,12 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return [origin.strip() for origin in value.split(",") if origin.strip()]
         return value
+
+    @model_validator(mode="after")
+    def validate_database_url_production(self) -> "Settings":
+        if self.environment.lower() == "production" and not self.database_url:
+            raise ValueError("DATABASE_URL ist in der Produktion erforderlich")
+        return self
 
 
 settings = Settings()

@@ -1,3 +1,4 @@
+import logging
 from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -6,6 +7,8 @@ from sqlalchemy.orm import Session
 from backend.app import schemas
 from backend.app.database import get_db
 from backend.app.services.investment_check_service import InvestmentCheckService
+
+logger = logging.getLogger(__name__)
 
 
 router = APIRouter(prefix="/investment-check", tags=["investment-check"])
@@ -20,6 +23,7 @@ def run_investment_check(
     try:
         return InvestmentCheckService(db).run(payload.identifier, payload.quantity)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
+        raise HTTPException(status_code=400, detail="Ungültige Eingabe für den Investitions-Check")
     except Exception as exc:
-        raise HTTPException(status_code=500, detail="Investitions-Check konnte nicht berechnet werden.") from exc
+        logger.exception("Investitions-Check fehlgeschlagen")
+        raise HTTPException(status_code=500, detail="Interner Serverfehler") from exc

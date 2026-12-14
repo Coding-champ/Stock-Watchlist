@@ -34,7 +34,7 @@ def create_holding(
         )
         return next(item for item in service.get_portfolio()["holdings"] if item["id"] == holding.id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail="Bestand nicht gefunden")
 
 
 @router.post(
@@ -58,7 +58,7 @@ def buy_holding(
             item for item in service.get_portfolio()["holdings"] if item["id"] == holding_id
         )
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail="Holding nicht gefunden")
 
 
 @router.delete("/holdings/{holding_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -66,5 +66,5 @@ def delete_holding(holding_id: int, db: Session = Depends(get_db)):
     try:
         PortfolioService(db).delete_holding(holding_id)
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail="Holding nicht gefunden")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

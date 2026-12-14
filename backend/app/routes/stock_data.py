@@ -1,9 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date, timedelta
 from backend.app import schemas
+from backend.app.config import settings
+from backend.app.core.rate_limit import limiter
 from backend.app.models import (
     Stock as StockModel,
     StockPriceData as StockPriceDataModel
@@ -33,8 +35,10 @@ def _get_chart_service(db: Session = Depends(get_db)) -> ChartDataService:
     return ChartDataService(db)
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/chart")
 def get_stock_chart_data(
+    request: Request,
     stock_id: int,
     period: str = Query("1y", description="Time period: 1d, 5d, 1mo, 3mo, 6mo, 1y, 3y, 5y, max"),
     interval: str = Query("1d", description="Data interval: 1m, 5m, 15m, 30m, 1h, 1d, 1wk, 1mo"),
@@ -66,8 +70,10 @@ def get_stock_chart_data(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/chart/intraday")
 def get_intraday_chart(
+    request: Request,
     stock_id: int,
     days: int = Query(1, description="Number of days (1-5)", ge=1, le=5),
     chart_service: ChartDataService = Depends(_get_chart_service),
@@ -82,8 +88,10 @@ def get_intraday_chart(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/technical-indicators")
 def get_technical_indicators(
+    request: Request,
     stock_id: int,
     period: str = Query("1y", description="Time period for calculation"),
     indicators: List[str] = Query([], description="Indicators to calculate: sma_50, sma_200, rsi, macd"),
@@ -135,8 +143,10 @@ def get_technical_indicators(
         )
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/calculated-metrics")
 def get_calculated_metrics(
+    request: Request,
     stock_id: int,
     period: str = Query("1y", description="Period for calculations: 1mo, 3mo, 6mo, 1y, 2y"),
     use_cache: bool = Query(True, description="Use cached results if available"),
@@ -204,8 +214,10 @@ def get_calculated_metrics(
         )
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/divergence-analysis")
 def get_divergence_analysis(
+    request: Request,
     stock_id: int,
     lookback_days: int = Query(60, description="Days to look back for divergence detection"),
     db: Session = Depends(get_db),
@@ -283,8 +295,10 @@ def get_divergence_analysis(
 # HISTORICAL PRICE DATA ENDPOINTS
 # ============================================================================
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/price-history")
 def get_price_history(
+    request: Request,
     stock_id: int,
     start_date: Optional[date] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[date] = Query(None, description="End date (YYYY-MM-DD)"),
@@ -354,8 +368,10 @@ def get_price_history(
         )
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/refresh-history", status_code=202)
 def refresh_price_history(
+    request: Request,
     stock_id: int,
     period: str = Query("max", description="Period to fetch: 1mo, 3mo, 6mo, 1y, 5y, max"),
     db: Session = Depends(get_db)
@@ -399,8 +415,10 @@ def refresh_price_history(
 # FUNDAMENTAL DATA ENDPOINTS
 # ============================================================================
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/fundamentals")
 def get_fundamentals(
+    request: Request,
     stock_id: int,
     latest_only: bool = Query(False, description="Return only latest quarter"),
     limit: int = Query(8, description="Max number of quarters to return"),
@@ -472,8 +490,10 @@ def get_fundamentals(
         )
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/refresh-fundamentals", status_code=202)
 def refresh_fundamentals(
+    request: Request,
     stock_id: int,
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
@@ -514,8 +534,10 @@ def refresh_fundamentals(
 # VOLUME PROFILE ENDPOINTS
 # ============================================================================
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/volume-profile")
 def get_volume_profile(
+    request: Request,
     stock_id: int,
     period_days: int = Query(30, description="Number of days to analyze", ge=1, le=3650),  # Allow up to 10 years
     num_bins: int = Query(50, description="Number of price levels", ge=10, le=200),
@@ -590,8 +612,10 @@ def get_volume_profile(
         )
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/volume-profile/summary")
 def get_volume_profile_summary(
+    request: Request,
     stock_id: int,
     period_days: int = Query(30, description="Number of days to analyze", ge=1, le=3650),  # Allow up to 10 years
     db: Session = Depends(get_db)

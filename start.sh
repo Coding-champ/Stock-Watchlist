@@ -1,13 +1,24 @@
 #!/bin/bash
 
-# Quick start script for Stock Watchlist
+# Start script for Stock Watchlist
+# Entwicklung: ./start.sh --dev   (mit --reload, lokale Bindung)
+# Produktion:  ./start.sh --prod  (ohne --reload, Produktions-Defaults)
 
-echo "🚀 Starting Stock Watchlist application..."
+MODE="${1:-dev}"
+
+echo "Starting Stock Watchlist application (mode: $MODE)..."
 
 # Check if uvicorn is available
 if command -v uvicorn &> /dev/null; then
     echo "Using local Python environment..."
-    uvicorn backend.app.main:app --reload &
+    if [ "$MODE" = "prod" ]; then
+        echo "📦 Produktionsmodus: keine automatische Neuladung, lokale Bindung."
+        echo "   Für externe Exposition TLS/Reverse-Proxy und Authentifizierung erforderlich."
+        uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 &
+    else
+        echo "🔧 Entwicklermodus: mit --reload, lokale Bindung."
+        uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000 &
+    fi
     SERVER_PID=$!
     echo "✓ Server started (PID: $SERVER_PID)"
     echo ""

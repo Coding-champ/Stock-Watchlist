@@ -85,7 +85,7 @@ def get_stock_seasonality(
             debug=debug,
         )
     except LookupError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail="Aktie nicht gefunden")
 
 
 @router.get("/{stock_id}/data-quality", response_model=Dict[str, Any])

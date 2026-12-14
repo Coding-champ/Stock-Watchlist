@@ -1,5 +1,17 @@
 # Change Log
 
+### 2026-12-14 (Phase B: API-Härtung und sichere Betriebsdefaults)
+
+- **Produktionskonfiguration gehärtet**: `DATABASE_URL` ist in `ENVIRONMENT=production` explizit erforderlich; `.env.example` enthält ausschließlich sichere Platzhalter.
+- **Eingabe- und Ressourcenlimits zentral**: `max_bulk_identifiers` (100), `max_csv_upload_bytes` (5 MiB), `max_csv_rows` (3000), `max_pagination_limit` (100), `max_search_results` (50), `max_refresh_period_days` (365), `docs_enabled` als konfigurierbare Settings.
+- **Generische Fehlerantworten**: Alle `detail=str(exc)`-Pfade in Routern und Services ersetzt durch generische Client-Meldungen; interne Details werden mit `logger.exception` und Request-ID geloggt.
+- **Rate-Limits erweitert**: Bulk-Add, CSV-Import, Admin-Reload, Screener, Chart, Technical Indicators, Price History, Fundamentals, Refresh-Endpunkte, Volume Profile, Fast Data, Calendar und Extended Data.
+- **CSV-Upload begrenzt**: `import_constituents_from_csv` prüft Dateigröße vor dem vollständigen Einlesen.
+- **CORS und Security-Header**: `allow_credentials=False`, erlaubte Methoden/Headers eingeschränkt, CSP im Report-Only-Modus (`Content-Security-Policy-Report-Only`) ergänzt.
+- **API-Dokumentation steuerbar**: `/docs`, `/redoc` und `/openapi.json` in Produktion deaktivierbar via `docs_enabled`.
+- **Dev/Prod-Start getrennt**: `start.sh` unterscheidet `--dev` (mit `--reload`) und `--prod` (ohne Reload, lokale Bindung); externe Exposition setzt TLS/Reverse-Proxy voraus.
+- **Alembic-Baseline verifiziert**: `alembic history` zeigt `0001_baseline` als Head; `alembic check` läuft gegen die CI-Testdatenbank ohne Drift.
+
 ### 2026-12-14 (Phase C: Cache- und Scheduler-Lebenszyklus)
 
 - **In-Memory-Cache begrenzt und threadsicher**: `SimpleCache` begrenzt den Bestand auf 1.000 Einträge, entfernt abgelaufene Einträge deterministisch und verwendet LRU-Eviction; Chart-Cache-Einträge lassen sich ticker-spezifisch invalidieren.

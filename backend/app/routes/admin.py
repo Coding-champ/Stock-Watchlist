@@ -1,11 +1,13 @@
 from datetime import date, timedelta
 from typing import List
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
+from backend.app.config import settings
+from backend.app.core.rate_limit import limiter
 from backend.app.database import get_db
 from backend.app.models import Stock, StockPriceData
 from backend.app.services.historical_price_service import HistoricalPriceService
@@ -96,8 +98,9 @@ def restore_admin_asset(stock_id: int, db: Session = Depends(get_db)):
     return stock
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/{stock_id}/reload", response_model=schemas.AdminAssetItem)
-def reload_admin_asset(stock_id: int, db: Session = Depends(get_db)):
+def reload_admin_asset(request: Request, stock_id: int, db: Session = Depends(get_db)):
     stock = db.query(Stock).filter(Stock.id == stock_id).first()
     if not stock:
         raise HTTPException(status_code=404, detail="Asset not found")
@@ -109,8 +112,9 @@ def reload_admin_asset(stock_id: int, db: Session = Depends(get_db)):
     return _asset_item(db, stock)
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/reload-all", response_model=dict)
-def reload_all_admin_assets(db: Session = Depends(get_db)):
+def reload_all_admin_assets(request: Request, db: Session = Depends(get_db)):
     assets = db.query(Stock).filter(Stock.is_active.is_(True)).order_by(Stock.id.asc()).all()
     refreshed = []
     failed = []
@@ -136,8 +140,10 @@ def reload_all_admin_assets(db: Session = Depends(get_db)):
     }
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/reload-selected", response_model=dict)
 def reload_selected_admin_assets(
+    request: Request,
     stock_ids: List[int] = Body(..., embed=True),
     db: Session = Depends(get_db),
 ):
@@ -175,8 +181,9 @@ def reload_selected_admin_assets(
     }
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/import", response_model=schemas.AdminAssetItem, status_code=201)
-def import_admin_asset(payload: schemas.AdminAssetImport, db: Session = Depends(get_db)):
+def import_admin_asset(request: Request, payload: schemas.AdminAssetImport, db: Session = Depends(get_db)):
     ticker = payload.ticker_symbol.strip().upper()
     if not ticker:
         raise HTTPException(status_code=400, detail="Ticker symbol is required")

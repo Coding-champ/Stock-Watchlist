@@ -74,8 +74,10 @@ def search_stocks(request: Request, query: str) -> Dict[str, Any]:
         return {"found": False, "message": f"No stock found for '{query}'"}
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/fast-data")
 def get_stock_fast_data(
+    request: Request,
     stock_id: int,
     db: Session = Depends(get_db)
 ):
@@ -100,8 +102,9 @@ def get_stock_fast_data(
     return fast_data
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/calendar")
-def get_stock_calendar(stock_id: int, db: Session = Depends(get_db)):
+def get_stock_calendar(request: Request, stock_id: int, db: Session = Depends(get_db)):
     """
     Get earnings calendar and related calendar info for a stock (via yfinance service)
     """
@@ -121,8 +124,10 @@ def get_stock_calendar(stock_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=500, detail="Internal error fetching calendar data")
 
 
+@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/extended-data", response_model=schemas.ExtendedStockData)
 def get_stock_extended_data(
+    request: Request,
     stock_id: int, 
     force_refresh: bool = Query(False, description="Force refresh cache"),
     db: Session = Depends(get_db)
@@ -261,7 +266,7 @@ def refresh_stock_price_history(
     if not result.get("success"):
         raise HTTPException(
             status_code=500, 
-            detail=f"Failed to refresh data: {result.get('error')}"
+            detail="Fehler beim Aktualisieren der Kurshistorie"
         )
     
     return {
@@ -287,9 +292,9 @@ def update_market_data(
     except HTTPException:
         raise
     except Exception as exc:
-        logger.error("Error updating market data for stock_id=%s: %s", stock_id, exc)
+        logger.exception("Error updating market data for stock_id=%s", stock_id)
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to update market data: {str(exc)}",
+            detail="Fehler beim Aktualisieren der Marktdaten",
         )
 
