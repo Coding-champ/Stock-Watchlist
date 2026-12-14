@@ -31,6 +31,7 @@ from backend.app.services.yfinance_service import (
     get_stock_info_by_identifier, get_ticker_from_isin,
     calculate_technical_indicators
 )
+from backend.app.services.yfinance.stock_info import get_fast_market_data as _get_fast_market_data
 from backend.app.services.cache_service import StockDataCacheService
 from backend.app.services.stock_service import (
     StockService,
@@ -44,8 +45,45 @@ from backend.app.utils.signal_interpretation import interpret_rsi as ta_interpre
 from backend.app.services.stock_query_service import StockQueryService
 from backend.app.services.comparison_service import ComparisonService
 from backend.app.utils.url_utils import normalize_website_url
+from concurrent.futures import ThreadPoolExecutor
 
 router = APIRouter(tags=["stocks"])
+
+EARNINGS_BATCH_MAX_WORKERS = 8
+
+
+def _fetch_earnings_item(stock_id: int, ticker_symbol: str, name: str) -> schemas.EarningsBatchItem:
+    try:
+        calendar = get_stock_calendar_and_earnings(ticker_symbol)
+    except Exception:
+        logger.exception("Error fetching earnings batch item for stock_id=%s", stock_id)
+        calendar = None
+
+    if not calendar:
+        return schemas.EarningsBatchItem(
+            stock_id=stock_id,
+            ticker_symbol=ticker_symbol,
+            name=name,
+            status="error",
+            message="Could not fetch calendar/earnings data",
+        )
+
+    timezone = None
+    try:
+        fast = _get_fast_market_data(ticker_symbol)
+        if fast:
+            timezone = fast.get("timezone")
+    except Exception:
+        logger.exception("Error fetching timezone for earnings batch stock_id=%s", stock_id)
+
+    return schemas.EarningsBatchItem(
+        stock_id=stock_id,
+        ticker_symbol=ticker_symbol,
+        name=name,
+        status="ok",
+        calendar=calendar,
+        timezone=timezone,
+    )
 
 
 
@@ -100,6 +138,77 @@ def get_stock_fast_data(
         )
     
     return fast_data
+
+
+@limiter.limit(settings.rate_limit_market_data)
+@router.post("/earnings-batch", response_model=schemas.EarningsBatchResponse)
+def get_earnings_batch(
+    request: Request,
+    payload: schemas.EarningsBatchRequest,
+    db: Session = Depends(get_db),
+):
+    """Earnings-Kalender für mehrere Aktien in einer Anfrage.
+
+    Fehler oder fehlende Daten je Aktie bleiben als eigenes Ergebnis
+    auswertbar, statt die gesamte Antwort zu verwerfen.
+    """
+    if len(payload.stock_ids) > settings.max_bulk_identifiers:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximal {settings.max_bulk_identifiers} Aktien pro Batch-Anfrage erlaubt",
+        )
+
+    unique_ids = list(dict.fromkeys(payload.stock_ids))
+    stocks = {
+        stock.id: stock
+        for stock in db.query(StockModel).filter(StockModel.id.in_(unique_ids)).all()
+    }
+
+    results: List[Optional[schemas.EarningsBatchItem]] = [None] * len(unique_ids)
+    fetch_jobs = []
+    for index, stock_id in enumerate(unique_ids):
+        stock = stocks.get(stock_id)
+        if stock is None:
+            results[index] = schemas.EarningsBatchItem(
+                stock_id=stock_id,
+                ticker_symbol="",
+                name="",
+                status="not_found",
+                message="Stock not found",
+            )
+        else:
+            fetch_jobs.append((index, stock))
+
+    if fetch_jobs:
+        workers = min(EARNINGS_BATCH_MAX_WORKERS, len(fetch_jobs))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {
+                pool.submit(_fetch_earnings_item, stock.id, stock.ticker_symbol, stock.name or ""): index
+                for index, stock in fetch_jobs
+            }
+            for future, index in futures.items():
+                try:
+                    results[index] = future.result()
+                except Exception:
+                    logger.exception("Error fetching earnings batch item at index=%s", index)
+                    stock = fetch_jobs[[job[0] for job in fetch_jobs].index(index)][1]
+                    results[index] = schemas.EarningsBatchItem(
+                        stock_id=stock.id,
+                        ticker_symbol=stock.ticker_symbol,
+                        name=stock.name or "",
+                        status="error",
+                        message="Could not fetch calendar/earnings data",
+                    )
+
+    final_results = [item for item in results if item is not None]
+
+    ok_count = sum(1 for item in final_results if item.status == "ok")
+    return schemas.EarningsBatchResponse(
+        results=final_results,
+        requested_count=len(unique_ids),
+        ok_count=ok_count,
+        failed_count=len(final_results) - ok_count,
+    )
 
 
 @limiter.limit(settings.rate_limit_market_data)

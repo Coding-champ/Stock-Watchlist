@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-14 (Phase E: Frontend-Ladepfade, Initial-Bundle & Earnings-Batch)
+
+- **Routen-Lazy-Loading**: Große Seitenbereiche (Admin, Portfolio, Earnings, Investment-Check, Screener, Alerts, Stock-/Index-Detail, Index-Übersicht inkl. CorrelationHeatmap, PerformanceGallery-Drawer) werden per `React.lazy`/`Suspense` erst bei Routenwechsel geladen; die Watchlist-Route bleibt als Standardansicht eager.
+- **ErrorBoundary eingeführt**: Neue `ErrorBoundary`-Komponente fängt Render- und Lazy-Fehler pro Bereich ab und zeigt einen Fallback im bestehenden `.empty-state`-Muster mit Retry; Reset bei Routenwechsel über `resetKey`, Lade-Fallback im `.loading`-Muster mit `role="status"`.
+- **Earnings-Batch-Endpunkt**: Neuer `POST /stocks/earnings-batch` mit typisierten Schemas (`EarningsBatchRequest`/`EarningsBatchItem`/`EarningsBatchResponse`); ein DB-Query für alle Aktien, Deduplizierung, Limit über `max_bulk_identifiers`.
+- **EarningsView auf Batch umgestellt**: Ein Batch-Request statt Calendar-Request pro Aktie plus Extended-Data-Requests für die Zeitzone; neuer Query-Key `earningsBatch(stockIds)`; partielle Fehler werden angezeigt statt Aktien still wegzulassen.
+
 ### 2026-12-14 (Phase B: API-Härtung und sichere Betriebsdefaults)
 
 - **Produktionskonfiguration gehärtet**: `DATABASE_URL` ist in `ENVIRONMENT=production` explizit erforderlich; `.env.example` enthält ausschließlich sichere Platzhalter.

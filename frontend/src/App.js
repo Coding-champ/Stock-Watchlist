@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Navigate,
   Route,
@@ -20,18 +20,36 @@ import { useAlerts } from './hooks/useAlerts';
 import { apiJson } from './hooks/useApiQuery';
 import { queryKeys } from './utils/queryKeys';
 import { useUI } from './context/UIContext';
-import ScreenerView from './components/screener/ScreenerView';
-import EarningsView from './components/earnings/EarningsView';
-import AlertsView from './components/alerts/AlertsView';
-import StockDetailPage from './components/StockDetailPage';
-import IndexOverview from './components/IndexOverview';
-import IndexDetailPage from './components/IndexDetailPage';
-import CorrelationHeatmap from './components/CorrelationHeatmap';
-import PortfolioView from './components/portfolio/PortfolioView';
-import InvestmentCheckView from './components/investment-check/InvestmentCheckView';
-import AdminView from './components/AdminView';
-import PerformanceGallery from './components/PerformanceGallery';
+import ErrorBoundary from './components/ErrorBoundary';
 import WatchlistExpiryNotifications from './components/WatchlistExpiryNotifications';
+
+const ScreenerView = React.lazy(() => import('./components/screener/ScreenerView'));
+const EarningsView = React.lazy(() => import('./components/earnings/EarningsView'));
+const AlertsView = React.lazy(() => import('./components/alerts/AlertsView'));
+const StockDetailPage = React.lazy(() => import('./components/StockDetailPage'));
+const IndexOverview = React.lazy(() => import('./components/IndexOverview'));
+const IndexDetailPage = React.lazy(() => import('./components/IndexDetailPage'));
+const CorrelationHeatmap = React.lazy(() => import('./components/CorrelationHeatmap'));
+const PortfolioView = React.lazy(() => import('./components/portfolio/PortfolioView'));
+const InvestmentCheckView = React.lazy(() => import('./components/investment-check/InvestmentCheckView'));
+const AdminView = React.lazy(() => import('./components/AdminView'));
+const PerformanceGallery = React.lazy(() => import('./components/PerformanceGallery'));
+
+function RouteFallback() {
+  return (
+    <div className="loading loading--inline" role="status" aria-live="polite">
+      Lade Bereich…
+    </div>
+  );
+}
+
+function LazyRoute({ resetKey, children }) {
+  return (
+    <ErrorBoundary resetKey={resetKey}>
+      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
 
 const DEFAULT_SETTINGS = { display_mode: 'compact', default_page: 'overview', theme: 'default' };
 const VALID_DEFAULT_VIEWS = new Set([
@@ -439,7 +457,9 @@ function App() {
                 </div>
               </div>
               <div className="drawer__body">
-                <PerformanceGallery period={galleryPeriod} onToast={showToast} />
+                <LazyRoute resetKey={`gallery-${galleryPeriod}`}>
+                  <PerformanceGallery period={galleryPeriod} onToast={showToast} />
+                </LazyRoute>
               </div>
             </div>
           </div>
@@ -457,7 +477,9 @@ function App() {
             path="/screener"
             element={
               <SidebarLayout sidebarCollapsed={sidebarCollapsed} sidebar={sidebar}>
-                <ScreenerView />
+                <LazyRoute resetKey={location.pathname}>
+                  <ScreenerView />
+                </LazyRoute>
               </SidebarLayout>
             }
           />
@@ -465,7 +487,9 @@ function App() {
             path="/earnings"
             element={
               <SidebarLayout sidebarCollapsed={sidebarCollapsed} sidebar={sidebar}>
-                <EarningsView />
+                <LazyRoute resetKey={location.pathname}>
+                  <EarningsView />
+                </LazyRoute>
               </SidebarLayout>
             }
           />
@@ -473,7 +497,9 @@ function App() {
             path="/alerts"
             element={
               <SidebarLayout sidebarCollapsed={sidebarCollapsed} sidebar={sidebar}>
-                <AlertsView showToast={showToast} />
+                <LazyRoute resetKey={location.pathname}>
+                  <AlertsView showToast={showToast} />
+                </LazyRoute>
               </SidebarLayout>
             }
           />
@@ -509,12 +535,14 @@ function App() {
             path="/stocks/:stockId"
             element={
               <SidebarLayout sidebarCollapsed={sidebarCollapsed} sidebar={sidebar}>
-                <StockDetailRouteView
-                  currentWatchlistId={currentWatchlist?.id}
-                  onShowToast={showToast}
-                  onOpenInvestmentCheck={openInvestmentCheck}
-                  onBack={() => navigate(currentWatchlist?.id ? `/watchlist/${currentWatchlist.id}` : '/watchlist')}
-                />
+                <LazyRoute resetKey={location.pathname}>
+                  <StockDetailRouteView
+                    currentWatchlistId={currentWatchlist?.id}
+                    onShowToast={showToast}
+                    onOpenInvestmentCheck={openInvestmentCheck}
+                    onBack={() => navigate(currentWatchlist?.id ? `/watchlist/${currentWatchlist.id}` : '/watchlist')}
+                  />
+                </LazyRoute>
               </SidebarLayout>
             }
           />
@@ -536,33 +564,46 @@ function App() {
           <Route
             path="/portfolio"
             element={
-              <PortfolioView
-                showToast={showToast}
-                onOpenInvestmentCheck={openInvestmentCheck}
-                onOpenStock={openStock}
-              />
+              <LazyRoute resetKey={location.pathname}>
+                <PortfolioView
+                  showToast={showToast}
+                  onOpenInvestmentCheck={openInvestmentCheck}
+                  onOpenStock={openStock}
+                />
+              </LazyRoute>
             }
           />
           <Route
             path="/investment-check"
             element={
-              <InvestmentCheckRouteView
-                showToast={showToast}
-                onOpenPortfolio={() => navigate('/portfolio')}
-              />
+              <LazyRoute resetKey={location.pathname}>
+                <InvestmentCheckRouteView
+                  showToast={showToast}
+                  onOpenPortfolio={() => navigate('/portfolio')}
+                />
+              </LazyRoute>
             }
           />
-          <Route path="/admin" element={<AdminView showToast={showToast} />} />
+          <Route
+            path="/admin"
+            element={
+              <LazyRoute resetKey={location.pathname}>
+                <AdminView showToast={showToast} />
+              </LazyRoute>
+            }
+          />
           <Route
             path="/indices"
             element={
               <main className="layout__content">
-                <IndexOverview
-                  onIndexClick={(index) => {
-                    navigate(`/indices/${encodeURIComponent(index.ticker_symbol)}`, { state: { index } });
-                    showToast(`Index geöffnet · ${index.name}`, 'info');
-                  }}
-                />
+                <LazyRoute resetKey={location.pathname}>
+                  <IndexOverview
+                    onIndexClick={(index) => {
+                      navigate(`/indices/${encodeURIComponent(index.ticker_symbol)}`, { state: { index } });
+                      showToast(`Index geöffnet · ${index.name}`, 'info');
+                    }}
+                  />
+                </LazyRoute>
                 <div className={appStyles.correlationSection}>
                   <div className="panel">
                     <div className="panel__title-group">
@@ -571,7 +612,9 @@ function App() {
                       <div className="panel__subtitle">Vergleich der täglichen Renditen wichtiger Leitindizes</div>
                     </div>
                   </div>
-                  <CorrelationHeatmap />
+                  <LazyRoute resetKey={location.pathname}>
+                    <CorrelationHeatmap />
+                  </LazyRoute>
                 </div>
               </main>
             }
@@ -579,10 +622,12 @@ function App() {
           <Route
             path="/indices/:indexSymbol"
             element={
-              <IndexDetailRouteView
-                onBack={() => navigate('/indices')}
-                onOpenStock={openStock}
-              />
+              <LazyRoute resetKey={location.pathname}>
+                <IndexDetailRouteView
+                  onBack={() => navigate('/indices')}
+                  onOpenStock={openStock}
+                />
+              </LazyRoute>
             }
           />
           <Route path="*" element={<Navigate to={defaultRouteTarget} replace />} />

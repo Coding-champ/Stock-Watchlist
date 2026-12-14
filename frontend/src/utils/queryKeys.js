@@ -8,6 +8,7 @@ export const queryKeys = {
     inWatchlist: (watchlistId) => ['stocks', 'watchlist', String(watchlistId ?? '')],
     detail: (stockId) => ['stocks', 'detail', String(stockId ?? '')],
     calendar: (stockId) => ['stocks', 'calendar', String(stockId ?? '')],
+    earningsBatch: (stockIds = []) => ['stocks', 'earnings-batch', [...stockIds].map(String).sort().join(',')],
     extended: (stockId) => ['stocks', 'extended', String(stockId ?? '')],
     analyst: (stockId) => ['stocks', 'analyst', String(stockId ?? '')],
     seasonality: (stockId, params = {}) => ['stocks', 'seasonality', String(stockId ?? ''), params],

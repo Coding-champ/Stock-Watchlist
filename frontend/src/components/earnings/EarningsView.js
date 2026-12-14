@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import '../../styles/skeletons.css';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
 import styles from './EarningsView.module.css';
@@ -123,7 +123,7 @@ const EarningsView = () => {
 
   const stocksQuery = useQuery({
     queryKey: queryKeys.stocks.list({ limit: 100 }),
-    queryFn: ({ signal }) => apiJson('/stocks?limit=100', { signal }),
+    queryFn: ({ signal }) => apiJson('/stocks/?limit=100', { signal }),
     staleTime: 60 * 1000,
     refetchOnWindowFocus: false
   });
@@ -133,26 +133,41 @@ const EarningsView = () => {
     [stocksQuery.data]
   );
 
-  const calendarQueries = useQueries({
-    queries: stocks.map((stock) => ({
-      queryKey: queryKeys.stocks.calendar(stock.id),
-      queryFn: ({ signal }) => apiJson(`/stocks/${stock.id}/calendar`, { signal }),
-      staleTime: 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: false,
-    })),
+  const stockIds = useMemo(() => stocks.map((stock) => stock.id), [stocks]);
+
+  const earningsBatchQuery = useQuery({
+    queryKey: queryKeys.stocks.earningsBatch(stockIds),
+    queryFn: ({ signal }) =>
+      apiJson('/stocks/earnings-batch', {
+        method: 'POST',
+        body: { stock_ids: stockIds },
+        signal,
+      }),
+    enabled: stockIds.length > 0,
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: false,
   });
 
-  const baseEarnings = useMemo(() => {
-    if (!stocks.length) return [];
+  const batchResults = useMemo(
+    () => (Array.isArray(earningsBatchQuery.data?.results) ? earningsBatchQuery.data.results : []),
+    [earningsBatchQuery.data]
+  );
+
+  const failedBatchCount = useMemo(
+    () => batchResults.filter((item) => item.status !== 'ok').length,
+    [batchResults]
+  );
+
+  const earnings = useMemo(() => {
+    if (!batchResults.length) return [];
     const collected = [];
     const today = new Date();
 
-    stocks.forEach((stock, idx) => {
-      const data = calendarQueries[idx]?.data;
-      if (!data) return;
+    for (const item of batchResults) {
+      if (item.status !== 'ok' || !item.calendar) continue;
 
-      const items = extractEarningsItems(data);
+      const items = extractEarningsItems(item.calendar);
       for (const ed of items) {
         if (!ed || !ed.date) continue;
         const parsed = typeof ed.date === 'number'
@@ -164,69 +179,23 @@ const EarningsView = () => {
         if (diffDays < -1) continue;
 
         collected.push({
-          stock_id: stock.id,
-          ticker: stock.ticker_symbol || stock.ticker || stock.symbol || '',
-          name: stock.name || '',
+          stock_id: item.stock_id,
+          ticker: item.ticker_symbol || '',
+          name: item.name || '',
           date: ed.date,
           parsed_date: parsed,
           eps_estimate: ed.eps_estimate ?? ed.EPS ?? ed['EPS Estimate'] ?? null,
           reported_eps: ed.reported_eps ?? ed['Reported EPS'] ?? null,
           surprise: ed.surprise ?? ed['Surprise(%)'] ?? null,
-          timezone: null,
-          exchange: stock.exchange || null,
+          timezone: item.timezone || null,
           raw: ed.raw || ed,
         });
       }
-    });
+    }
 
     collected.sort((a, b) => a.parsed_date - b.parsed_date);
     return collected;
-  }, [stocks, calendarQueries]);
-
-  const idsWithEarnings = useMemo(
-    () => Array.from(new Set(baseEarnings.map((item) => item.stock_id))),
-    [baseEarnings]
-  );
-
-  const extendedQueries = useQueries({
-    queries: idsWithEarnings.map((stockId) => ({
-      queryKey: queryKeys.stocks.extended(stockId),
-      queryFn: ({ signal }) => apiJson(`/stocks/${stockId}/extended-data`, { signal }),
-      staleTime: 5 * 60 * 1000,
-      refetchOnWindowFocus: false,
-      retry: false,
-    })),
-  });
-
-  const { tzById, loadingExtendedIds } = useMemo(() => {
-    const map = {};
-    const loadingIds = new Set();
-    idsWithEarnings.forEach((stockId, idx) => {
-      const q = extendedQueries[idx];
-      if (!q) return;
-      if (q.isLoading) {
-        loadingIds.add(stockId);
-      }
-      const ext = q.data;
-      const tz =
-        ext?.price_data?.market_data?.timezone ||
-        ext?.price_data?.timezone ||
-        null;
-      if (tz) {
-        map[stockId] = tz;
-      }
-    });
-    return { tzById: map, loadingExtendedIds: loadingIds };
-  }, [idsWithEarnings, extendedQueries]);
-
-  const earnings = useMemo(
-    () =>
-      baseEarnings.map((entry) => ({
-        ...entry,
-        timezone: tzById[entry.stock_id] || entry.timezone,
-      })),
-    [baseEarnings, tzById]
-  );
+  }, [batchResults]);
 
   const grouped = useMemo(() => {
     if (!groupByDate) return null;
@@ -236,15 +205,13 @@ const EarningsView = () => {
       if (!map.has(day)) map.set(day, []);
       map.get(day).push(entry);
     }
-    return Array.from(map.entries()).map(([day, items]) => ({
-      day,
-      items,
-      isDayLoading: items.some((item) => loadingExtendedIds.has(item.stock_id)),
-    }));
-  }, [earnings, groupByDate, loadingExtendedIds]);
+    return Array.from(map.entries()).map(([day, items]) => ({ day, items }));
+  }, [earnings, groupByDate]);
 
-  const loading = stocksQuery.isLoading || (stocks.length > 0 && calendarQueries.some((q) => q.isLoading) && baseEarnings.length === 0);
-  const error = stocksQuery.error ? 'Earnings konnten nicht geladen werden.' : null;
+  const loading = stocksQuery.isLoading || earningsBatchQuery.isLoading;
+  const error = stocksQuery.error || earningsBatchQuery.error
+    ? 'Earnings konnten nicht geladen werden.'
+    : null;
 
   return (
     <div className="panel">
@@ -262,6 +229,11 @@ const EarningsView = () => {
 
       {loading && <div className="loading">Lade Earnings…</div>}
       {error && <div className="error">{error}</div>}
+      {!loading && !error && failedBatchCount > 0 && (
+        <div className="error" role="status">
+          Für {failedBatchCount} Aktie(n) konnten keine Earnings geladen werden.
+        </div>
+      )}
 
       {!loading && !error && (
         <div className="earnings-table-wrapper">
@@ -277,12 +249,11 @@ const EarningsView = () => {
                   <th className={styles.epsColumn}>Surprise %</th>
                 </tr>
               </thead>
-              {grouped.map(({ day, items, isDayLoading }) => (
+              {grouped.map(({ day, items }) => (
                 <tbody key={day}>
                   <tr className="earnings-date-header-row">
                     <td colSpan={6} className="earnings-date-header">
                       {formatDateShort(day)} — {items.length} item(s)
-                      {isDayLoading ? <span className="day-spinner" aria-hidden="true" /> : null}
                     </td>
                   </tr>
                   {items.map((e, idx) => {

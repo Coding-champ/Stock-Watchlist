@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
     ]
     rate_limit_default: str = "100/minute"
     rate_limit_market_data: str = "20/minute"

@@ -460,6 +460,27 @@ class CalendarData(BaseModel):
     calendar: Dict[str, Any] = {}
 
 
+class EarningsBatchRequest(BaseModel):
+    stock_ids: List[int] = Field(..., min_length=1)
+
+
+class EarningsBatchItem(BaseModel):
+    stock_id: int
+    ticker_symbol: str
+    name: str
+    status: Literal["ok", "not_found", "error"]
+    calendar: Optional[Dict[str, Any]] = None
+    timezone: Optional[str] = None
+    message: Optional[str] = None
+
+
+class EarningsBatchResponse(BaseModel):
+    results: List[EarningsBatchItem]
+    requested_count: int
+    ok_count: int
+    failed_count: int
+
+
 class AnalystData(BaseModel):
     recommendations: List[AnalystRecommendation] = []
     price_targets: Optional[PriceTargets] = None
@@ -506,7 +527,6 @@ class Stock(StockBase):
     expiry_date: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
-    stock_data: Optional[List[StockData]] = []  # DEPRECATED - kept for backwards compatibility
     latest_data: Optional[StockData] = None  # Populated from stock_price_data and stock_fundamental_data
     is_active: bool = True
 
