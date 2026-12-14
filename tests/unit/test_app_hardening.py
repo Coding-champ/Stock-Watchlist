@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app
 from backend.app.core.rate_limit import limiter
+from backend.app.routes.indices import router as indices_router
 
 
 client = TestClient(app)
@@ -57,7 +58,7 @@ def test_default_rate_limit_rejects_excess_requests():
 def test_index_weight_recalculation_has_market_data_rate_limit():
     route = next(
         route
-        for route in app.routes
+        for route in indices_router.routes
         if getattr(route, "path", None)
         == "/indices/{ticker_symbol}/constituents/recalculate-weights"
     )

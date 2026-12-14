@@ -284,7 +284,7 @@ def _check_rsi_bullish_divergence_alert(self, alert: AlertModel) -> bool:
 - Testet Comprehensive Analysis
 - **Status:** ✅ Alle Tests bestanden
 
-**2. `test_refactoring_dependencies.py`**
+**2. `tests/unit/test_refactoring_dependencies.py`**
 - Testet alle Imports
 - Testet Backward Compatibility
 - Testet Funktionalität nach Refactoring

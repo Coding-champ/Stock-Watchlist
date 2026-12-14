@@ -30,7 +30,7 @@ Die Tabelle ist ein **1:1-Cache zu `stocks`** (Unique-Constraint auf `stock_id`)
 | `backend/app/routes/watchlists.py` | API: PE Ratio aus Cache für Watchlist-Ansicht |
 | `backend/app/scripts/backfill_stock_price_metadata.py` | Backfill: `exchange`/`currency` aus Cache in `stock_price_data` schreiben |
 | `backend/app/migrations/20251005_refactor_stock_tables.py` | Migration: Deduplizierung von Cache-Einträgen bei Stock-Konsolidierung |
-| `tests/test_screener_query_builder.py` | Tests für Screener-Filter |
+| `tests/unit/test_screener_query_builder.py` | Tests für Screener-Filter |
 
 ## Kann man Daten in andere Tabellen auslagern?
 

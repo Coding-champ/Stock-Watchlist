@@ -23,29 +23,29 @@ Geeignet für: Equal-Weight-Indizes
 ### Einzelner Index (Market-Cap)
 ```powershell
 # S&P 500
-python tools\calculate_index_weights.py --index "^GSPC"
+python scripts\calculate_index_weights.py --index "^GSPC"
 
 # DAX
-python tools\calculate_index_weights.py --index "^GDAXI"
+python scripts\calculate_index_weights.py --index "^GDAXI"
 
 # NASDAQ-100
-python tools\calculate_index_weights.py --index "^NDX"
+python scripts\calculate_index_weights.py --index "^NDX"
 ```
 
 ### Alle Indizes
 ```powershell
-python tools\calculate_index_weights.py
+python scripts\calculate_index_weights.py
 ```
 
 ### Equal-Weight Methode
 ```powershell
-python tools\calculate_index_weights.py --index "^GSPC" --method equal
+python scripts\calculate_index_weights.py --index "^GSPC" --method equal
 ```
 
 ### Dry-Run (Simulation ohne Speichern)
 ```powershell
 # Zeigt Änderungen, speichert aber nicht
-python tools\calculate_index_weights.py --index "^GSPC" --dry-run
+python scripts\calculate_index_weights.py --index "^GSPC" --dry-run
 ```
 
 ## Parameter
@@ -115,7 +115,7 @@ TSLA
 
 3. **Gewichtungen berechnen**:
 ```powershell
-python tools\calculate_index_weights.py --index "^GSPC"
+python scripts\calculate_index_weights.py --index "^GSPC"
 ```
 
 4. **Fertig!** Gewichtungen sind aktuell und korrekt.
@@ -177,3 +177,4 @@ def recalculate_weights(ticker_symbol: str, db: Session = Depends(get_db)):
 - Nach jedem Constituent-Update ausführen
 
 🔄 **Automatisierung empfohlen**: Task-Scheduler einrichten für regelmäßige Updates
+

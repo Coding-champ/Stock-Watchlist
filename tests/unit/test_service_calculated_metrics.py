@@ -10,7 +10,7 @@ from datetime import datetime
 # Import services directly
 import sys
 import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
 from backend.app.services import calculated_metrics_service
 

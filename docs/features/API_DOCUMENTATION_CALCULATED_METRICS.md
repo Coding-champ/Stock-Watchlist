@@ -459,7 +459,7 @@ The API includes comprehensive test coverage:
 
 Run tests:
 ```bash
-pytest tests/test_service_calculated_metrics.py -v
+pytest tests/unit/test_service_calculated_metrics.py -v
 ```
 
 ---
@@ -487,7 +487,7 @@ pytest tests/test_service_calculated_metrics.py -v
 
 For issues or questions:
 - Check Swagger UI: `http://localhost:8000/docs`
-- Review test examples: `tests/test_service_calculated_metrics.py`
+- Review test examples: `tests/unit/test_service_calculated_metrics.py`
 - See comprehensive guide: `BETA_ADJUSTED_METRICS_GUIDE.md`
 
 ---

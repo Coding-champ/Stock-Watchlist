@@ -128,29 +128,22 @@ pip-compile --upgrade --allow-unsafe --generate-hashes --output-file=requirement
 
 ## Testing
 
-The project includes a comprehensive test suite located in the `tests/` directory.
-
-### Quick Testing
-For rapid development feedback:
-```bash
-cd tests
-python quick_test.py
+Run the automated backend suite from the repository root:
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\ruff.exe check backend tests\api tests\unit
 ```
 
-### Full Test Suite
-Run all tests with detailed reporting:
-```bash
-cd tests
-python run_all_tests.py
+The API tests require PostgreSQL and use only `TEST_DATABASE_URL`, which must
+point to a dedicated database whose name ends in `_test`. CI starts the
+PostgreSQL test service and sets this variable. To run only database-independent
+unit tests:
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit
 ```
 
-### Test Categories
-- **Environment Tests**: Database connectivity and configuration
-- **API Tests**: Backend endpoint validation  
-- **yfinance Tests**: Stock data service integration
-- **Debug Tools**: Environment and data debugging utilities
-
-See `tests/README.md` for detailed testing documentation.
+See [tests/README.md](tests/README.md) for setup details and the manual
+performance benchmark.
 
 4. Build the React frontend:
 ```bash
@@ -186,65 +179,23 @@ cd ..
 ### Quick Test Run
 
 **Windows:**
-```bash
-cd tests
-run_tests.bat
+```powershell
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-**Linux/Mac:**
-```bash
-cd tests
-./run_tests.sh
+API tests require a PostgreSQL test service and a dedicated `TEST_DATABASE_URL`
+with a database name ending in `_test`; they are not silently skipped when the
+service is unavailable. The CI workflow starts this service automatically.
+
+Run the slower, machine-dependent performance benchmark manually:
+```powershell
+.\.venv\Scripts\python.exe tools\debug\performance_metrics.py
 ```
 
-**Manual:**
-```bash
-cd tests
-python run_all_tests.py
+Unit tests can run without PostgreSQL:
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit
 ```
-
-### Individual Tests
-
-- **Database Setup:** `python tests/init_db.py`
-- **Environment Check:** `python tests/debug_env.py`
-- **yfinance Service:** `python tests/test_yfinance_simple.py`
-- **API Tests:** `python tests/test_api.py`
-- **Full Integration:** `python tests/test_yfinance.py`
-- **Calculated Metrics (Service):** `pytest tests/test_service_calculated_metrics.py -v` ⭐
-- **Performance Tests:** `pytest tests/test_performance_metrics.py -v` ⭐
-
-See `tests/README.md` for detailed test documentation.
-
-#### 🧪 Calculated Metrics Tests (NEW!)
-
-**Service Layer Tests:**
-```bash
-pytest tests/test_service_calculated_metrics.py -v
-```
-
-**Coverage:**
-- ✅ All 3 phases tested (9/9 tests passed)
-- ✅ Beta-adjusted metrics validation
-- ✅ Risk-adjusted performance scoring
-- ✅ Edge cases (missing data, short history)
-- ✅ Performance validation (< 10ms)
-
-**Performance Benchmarks:**
-```bash
-pytest tests/test_performance_metrics.py -v
-```
-
-**Tests:**
-- Calculation speed for each phase
-- Memory usage and leak detection
-- Large dataset handling (2 years)
-- Batch calculations (10+ stocks)
-- Cache effectiveness
-
-**Results:**
-- Average: 0.007s per stock
-- 286x faster than 2s requirement
-- Memory stable: < 50MB for 10 calculations
 
 ### Development Mode
 
@@ -541,9 +492,11 @@ Stock-Watchlist/
 │   │   ├── App.css                # Global styles
 │   │   └── index.js               # Entry point
 │   └── package.json               # Frontend dependencies
-├── tests/                         # Test suite
-│   ├── test_service_calculated_metrics.py  # ⭐ Service tests
-│   └── test_performance_metrics.py         # ⭐ Performance tests
+├── tests/                         # Automated backend tests
+│   ├── api/                       # PostgreSQL-backed API tests
+│   ├── unit/                      # Unit tests
+│   └── unit/                      # Unit tests
+├── tools/debug/            # Explicitly run manual benchmarks
 └── requirements.txt               # Python dependencies
 ```
 

@@ -12,30 +12,30 @@ Das `load_constituent_prices.py` Skript lädt automatisch Preisdaten für alle C
 
 ### Alle Indizes (alle Constituents)
 ```powershell
-python tools\load_constituent_prices.py
+python scripts\load_constituent_prices.py
 ```
 
 ### Spezifischer Index
 ```powershell
-python tools\load_constituent_prices.py --index "^GSPC"
-python tools\load_constituent_prices.py --index "^GDAXI"
+python scripts\load_constituent_prices.py --index "^GSPC"
+python scripts\load_constituent_prices.py --index "^GDAXI"
 ```
 
 ### Mit Zeitraum
 ```powershell
 # Letzter Monat (Standard)
-python tools\load_constituent_prices.py --index "^GSPC" --period 1mo
+python scripts\load_constituent_prices.py --index "^GSPC" --period 1mo
 
 # Letztes Jahr
-python tools\load_constituent_prices.py --index "^GSPC" --period 1y
+python scripts\load_constituent_prices.py --index "^GSPC" --period 1y
 
 # Maximaler Verlauf
-python tools\load_constituent_prices.py --index "^GSPC" --period max
+python scripts\load_constituent_prices.py --index "^GSPC" --period max
 ```
 
 ### Testmodus (nur erste N Constituents)
 ```powershell
-python tools\load_constituent_prices.py --index "^GSPC" --limit 10
+python scripts\load_constituent_prices.py --index "^GSPC" --limit 10
 ```
 
 ## Parameter
@@ -51,16 +51,16 @@ python tools\load_constituent_prices.py --index "^GSPC" --limit 10
 
 ```powershell
 # S&P 500 Constituents (letzten Monat)
-python tools\load_constituent_prices.py --index "^GSPC" --period 1mo
+python scripts\load_constituent_prices.py --index "^GSPC" --period 1mo
 
 # DAX Constituents (letztes Jahr)
-python tools\load_constituent_prices.py --index "^GDAXI" --period 1y
+python scripts\load_constituent_prices.py --index "^GDAXI" --period 1y
 
 # Alle Indizes, nur 5 Constituents pro Index (Quick-Test)
-python tools\load_constituent_prices.py --limit 5
+python scripts\load_constituent_prices.py --limit 5
 
 # Maximaler Verlauf für S&P 500 (dauert länger!)
-python tools\load_constituent_prices.py --index "^GSPC" --period max
+python scripts\load_constituent_prices.py --index "^GSPC" --period max
 ```
 
 ## Nach dem Ausführen
@@ -77,7 +77,7 @@ Für regelmäßige Aktualisierung kann das Skript als Cron-Job oder Task geplant
 ```powershell
 # Windows Task Scheduler (täglich um 18:00 nach Marktschluss)
 # Aktion: python
-# Argumente: tools\load_constituent_prices.py --period 1d
+# Argumente: scripts\load_constituent_prices.py --period 1d
 # Start in: D:\Programmieren\Projekte\Produktiv\Web Development\Stock-Watchlist
 ```
 
@@ -87,3 +87,4 @@ Für regelmäßige Aktualisierung kann das Skript als Cron-Job oder Task geplant
 - Bei vielen Constituents kann das Laden einige Minuten dauern
 - Bereits vorhandene Daten werden überschrieben/aktualisiert
 - Die Daten werden in `asset_price_data` mit `asset_type='stock'` gespeichert
+

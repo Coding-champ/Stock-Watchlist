@@ -1,5 +1,14 @@
 # Change Log
 
+### 2026-12-14 (Phase A: Test- und CI-Verlässlichkeit abgeschlossen)
+
+- **Test-Struktur konsolidiert**: `tests/unit_tests` in `tests/unit` überführt; alle 17 Unit-Tests liegen nun in einem einzigen Ordner. `pytest.ini` sammelt `tests/api` und `tests/unit`.
+- **Manuelle Skripte ausgelagert**: 24 manuelle Test- und Debug-Skripte aus `tests/` nach `tools/debug/` verschoben; `tests/` enthält nur noch automatisierte pytest-Tests.
+- **Operative Skripte getrennt**: `load_constituent_prices.py`, `calculate_index_weights.py` und `check_and_populate_indices.py` aus `tools/` nach `scripts/` verschoben.
+- **Test-Abhängigkeit deklariert**: `psutil>=6.0.0,<7` zu `requirements-dev.in` und `requirements-dev.txt` (mit Hash) hinzugefügt
+- **Dokumentation aktualisiert**: `README.md`, `tests/README.md`, `.github/workflows/ci.yml` und Feature-Docs auf die neue Teststruktur und Pfade angepasst.
+- **Validierung**: 99 Unit-Tests bestanden; `ruff check` auf allen Testzielen grün.
+
 ### 2026-12-11 (Priorität 4: Frontend-Toolchain, Laufzeiten & Abhängigkeiten)
 
 - **Frontend-Toolchain modernisiert**: Create React App durch Vite ersetzt; Produktionsausgabe bleibt in `build`, API-Proxy und Kompatibilität mit bestehenden API-Umgebungsvariablen bleiben erhalten.

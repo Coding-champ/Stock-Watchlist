@@ -101,18 +101,18 @@ curl -X POST "http://localhost:8000/api/v1/indices/^GSPC/constituents/recalculat
 
 ```bash
 # Einzelner Index
-python tools/calculate_index_weights.py --index "^GSPC"
+python scripts/calculate_index_weights.py --index "^GSPC"
 
 # Mit Dry-Run (keine Änderungen)
-python tools/calculate_index_weights.py --index "^GSPC" --dry-run
+python scripts/calculate_index_weights.py --index "^GSPC" --dry-run
 
 # Equal-Weight Methode
-python tools/calculate_index_weights.py --index "^GSPC" --method equal
+python scripts/calculate_index_weights.py --index "^GSPC" --method equal
 
 # Alle Indices
-python tools/calculate_index_weights.py --index "^GSPC"
-python tools/calculate_index_weights.py --index "^GDAXI"
-python tools/calculate_index_weights.py --index "^NDX"
+python scripts/calculate_index_weights.py --index "^GSPC"
+python scripts/calculate_index_weights.py --index "^GDAXI"
+python scripts/calculate_index_weights.py --index "^NDX"
 ```
 
 ## Option 4: Scheduled Tasks (Empfohlen für regelmäßige Updates)
@@ -171,10 +171,10 @@ Register-ScheduledTask -TaskName "Stock-Watchlist Weight Update" -Action $Action
 crontab -e
 
 # Täglich um 18:00
-0 18 * * * cd /path/to/Stock-Watchlist && /path/to/.venv/bin/python tools/calculate_index_weights.py --index "^GSPC" >> /var/log/weight-update.log 2>&1
+0 18 * * * cd /path/to/Stock-Watchlist && /path/to/.venv/bin/python scripts/calculate_index_weights.py --index "^GSPC" >> /var/log/weight-update.log 2>&1
 
 # Mehrere Indices nacheinander
-0 18 * * * cd /path/to/Stock-Watchlist && /path/to/.venv/bin/python tools/calculate_index_weights.py --index "^GSPC" && /path/to/.venv/bin/python tools/calculate_index_weights.py --index "^GDAXI"
+0 18 * * * cd /path/to/Stock-Watchlist && /path/to/.venv/bin/python scripts/calculate_index_weights.py --index "^GSPC" && /path/to/.venv/bin/python scripts/calculate_index_weights.py --index "^GDAXI"
 ```
 
 ## Option 5: Frontend-Integration
@@ -236,7 +236,7 @@ const handleRecalculateWeights = async () => {
 Get-Content "D:\Programmieren\Projekte\Produktiv\Web Development\Stock-Watchlist\logs\weight-updates.log" -Tail 50
 
 # Python CLI Logs
-python tools/calculate_index_weights.py --index "^GSPC" --dry-run
+python scripts/calculate_index_weights.py --index "^GSPC" --dry-run
 ```
 
 ### Letzte Updates prüfen
@@ -262,7 +262,7 @@ LIMIT 10;
 
 **Lösung:** Market-Cap-Daten prüfen
 ```bash
-python tools/calculate_index_weights.py --index "^GSPC" --dry-run
+python scripts/calculate_index_weights.py --index "^GSPC" --dry-run
 ```
 
 ### Problem: Scheduled Task läuft nicht
@@ -278,3 +278,4 @@ Get-ScheduledTask -TaskName "Stock-Watchlist Weight Update" | Get-ScheduledTaskI
 ```powershell
 .\scripts\update_index_weights.ps1 -VenvPath "C:\eigener\pfad\.venv"
 ```
+

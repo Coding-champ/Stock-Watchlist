@@ -303,7 +303,7 @@ print(service.import_constituents_from_csv.__code__.co_varnames)
 ### Test 2: CLI Weight-Calculation
 
 ```bash
-python tools/calculate_index_weights.py --index "^GSPC"
+python scripts/calculate_index_weights.py --index "^GSPC"
 ```
 
 ✅ **Erfolgreich getestet** (5 constituents updated, $16.79T market cap)
@@ -342,3 +342,4 @@ curl -X POST "http://localhost:8000/api/v1/indices/^GSPC/constituents/recalculat
 1. CSV-Import mit `auto_calculate_weights=true` (Standard)
 2. Scheduled Task täglich 18:00 Uhr für wichtige Indices
 3. API-Endpoint für manuelle Updates bei Bedarf
+

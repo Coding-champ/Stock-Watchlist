@@ -68,7 +68,14 @@
 - Pro Datenfeld dokumentieren, ob `fast_info`, ein gespeicherter Wert oder `info` die passende Quelle ist.
 - Nur nach Messung gezielte Fallbacks oder Abrufstrategien ändern.
 
-## Zugehöriger Umsetzungsplan
+## Integrationstests für Backend-API-Flows
 
-Die unmittelbar umsetzbaren Sicherheits-, Betriebs-, Test-, Alembic- und Refactoring-Reste sind im [Implementierungsplan für die Code-Review-Restarbeiten](implementation_plans/implementation_plan_CODE_REVIEW_2026-12-12_remaining_refactoring.md) gebündelt. Die dort ausgeschlossenen Punkte bleiben als eigenständige Backlog-Arbeit bestehen.
+**Priorität: Mittel** – Die bestehenden API-Tests decken einzelne Endpunkte isoliert ab. Es fehlen Integrationstests, die komplette Nutzerpfade über mehrere Endpunkte hinweg validieren und das Zusammenspiel von Router, Service und Datenbank prüfen.
 
+- E2E-Flows: Watchlist erstellen → Stock hinzufügen → Marktdaten aktualisieren → Alert erstellen → Alert-Auslösung prüfen
+- Screener + Datenbank: Filterkriterien in SQL, Paginierung, Sortierung, Beobachtungsgründe
+- Earnings/Calendar mit gemocktem yfinance + echter DB: Normalisierung und Speicherung
+- Scheduler + Alert-Service: Start/Stopp, periodische Prüfung, Auslöse-Markierung in DB
+- CSV-Upload + Verarbeitung: Upload → Validierung → DB-Schreibung → Marktdaten-Verknüpfung, Fehlerhafte Dateien liefern 4xx
+- Bulk-Import von Aktien: Mehrere Aktien gleichzeitig, Dubletterkennung
+- Portfolio-Berechnung mit echten Preisdaten in der DB

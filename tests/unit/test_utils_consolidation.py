@@ -7,7 +7,7 @@ import sys
 import os
 
 # Add backend to path
-backend_path = os.path.join(os.path.dirname(__file__), '..')
+backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, backend_path)
 
 import numpy as np

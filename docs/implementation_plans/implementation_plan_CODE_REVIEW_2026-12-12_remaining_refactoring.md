@@ -122,7 +122,7 @@ Earnings screen -> bounded batch request(s) -> normalized response
 ### Umsetzungsphasen
 
 1. **Phase A – Test- und CI-Verlässlichkeit**
-   * Teststruktur festlegen und `tests/unit_tests` in den Standardtestlauf integrieren (direkt per `pytest.ini` oder nach Umzug in `tests/unit`).
+   * Teststruktur festlegen und `tests/unit_tests` in den Standardtestlauf integrieren (Umzug in `tests/unit`).
    * Echte Unit-Tests aus dem obersten `tests/`-Verzeichnis in definierte Testordner verschieben; Debug-/manuelle Server-Skripte aus der automatischen Collection herausnehmen.
    * `psutil` als Testabhängigkeit deklarieren, falls `test_performance_metrics.py` ein automatisierter Test bleiben soll; andernfalls das Skript als manuelles Tool kennzeichnen und außerhalb der Test-Collection platzieren.
    * CI- und lokale Befehle dokumentieren. API-Tests laufen nur gegen `TEST_DATABASE_URL` und den Postgres-Service; verhindern, dass ein fehlender Testserver als erfolgreiche Suite fehlinterpretiert wird.

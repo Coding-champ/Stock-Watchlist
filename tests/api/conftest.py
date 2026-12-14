@@ -7,15 +7,18 @@ blocked; tests that need market data patch the service function they use.
 import os
 import socket
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 import pytest
 
-TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    "postgresql://postgres:postgres@localhost:5432/stock_watchlist_test",
-)
-if not TEST_DATABASE_URL.rsplit("/", 1)[-1].endswith("_test"):
-    raise RuntimeError(f"Refusing to run tests against non-test database: {TEST_DATABASE_URL}")
+TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+if not TEST_DATABASE_URL:
+    raise RuntimeError(
+        "TEST_DATABASE_URL must point to a dedicated PostgreSQL test database."
+    )
+database_name = urlsplit(TEST_DATABASE_URL).path.rstrip("/").rsplit("/", 1)[-1]
+if not database_name.endswith("_test"):
+    raise RuntimeError("Refusing to run tests unless the database name ends with '_test'.")
 
 # Must be set before the app is imported: main.py creates tables on import.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL

@@ -2,7 +2,9 @@
 Test script to verify all dependencies are working correctly after refactoring
 """
 import sys
-sys.path.append('d:/Programmieren/Projekte/Produktiv/Web Development/Stock-Watchlist')
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 def test_imports():
     """Test that all imports work correctly"""
@@ -76,10 +78,10 @@ def test_imports():
         print(f"   ❌ FAILED: {e}")
         tests_failed += 1
     
-    # Test 6: Calculate RSI via imported function
-    print("\n6. Testing RSI calculation through calculated_metrics_service...")
+    # Test 6: Calculate RSI through the technical indicators service
+    print("\n6. Testing RSI calculation through technical_indicators_service...")
     try:
-        from backend.app.services.calculated_metrics_service import calculate_rsi
+        from backend.app.services.technical_indicators_service import calculate_rsi
         import pandas as pd
         import numpy as np
         
@@ -97,10 +99,10 @@ def test_imports():
         print(f"   ❌ FAILED: {e}")
         tests_failed += 1
     
-    # Test 7: Calculate MACD via imported function
-    print("\n7. Testing MACD calculation through calculated_metrics_service...")
+    # Test 7: Calculate MACD through the technical indicators service
+    print("\n7. Testing MACD calculation through technical_indicators_service...")
     try:
-        from backend.app.services.calculated_metrics_service import calculate_macd
+        from backend.app.services.technical_indicators_service import calculate_macd
         import pandas as pd
         import numpy as np
         

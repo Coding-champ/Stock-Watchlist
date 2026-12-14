@@ -1,134 +1,52 @@
-# Tests & Utilities
+# Backend-Tests
 
-Dieser Ordner enthält alle Test-Dateien und Hilfsprogramme für die Stock Watchlist Anwendung.
+## Standardläufe
 
-## 📁 Datei-Übersicht
+Vom Repository-Root aus:
 
-### 🧪 Test-Dateien
-
-#### `test_api.py`
-- **Zweck:** Umfassende API-Tests für alle Endpunkte
-- **Features:**
-  - Erstellt Test-Watchlists
-  - Testet das Hinzufügen von Aktien per Ticker-Symbol
-  - Validiert Marktdaten-Updates
-  - Prüft Fehlerbehandlung
-
-**Verwendung:**
-```bash
-cd tests
-python test_api.py
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\ruff.exe check backend tests\api tests\unit
 ```
 
-#### `test_yfinance.py`
-- **Zweck:** Vollständige Integration-Tests für yfinance-Funktionalität
-- **Features:**
-  - Testet Watchlist-Erstellung
-  - Aktiensuche und -hinzufügung
-  - Marktdaten-Aktualisierung
-  - Mehrere Aktien hinzufügen
+Die CI startet dafür PostgreSQL 16 und setzt `TEST_DATABASE_URL` auf eine
+dedizierte Testdatenbank mit dem Suffix `_test`. Lokal muss dieselbe Variable
+explizit auf eine Testdatenbank zeigen, zum Beispiel:
 
-**Verwendung:**
-```bash
-cd tests
-python test_yfinance.py
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/stock_watchlist_test"
+.\.venv\Scripts\python.exe -m pytest
 ```
 
-#### `test_yfinance_simple.py`
-- **Zweck:** Einfache Unit-Tests für yfinance-Service
-- **Features:**
-  - Direkter Test des yfinance-Services
-  - Validierung von Aktieninformationen
-  - Test mit ungültigen Ticker-Symbolen
+Die API-Fixtures weisen Datenbanknamen ohne `_test` zurück. Ohne erreichbaren
+PostgreSQL-Testserver schlagen die API-Tests fehl; sie werden nicht übersprungen.
+Die Suite initialisiert und bereinigt ihr Schema selbst. Verwenden Sie dafür
+keine Entwicklungs- oder Produktionsdatenbank.
 
-**Verwendung:**
-```bash
-cd tests
-python test_yfinance_simple.py
+Nur Unit-Tests ohne PostgreSQL:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit
 ```
 
-### 🔧 Debug & Utility-Dateien
+`pytest.ini` legt diese drei Ordner als aktive Testpfade fest. Die älteren
+manuellen Server-/Debug-Skripte direkt unter `tests/` gehören nicht zur
+automatischen Collection.
 
-#### `debug_api_data.py`
-- **Zweck:** Debuggt die API-Datenstruktur
-- **Features:**
-  - Prüft JSON-Response-Struktur
-  - Analysiert Marktdaten-Format
-  - Hilft bei Datenfluß-Problemen
+## Manueller Performance-Benchmark
 
-**Verwendung:**
-```bash
-cd tests
-python debug_api_data.py
+Der Benchmark verwendet `psutil` und misst Laufzeit-/Speicherverhalten, das
+maschinenabhängig ist. Er ist deshalb kein CI-Test und wird separat gestartet.
+Für diesen optionalen Lauf muss `psutil` separat installiert sein:
+
+```powershell
+.\.venv\Scripts\python.exe tools\debug\performance_metrics.py
 ```
 
-#### `debug_env.py`
-- **Zweck:** Debuggt Environment-Variablen und Datenbankverbindung
-- **Features:**
-  - Prüft .env-Datei-Loading
-  - Testet Datenbankverbindung
-  - Zeigt alle relevanten Umgebungsvariablen
+## Neue Tests
 
-**Verwendung:**
-```bash
-cd tests
-python debug_env.py
-```
-
-#### `init_db.py`
-- **Zweck:** Initialisiert die Datenbank mit allen Tabellen
-- **Features:**
-  - Erstellt alle SQLAlchemy-Tabellen
-  - Testet Datenbankverbindung
-  - Validiert Schema-Setup
-
-**Verwendung:**
-```bash
-cd tests
-python init_db.py
-```
-
-## 🚀 Alle Tests ausführen
-
-### Voraussetzungen
-1. Backend-Server läuft auf Port 8000:
-   ```bash
-   uvicorn backend.app.main:app --reload
-   ```
-
-2. Datenbank ist initialisiert:
-   ```bash
-   cd tests
-   python init_db.py
-   ```
-
-### Test-Reihenfolge (empfohlen)
-1. **Environment & DB:** `python debug_env.py`
-2. **Database Init:** `python init_db.py`
-3. **yfinance Service:** `python test_yfinance_simple.py`
-4. **API Integration:** `python test_api.py`
-5. **Full Integration:** `python test_yfinance.py`
-
-## 📊 Test-Abdeckung
-
-- ✅ **Database Connection** - Verbindung zur PostgreSQL-Datenbank
-- ✅ **Environment Setup** - .env-Datei und Umgebungsvariablen
-- ✅ **yfinance Integration** - Externe API-Aufrufe
-- ✅ **REST API Endpoints** - Alle CRUD-Operationen
-- ✅ **Error Handling** - Fehlerbehandlung und Validierung
-- ✅ **Data Flow** - End-to-End Datenfluss
-
-## 🐛 Debugging
-
-Bei Problemen:
-1. Starten Sie mit `debug_env.py` um die Grundkonfiguration zu prüfen
-2. Verwenden Sie `debug_api_data.py` um API-Response-Probleme zu analysieren
-3. Prüfen Sie die Logs im Backend-Terminal
-
-## 📝 Neue Tests hinzufügen
-
-Beim Hinzufügen neuer Tests:
-1. Verwenden Sie aussagekräftige Dateinamen (`test_*.py`)
-2. Dokumentieren Sie den Zweck in der Datei
-3. Aktualisieren Sie diese README-Datei
-4. Stellen Sie sicher, dass Tests unabhängig voneinander laufen können
+- Automatisierte API-Tests gehören nach `tests/api` und verwenden die zentralen
+  PostgreSQL-Fixtures.
+- Automatisierte Unit-Tests gehören nach `tests/unit`.
+- Tests dürfen keine Live-yfinance- oder sonstigen externen Netzaufrufe benötigen.
+- Ruff-Ziele und pytest-Testpfade müssen mit der CI-Konfiguration konsistent bleiben.
