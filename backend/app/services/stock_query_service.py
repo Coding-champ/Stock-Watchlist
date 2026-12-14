@@ -38,5 +38,5 @@ class StockQueryService:
         if not stock:
             logger.error(f"Stock with ID {stock_id} not found. Raising 404.")
             from fastapi import HTTPException
-            raise HTTPException(status_code=404, detail=f"Stock ID '{stock_id}' not found.")
+            raise HTTPException(status_code=404, detail="Stock not found")
         return stock

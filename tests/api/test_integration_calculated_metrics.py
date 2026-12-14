@@ -134,7 +134,7 @@ def mock_historical_prices():
 @pytest.fixture
 def sample_stock(db_session):
     """Create a sample stock in test database"""
-    from backend.app.models import Watchlist, Stock, StockData
+    from backend.app.models import Watchlist, Stock, StockInWatchlist
     
     # Create watchlist
     watchlist = Watchlist(name="Test Watchlist", description="Test")
@@ -149,23 +149,19 @@ def sample_stock(db_session):
         country="US",
         sector="Technology",
         industry="Consumer Electronics",
-        watchlist_id=watchlist.id,
-        position=1,
-        observation_reasons=["fundamentals", "chart_technical"],
-        observation_notes="Test stock"
     )
     db_session.add(stock)
     db_session.commit()
     
-    # Create stock data
-    stock_data = StockData(
+    # Create watchlist entry (n:m relationship)
+    entry = StockInWatchlist(
+        watchlist_id=watchlist.id,
         stock_id=stock.id,
-        current_price=180.0,
-        pe_ratio=25.5,
-        rsi=65.0,
-        volatility=25.0
+        position=1,
+        observation_reasons=["fundamentals", "chart_technical"],
+        observation_notes="Test stock"
     )
-    db_session.add(stock_data)
+    db_session.add(entry)
     db_session.commit()
     
     return stock

@@ -76,6 +76,7 @@ class Stock(Base):
     watchlists = relationship("Watchlist", secondary="stocks_in_watchlist", back_populates="stocks", viewonly=True)
     watchlist_entries = relationship("StockInWatchlist", back_populates="stock", cascade="all, delete-orphan")
     price_data = relationship("StockPriceData", back_populates="stock", cascade="all, delete-orphan")
+    stock_data = relationship("StockData", back_populates="stock", cascade="all, delete-orphan")
     fundamental_data = relationship("StockFundamentalData", back_populates="stock", cascade="all, delete-orphan")
     alerts = relationship("Alert", back_populates="stock", cascade="all, delete-orphan")
     extended_cache = relationship("ExtendedStockDataCache", back_populates="stock", uselist=False, cascade="all, delete-orphan")
@@ -315,6 +316,21 @@ class ExtendedStockDataCache(Base):
 
     # Relationships
     stock = relationship("Stock", back_populates="extended_cache")
+
+
+class StockData(Base):
+    """Legacy stock data snapshot (current price and key metrics)."""
+    __tablename__ = "stock_data"
+
+    id = Column(Integer, primary_key=True, index=True)
+    stock_id = Column(Integer, ForeignKey("stocks.id", ondelete="CASCADE"), nullable=False, index=True)
+    current_price = Column(Float, nullable=True)
+    pe_ratio = Column(Float, nullable=True)
+    rsi = Column(Float, nullable=True)
+    volatility = Column(Float, nullable=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    stock = relationship("Stock", back_populates="stock_data")
 
 
 class AssetPriceData(Base):
