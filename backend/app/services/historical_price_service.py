@@ -5,9 +5,9 @@ Handles loading, storing, and retrieving historical stock price data
 
 import pandas as pd
 from datetime import datetime, date, timedelta
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, asc, desc
+from sqlalchemy import and_, asc, desc, func
 import logging
 
 from backend.app.models import Stock, StockPriceData
@@ -17,6 +17,11 @@ from backend.app.services.market_data.orchestrator import get_market_data_orches
 
 logger = logging.getLogger(__name__)
 
+# Re-fetch a small overlap window so the latest stored bar (which may still be
+# forming / corrected by the provider) and the bar right before the gap are
+# refreshed via upsert instead of being trusted blindly.
+_OVERLAP_DAYS = 7
+
 
 class HistoricalPriceService:
     """Service for managing historical price data"""
@@ -25,51 +30,119 @@ class HistoricalPriceService:
         self.db = db
         self.market_data = get_market_data_orchestrator()
     
+    def _stored_date_range(self, stock_id: int) -> Tuple[Optional[date], Optional[date]]:
+        """Earliest/latest stored date for a stock, or (None, None) if empty."""
+        row = (
+            self.db.query(
+                func.min(StockPriceData.date),
+                func.max(StockPriceData.date),
+            )
+            .filter(StockPriceData.stock_id == stock_id)
+            .one()
+        )
+        return row[0], row[1]
+
     def load_and_save_historical_prices(
-        self, 
-        stock_id: int, 
+        self,
+        stock_id: int,
         period: str = "max",
-        interval: str = "1d"
+        interval: str = "1d",
+        force_refresh: bool = False,
     ) -> Dict[str, Any]:
         """
-        Load historical price data from yfinance and save to database
-        
+        Load historical price data from yfinance and save to database.
+
+        Unless ``force_refresh`` is set, only the missing head/tail is fetched
+        when the database already holds data for the stock: bars after the
+        latest stored date (plus a small overlap so the last bar can be
+        corrected) and, for bounded periods, bars before the earliest stored
+        date. ``period="max"`` therefore only downloads new bars on refresh
+        instead of the full history.
+
         Args:
             stock_id: Database ID of the stock
             period: Time period ("1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max")
             interval: Data interval ("1d", "1wk", "1mo")
-        
+            force_refresh: Fetch the full ``period`` window and upsert it,
+                ignoring what is already stored.
+
         Returns:
             Dict with status and count of records saved
         """
         try:
             # Get stock from database
             stock = StockQueryService(self.db).get_stock_id_or_404(stock_id)
-            
-            logger.info(f"Loading historical data for {stock.ticker_symbol} (period={period})")
-            
-            # Fetch data from yfinance
-            history = self.market_data.get_history(
-                stock.ticker_symbol,
-                asset_type=AssetType.STOCK,
-                period=period,
-                interval=interval,
-            )
-            hist_data = history.frame
 
-            # Try to get exchange and currency metadata from yfinance ticker info
-            exchange = history.metadata.get('exchange')
-            currency = history.metadata.get('currency')
-            
+            logger.info(f"Loading historical data for {stock.ticker_symbol} (period={period})")
+
+            stored_start, stored_end = (None, None)
+            if not force_refresh:
+                stored_start, stored_end = self._stored_date_range(stock_id)
+
+            frames: List[pd.DataFrame] = []
+            exchange = currency = None
+            fetched_any = False
+
+            def _fetch(**kwargs) -> pd.DataFrame:
+                nonlocal exchange, currency, fetched_any
+                history = self.market_data.get_history(
+                    stock.ticker_symbol,
+                    asset_type=AssetType.STOCK,
+                    interval=interval,
+                    **kwargs,
+                )
+                fetched_any = True
+                if exchange is None:
+                    exchange = history.metadata.get('exchange')
+                if currency is None:
+                    currency = history.metadata.get('currency')
+                return history.frame
+
+            if stored_end is None:
+                # Nothing stored yet: fetch the requested window in full.
+                frames.append(_fetch(period=period))
+            else:
+                # Tail: everything after the latest stored bar (minus overlap).
+                tail_start = stored_end - timedelta(days=_OVERLAP_DAYS)
+                frames.append(_fetch(start=tail_start.isoformat()))
+                # Head: for bounded periods, bars before the earliest stored
+                # date that fall inside the requested window. "max"/"ytd"
+                # have no earlier bound to fill.
+                if period not in ("max", "ytd") and stored_start is not None:
+                    from backend.app.services.yfinance.price_periods import period_to_days
+
+                    window_start = date.today() - timedelta(days=period_to_days(period))
+                    if window_start < stored_start:
+                        head_end = stored_start + timedelta(days=1)
+                        frames.append(
+                            _fetch(start=window_start.isoformat(), end=head_end.isoformat())
+                        )
+
+            hist_data = pd.concat([f for f in frames if f is not None and not f.empty]) if frames else pd.DataFrame()
+            if not hist_data.empty:
+                hist_data = hist_data[~hist_data.index.duplicated(keep="last")].sort_index()
+
             if hist_data.empty:
+                if stored_end is not None and fetched_any:
+                    logger.info(
+                        f"No new historical data for {stock.ticker_symbol} (stored up to {stored_end})"
+                    )
+                    return {
+                        "success": True,
+                        "count": 0,
+                        "date_range": {
+                            "start": stored_start.isoformat() if stored_start else None,
+                            "end": stored_end.isoformat() if stored_end else None,
+                        },
+                    }
                 logger.warning(f"No historical data available for {stock.ticker_symbol}")
                 return {"success": False, "error": "No data available", "count": 0}
-            
+
             # Save data to database (pass exchange/currency metadata)
             records_saved = self._save_price_data(stock_id, hist_data, exchange=exchange, currency=currency)
-            
+
             logger.info(f"Saved {records_saved} price records for {stock.ticker_symbol}")
-            
+
             return {
                 "success": True,
                 "count": records_saved,
@@ -78,7 +151,7 @@ class HistoricalPriceService:
                     "end": hist_data.index.max().strftime("%Y-%m-%d") if not hist_data.empty else None
                 }
             }
-            
+
         except Exception as e:
             logger.error(f"Error loading historical prices for stock {stock_id}: {e}")
             return {"success": False, "error": str(e), "count": 0}
@@ -100,20 +173,32 @@ class HistoricalPriceService:
         try:
             # Prepare data for bulk insert
             price_records = []
-            
+
             # Filter out rows with missing close price
             df_filtered = df[df['Close'].notna()]
+
+            # Load existing rows for the fetched window in one query instead
+            # of one SELECT per bar.
+            fetched_dates = [
+                d.date() if hasattr(d, 'date') else d for d in df_filtered.index
+            ]
+            existing_by_date = {}
+            if fetched_dates:
+                existing_by_date = {
+                    r.date: r
+                    for r in self.db.query(StockPriceData).filter(
+                        and_(
+                            StockPriceData.stock_id == stock_id,
+                            StockPriceData.date.in_(fetched_dates),
+                        )
+                    ).all()
+                }
+
             for date_idx, row in df_filtered.iterrows():
                 # Convert timestamp to date
                 price_date = date_idx.date() if hasattr(date_idx, 'date') else date_idx
-                
-                # Check if record already exists
-                existing = self.db.query(StockPriceData).filter(
-                    and_(
-                        StockPriceData.stock_id == stock_id,
-                        StockPriceData.date == price_date
-                    )
-                ).first()
+
+                existing = existing_by_date.get(price_date)
                 
                 if existing:
                     # Update existing record
@@ -251,47 +336,27 @@ class HistoricalPriceService:
     def update_recent_prices(self, stock_id: int, days: int = 7) -> Dict[str, Any]:
         """
         Update only the most recent price data (for daily updates)
-        
+
+        Delegates to :meth:`load_and_save_historical_prices`, which fetches
+        only bars after the latest stored date (plus a small overlap). The
+        ``days`` argument is kept for backwards compatibility; the fetch
+        window is derived from the stored data, so a longer outage is caught
+        up in one call instead of being capped at ``days``.
+
         Args:
             stock_id: Database ID of the stock
-            days: Number of days to fetch (default 7 to catch weekends)
-        
+            days: Legacy argument, kept for backwards compatibility
+
         Returns:
             Dict with status and count
         """
         try:
-            # Get the most recent date we have
-            latest = self.get_latest_price(stock_id)
-            
-            if latest:
-                # Fetch only new data
-                start_date = latest.date
-                period = f"{days}d"
-            else:
-                # No data yet, fetch everything
-                return self.load_and_save_historical_prices(stock_id, period="max")
-            
-            # Fetch recent data
             stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
             if not stock:
                 return {"success": False, "error": "Stock not found", "count": 0}
-            
-            history = self.market_data.get_history(
-                stock.ticker_symbol,
-                asset_type=AssetType.STOCK,
-                period=period,
-                interval="1d",
-            )
-            hist_data = history.frame
-            
-            if hist_data.empty:
-                return {"success": True, "count": 0, "message": "No new data"}
-            
-            # Save only new data
-            records_saved = self._save_price_data(stock_id, hist_data)
-            
-            return {"success": True, "count": records_saved}
-            
+
+            return self.load_and_save_historical_prices(stock_id, period="max", interval="1d")
+
         except Exception as e:
             logger.error(f"Error updating recent prices: {e}")
             return {"success": False, "error": str(e), "count": 0}

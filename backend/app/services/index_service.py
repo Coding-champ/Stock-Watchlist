@@ -201,16 +201,19 @@ class IndexService:
         self,
         ticker_symbol: str,
         period: str = "max",
-        interval: str = "1d"
+        interval: str = "1d",
+        force_refresh: bool = False
     ) -> Dict[str, Any]:
         """
         Load historical price data for an index
-        
+
         Args:
             ticker_symbol: Index ticker symbol
             period: Time period
             interval: Data interval
-        
+            force_refresh: Re-fetch the full period window instead of only
+                the missing head/tail
+
         Returns:
             Result dict with status and count
         """
@@ -218,13 +221,14 @@ class IndexService:
         index = self.get_index_by_symbol(ticker_symbol)
         if not index:
             return {"success": False, "error": "Index not found", "count": 0}
-        
+
         # Use AssetPriceService to load data
         return self.asset_price_service.load_and_save_price_data(
             ticker_symbol=ticker_symbol,
             asset_type=AssetType.INDEX,
             period=period,
-            interval=interval
+            interval=interval,
+            force_refresh=force_refresh
         )
     
     def get_index_latest_price(self, ticker_symbol: str) -> Optional[Dict[str, Any]]:

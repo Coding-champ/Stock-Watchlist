@@ -55,7 +55,7 @@ class YFinanceProvider(MarketDataProvider):
         end: str | None = None,
     ) -> OHLCVFrame:
         ticker = yf.Ticker(symbol)
-        if start and end:
+        if start or end:
             frame = ticker.history(start=start, end=end, interval=interval)
         else:
             frame = ticker.history(period=period, interval=interval)

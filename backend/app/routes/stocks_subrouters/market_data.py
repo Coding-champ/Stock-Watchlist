@@ -350,10 +350,14 @@ def refresh_stock_price_history(
     request: Request,
     stock_id: int,
     period: str = Query("7d", description="Period to refresh (7d, 1mo, 3mo, 6mo, 1y, max)"),
+    force_refresh: bool = Query(False, description="Re-fetch the full period window instead of only missing bars"),
     db: Session = Depends(get_db)
 ):
     """
-    Refresh historical price data for a stock
+    Refresh historical price data for a stock.
+
+    By default only bars missing from the database are fetched; pass
+    ``force_refresh=true`` to re-download and upsert the full period window.
     """
     stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
     if not stock:
@@ -362,14 +366,14 @@ def refresh_stock_price_history(
     historical_service = HistoricalPriceService(db)
     
     # For short periods, use update_recent_prices
-    if period in ["7d", "1d", "5d"]:
+    if period in ["7d", "1d", "5d"] and not force_refresh:
         days = int(period.replace("d", ""))
         result = historical_service.update_recent_prices(stock_id, days=days)
     else:
-        # For longer periods, reload all data
         result = historical_service.load_and_save_historical_prices(
-            stock_id, 
-            period=period
+            stock_id,
+            period=period,
+            force_refresh=force_refresh
         )
     
     if not result.get("success"):

@@ -374,12 +374,15 @@ def refresh_price_history(
     request: Request,
     stock_id: int,
     period: str = Query("max", description="Period to fetch: 1mo, 3mo, 6mo, 1y, 5y, max"),
+    force_refresh: bool = Query(False, description="Re-fetch the full period window instead of only missing bars"),
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
     Refresh historical price data from yfinance
-    
-    Updates the database with latest price data
+
+    Updates the database with latest price data. By default only bars
+    missing from the database are fetched; pass ``force_refresh=true`` to
+    re-download and upsert the full period window.
     Returns number of records updated
     """
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
@@ -390,7 +393,8 @@ def refresh_price_history(
         # Load and save historical data
         result = historical_service.load_and_save_historical_prices(
             stock_id=stock_id,
-            period=period
+            period=period,
+            force_refresh=force_refresh
         )
         
         return {

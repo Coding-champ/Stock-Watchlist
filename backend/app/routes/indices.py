@@ -261,17 +261,22 @@ def load_index_prices(
     ticker_symbol: str,
     period: str = Query("max", description="Time period (1mo, 3mo, 6mo, 1y, 2y, 5y, max)"),
     interval: str = Query("1d", description="Data interval (1d, 1wk, 1mo)"),
+    force_refresh: bool = Query(False, description="Re-fetch the full period window instead of only missing bars"),
     db: Session = Depends(get_db)
 ):
     """
-    Load historical price data for an index from yfinance
+    Load historical price data for an index from yfinance.
+
+    By default only bars missing from the database are fetched; pass
+    ``force_refresh=true`` to re-download and upsert the full period window.
     """
     try:
         service = IndexService(db)
         result = service.load_index_price_data(
             ticker_symbol=ticker_symbol,
             period=period,
-            interval=interval
+            interval=interval,
+            force_refresh=force_refresh
         )
         
         if not result["success"]:
