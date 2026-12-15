@@ -12,7 +12,7 @@ import logging
 import tempfile
 import os
 
-from backend.app.config import settings
+from backend.app.config import settings, validate_refresh_period
 from backend.app.core.rate_limit import limiter
 
 from backend.app.database import get_db
@@ -254,8 +254,8 @@ def delete_index(
 
 # ==================== Price Data ====================
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/load-prices")
+@limiter.limit(settings.rate_limit_market_data)
 def load_index_prices(
     request: Request,
     ticker_symbol: str,
@@ -271,6 +271,10 @@ def load_index_prices(
     ``force_refresh=true`` to re-download and upsert the full period window.
     """
     try:
+        try:
+            period = validate_refresh_period(period)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
         service = IndexService(db)
         result = service.load_index_price_data(
             ticker_symbol=ticker_symbol,
@@ -356,7 +360,7 @@ def get_index_price_history(
     ticker_symbol: str,
     start_date: Optional[date] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[date] = Query(None, description="End date (YYYY-MM-DD)"),
-    limit: Optional[int] = Query(None, description="Max records to return"),
+    limit: Optional[int] = Query(None, ge=1, description="Max records to return"),
     db: Session = Depends(get_db)
 ):
     """
@@ -427,8 +431,8 @@ def get_index_constituents(
         raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/constituents/import")
+@limiter.limit(settings.rate_limit_market_data)
 async def import_constituents_from_csv(
     request: Request,
     ticker_symbol: str,
@@ -451,12 +455,21 @@ async def import_constituents_from_csv(
             raise HTTPException(status_code=404, detail="Index not found")
         
         # CSV-Upload vor dem vollständigen Einlesen auf maximale Größe prüfen
-        content = await file.read()
-        if len(content) > settings.max_csv_upload_bytes:
-            raise HTTPException(
-                status_code=413,
-                detail=f"CSV-Datei zu groß. Maximale Größe: {settings.max_csv_upload_bytes // (1024 * 1024)} MiB",
-            )
+        max_bytes = settings.max_csv_upload_bytes
+        chunks = []
+        total_bytes = 0
+        while True:
+            chunk = await file.read(65536)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"CSV-Datei zu groß. Maximale Größe: {max_bytes // (1024 * 1024)} MiB",
+                )
+            chunks.append(chunk)
+        content = b"".join(chunks)
         
         # Save uploaded file temporarily
         with tempfile.NamedTemporaryFile(mode='wb', delete=False, suffix='.csv') as tmp_file:
@@ -490,8 +503,8 @@ async def import_constituents_from_csv(
         raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{ticker_symbol}/constituents/recalculate-weights")
+@limiter.limit(settings.rate_limit_market_data)
 def recalculate_weights(
     request: Request,
     ticker_symbol: str,

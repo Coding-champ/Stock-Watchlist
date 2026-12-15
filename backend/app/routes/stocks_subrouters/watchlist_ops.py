@@ -119,8 +119,8 @@ def add_stock_by_ticker(
     return created_stock
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/bulk-add", response_model=schemas.BulkStockAddResponse, status_code=status.HTTP_200_OK)
+@limiter.limit(settings.rate_limit_market_data)
 def bulk_add_stocks(
     request: Request,
     payload: schemas.BulkStockAddRequest,

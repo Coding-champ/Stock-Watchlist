@@ -4,7 +4,7 @@ from sqlalchemy import desc, asc, func
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timedelta, date
 from fastapi import Request
-from backend.app.config import settings
+from backend.app.config import settings, validate_refresh_period
 from backend.app.core.rate_limit import limiter
 from backend.app.routes.stocks_subrouters.common import logger
 from threading import Lock
@@ -87,8 +87,8 @@ def _fetch_earnings_item(stock_id: int, ticker_symbol: str, name: str) -> schema
 
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/search/{query}")
+@limiter.limit(settings.rate_limit_market_data)
 def search_stocks(request: Request, query: str) -> Dict[str, Any]:
     """
     Suche nach Aktien anhand eines Ticker-Symbols oder Namens
@@ -112,8 +112,8 @@ def search_stocks(request: Request, query: str) -> Dict[str, Any]:
         return {"found": False, "message": f"No stock found for '{query}'"}
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/fast-data")
+@limiter.limit(settings.rate_limit_market_data)
 def get_stock_fast_data(
     request: Request,
     stock_id: int,
@@ -140,8 +140,8 @@ def get_stock_fast_data(
     return fast_data
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/earnings-batch", response_model=schemas.EarningsBatchResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def get_earnings_batch(
     request: Request,
     payload: schemas.EarningsBatchRequest,
@@ -211,8 +211,8 @@ def get_earnings_batch(
     )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/calendar")
+@limiter.limit(settings.rate_limit_market_data)
 def get_stock_calendar(request: Request, stock_id: int, db: Session = Depends(get_db)):
     """
     Get earnings calendar and related calendar info for a stock (via yfinance service)
@@ -233,8 +233,8 @@ def get_stock_calendar(request: Request, stock_id: int, db: Session = Depends(ge
         raise HTTPException(status_code=500, detail="Internal error fetching calendar data")
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/extended-data", response_model=schemas.ExtendedStockData)
+@limiter.limit(settings.rate_limit_market_data)
 def get_stock_extended_data(
     request: Request,
     stock_id: int, 
@@ -304,7 +304,7 @@ def get_stock_price_history(
     stock_id: int,
     start_date: Optional[date] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[date] = Query(None, description="End date (YYYY-MM-DD)"),
-    limit: Optional[int] = Query(None, description="Limit number of records"),
+    limit: Optional[int] = Query(None, ge=1, description="Limit number of records"),
     db: Session = Depends(get_db)
 ):
     """
@@ -344,8 +344,8 @@ def get_stock_price_history(
     )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/price-history/refresh", response_model=schemas.RefreshResultResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def refresh_stock_price_history(
     request: Request,
     stock_id: int,
@@ -359,6 +359,11 @@ def refresh_stock_price_history(
     By default only bars missing from the database are fetched; pass
     ``force_refresh=true`` to re-download and upsert the full period window.
     """
+    try:
+        period = validate_refresh_period(period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
     if not stock:
         raise HTTPException(status_code=404, detail="Stock not found")
@@ -391,8 +396,8 @@ def refresh_stock_price_history(
     }
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/update-market-data", response_model=Dict[str, Any])
+@limiter.limit(settings.rate_limit_market_data)
 def update_market_data(
     request: Request,
     stock_id: int,

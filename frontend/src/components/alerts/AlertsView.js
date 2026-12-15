@@ -7,9 +7,9 @@ import { queryKeys } from '../../utils/queryKeys';
 import { useUI } from '../../context/UIContext';
 import styles from './AlertsView.module.css';
 
-function AlertsView({ showToast: propShowToast }) {
+function AlertsView() {
   const ui = useUI();
-  const notify = propShowToast || ui.showToast;
+  const notify = ui.showToast;
   const { alerts, loading, toggleAlert, deleteAlert, checkAllAlerts } = useAlerts(null, notify);
   const [filter, setFilter] = useState('all'); // 'all', 'active', 'inactive', 'triggered'
   const [sortBy, setSortBy] = useState('created'); // 'created', 'triggered', 'stock', 'type'

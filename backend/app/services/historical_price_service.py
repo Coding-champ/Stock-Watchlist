@@ -153,8 +153,8 @@ class HistoricalPriceService:
             }
 
         except Exception as e:
-            logger.error(f"Error loading historical prices for stock {stock_id}: {e}")
-            return {"success": False, "error": str(e), "count": 0}
+            logger.exception(f"Error loading historical prices for stock {stock_id}: {e}")
+            return {"success": False, "error": "Failed to load historical prices", "count": 0}
     
     def _save_price_data(self, stock_id: int, df: pd.DataFrame, exchange: Optional[str] = None, currency: Optional[str] = None) -> int:
         """
@@ -358,8 +358,8 @@ class HistoricalPriceService:
             return self.load_and_save_historical_prices(stock_id, period="max", interval="1d")
 
         except Exception as e:
-            logger.error(f"Error updating recent prices: {e}")
-            return {"success": False, "error": str(e), "count": 0}
+            logger.exception(f"Error updating recent prices: {e}")
+            return {"success": False, "error": "Failed to update recent prices", "count": 0}
     
     def get_price_dataframe(
         self, 
@@ -444,5 +444,5 @@ class HistoricalPriceService:
             }
             
         except Exception as e:
-            logger.error(f"Error generating data quality report: {e}")
-            return {"has_data": False, "error": str(e)}
+            logger.exception(f"Error generating data quality report: {e}")
+            return {"has_data": False, "error": "Failed to generate data quality report"}

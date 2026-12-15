@@ -10,19 +10,9 @@ import StockTable from './StockTable';
 import StockModal from './StockModal';
 import { useApi } from '../hooks/useApi';
 
-function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
+function StocksSection({ watchlist, watchlists, onOpenStock }) {
   const ui = useUI();
-  const showToast = useCallback(
-    (message, appearance = 'info') => {
-      if (!message) return;
-      if (onShowToast) {
-        onShowToast(message, appearance);
-        return;
-      }
-      ui.showToast(message, appearance);
-    },
-    [onShowToast, ui]
-  );
+  const showToast = ui.showToast;
 
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -556,7 +546,6 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
               onUpdateMarketData={handleUpdateMarketData}
               onStocksReload={loadStocks}
               performanceFilter={performanceFilter}
-              onShowToast={showToast}
             />
           </div>
         )}
@@ -565,7 +554,6 @@ function StocksSection({ watchlist, watchlists, onShowToast, onOpenStock }) {
       {showAddModal && (
         <StockModal
           watchlistId={watchlist.id}
-          onShowToast={showToast}
           onClose={() => setShowAddModal(false)}
           onStockAdded={handleStockAdded}
         />

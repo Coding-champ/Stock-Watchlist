@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import '../styles/skeletons.css';
 import { useApi } from '../hooks/useApi';
 import ModalPortal from './ModalPortal';
+import { useUI } from '../context/UIContext';
 
 const getInitials = (name = '') => {
   const trimmed = (name || '').trim();
@@ -17,7 +18,8 @@ const getInitials = (name = '') => {
   return initials || trimmed.slice(0, 2).toUpperCase();
 };
 
-function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onWatchlistsChange, onShowToast, collapsed = false, onToggleCollapsed = () => {} }) {
+function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onWatchlistsChange, collapsed = false, onToggleCollapsed = () => {} }) {
+  const { showToast } = useUI();
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ name: '', description: '', expiry_enabled: false, expiry_date: '' });
   const { fetchApi } = useApi();
@@ -35,20 +37,14 @@ function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onW
         method: 'POST',
         body: payload,
         onError: (err) => {
-          if (onShowToast) {
-            onShowToast(`Erstellung fehlgeschlagen · ${err.message || 'Fehler'}`, 'error');
-          } else {
-            alert(err.message || 'Fehler beim Erstellen der Watchlist');
-          }
+          showToast(`Erstellung fehlgeschlagen · ${err.message || 'Fehler'}`, 'error');
         }
       });
       
       setShowModal(false);
       setFormData({ name: '', description: '', expiry_enabled: false, expiry_date: '' });
       onWatchlistsChange();
-      if (onShowToast) {
-        onShowToast(`Watchlist erstellt · ${created?.name || formData.name}`, 'success');
-      }
+      showToast(`Watchlist erstellt · ${created?.name || formData.name}`, 'success');
     } catch (error) {
       console.error('Error creating watchlist:', error);
     }

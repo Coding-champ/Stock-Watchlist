@@ -114,8 +114,8 @@ def get_stock_fundamentals(
     )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/fundamentals/refresh", response_model=schemas.RefreshResultResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def refresh_stock_fundamentals(
     request: Request,
     stock_id: int,

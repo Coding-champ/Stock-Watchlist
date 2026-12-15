@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-15 (Rest- & Härtungs-Refactoring: Offene Punkte aus Prio 1–4)
+
+Umsetzung von [implementation_plan_CODE_REVIEW_2026-12-15_open_findings.md](implementation_plans/implementation_plan_CODE_REVIEW_2026-12-15_open_findings.md):
+
+- **Fail-Closed-Produktionskonfiguration**: `Settings` lehnt `ENVIRONMENT=production` ohne explizit gesetzte `DATABASE_URL` ab (Prüfung über `model_fields_set` plus Abgleich gegen den Dev-Default `postgres:postgres`)
+- **Eingabelimits durchgesetzt**: `max_bulk_identifiers` greift in `StockBulkService.bulk_add`, beim Admin-Reload (`reload-selected`) und im Earnings-Batch; der CSV-Import liest chunk-weise bis `max_csv_upload_bytes + 1` und prüft `max_csv_rows`, bevor Konstituenten geändert werden; Pagination-/Suchgrenzen (`max_pagination_limit`, `max_search_results`) sind in `crud_read.py`, im Screener (`page`/`page_size`) und beim Stock-Data-Quarters-Limit verdrahtet. Neuer Helfer `validate_refresh_period` begrenzt explizite `<N>d`-Perioden auf `max_refresh_period_days`.
+
 ### 2026-12-15 (Inkrementeller Kursabruf)
 
 - **Nur fehlende Kursdaten laden**: `AssetPriceService.load_and_save_price_data` und `HistoricalPriceService.load_and_save_historical_prices` holen bei vorhandener Historie nur noch die fehlenden Daten (Tail ab letztem gespeicherten Datum abzüglich 7 Tage Überlappung, bei begrenzten Perioden zusätzlich der fehlende Kopf) statt der vollen Historie – ein Refresh von `^GSPC` mit `period=max` lädt damit nur neue Balken statt aller ~24.852 Datensätze. `update_recent_prices` delegiert an dieselbe Logik. Mit `force_refresh=true` (neuer Query-Parameter an `POST /indices/{ticker}/load-prices`, `POST /stocks/{id}/price-history/refresh` und dem Legacy-`refresh-history`) lässt sich das volle Periodenfenster weiterhin explizit neu laden und upserten.

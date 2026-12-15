@@ -72,7 +72,6 @@ function WatchlistRouteView({
   watchlists,
   currentWatchlist,
   onSelectWatchlistById,
-  onShowToast,
   onOpenStock,
 }) {
   const { watchlistId } = useParams();
@@ -110,13 +109,12 @@ function WatchlistRouteView({
     <StocksSection
       watchlist={activeWatchlist}
       watchlists={watchlists}
-      onShowToast={onShowToast}
       onOpenStock={onOpenStock}
     />
   );
 }
 
-function StockDetailRouteView({ currentWatchlistId, onShowToast, onOpenInvestmentCheck, onBack }) {
+function StockDetailRouteView({ currentWatchlistId, onOpenInvestmentCheck, onBack }) {
   const { stockId } = useParams();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -136,7 +134,6 @@ function StockDetailRouteView({ currentWatchlistId, onShowToast, onOpenInvestmen
       initialTab={initialTab}
       onTabChange={handleTabChange}
       watchlistId={currentWatchlistId}
-      onShowToast={onShowToast}
       onOpenInvestmentCheck={onOpenInvestmentCheck}
       onBack={onBack}
     />
@@ -160,14 +157,13 @@ function IndexDetailRouteView({ onBack, onOpenStock }) {
   );
 }
 
-function InvestmentCheckRouteView({ showToast, onOpenPortfolio }) {
+function InvestmentCheckRouteView({ onOpenPortfolio }) {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialIdentifier = searchParams.get('ticker') || location.state?.ticker || '';
 
   return (
     <InvestmentCheckView
-      showToast={showToast}
       initialIdentifier={initialIdentifier}
       onOpenPortfolio={onOpenPortfolio}
     />
@@ -390,7 +386,6 @@ function App() {
       onToggleCollapsed={() => setSidebarCollapsed((s) => !s)}
       onWatchlistSelect={handleWatchlistSelectAndCollapse}
       onWatchlistsChange={loadWatchlists}
-      onShowToast={showToast}
     />
   );
 
@@ -498,7 +493,7 @@ function App() {
             element={
               <SidebarLayout sidebarCollapsed={sidebarCollapsed} sidebar={sidebar}>
                 <LazyRoute resetKey={location.pathname}>
-                  <AlertsView showToast={showToast} />
+                  <AlertsView />
                 </LazyRoute>
               </SidebarLayout>
             }
@@ -511,7 +506,6 @@ function App() {
                   watchlists={watchlists}
                   currentWatchlist={currentWatchlist}
                   onSelectWatchlistById={setCurrentWatchlist}
-                  onShowToast={showToast}
                   onOpenStock={openStock}
                 />
               </SidebarLayout>
@@ -525,7 +519,6 @@ function App() {
                   watchlists={watchlists}
                   currentWatchlist={currentWatchlist}
                   onSelectWatchlistById={setCurrentWatchlist}
-                  onShowToast={showToast}
                   onOpenStock={openStock}
                 />
               </SidebarLayout>
@@ -538,7 +531,6 @@ function App() {
                 <LazyRoute resetKey={location.pathname}>
                   <StockDetailRouteView
                     currentWatchlistId={currentWatchlist?.id}
-                    onShowToast={showToast}
                     onOpenInvestmentCheck={openInvestmentCheck}
                     onBack={() => navigate(currentWatchlist?.id ? `/watchlist/${currentWatchlist.id}` : '/watchlist')}
                   />
@@ -566,7 +558,6 @@ function App() {
             element={
               <LazyRoute resetKey={location.pathname}>
                 <PortfolioView
-                  showToast={showToast}
                   onOpenInvestmentCheck={openInvestmentCheck}
                   onOpenStock={openStock}
                 />
@@ -578,7 +569,6 @@ function App() {
             element={
               <LazyRoute resetKey={location.pathname}>
                 <InvestmentCheckRouteView
-                  showToast={showToast}
                   onOpenPortfolio={() => navigate('/portfolio')}
                 />
               </LazyRoute>
@@ -588,7 +578,7 @@ function App() {
             path="/admin"
             element={
               <LazyRoute resetKey={location.pathname}>
-                <AdminView showToast={showToast} />
+                <AdminView />
               </LazyRoute>
             }
           />

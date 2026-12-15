@@ -3,6 +3,7 @@ from typing import Any, Dict, List
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from backend.app.config import settings
 from backend.app.models import Watchlist
 from backend.app.services.stock_service import StockService
 from backend.app.services.yfinance_service import (
@@ -25,6 +26,11 @@ class StockBulkService:
         identifiers = payload.identifiers or []
         if not identifiers:
             raise HTTPException(status_code=400, detail="No identifiers provided")
+        if len(identifiers) > settings.max_bulk_identifiers:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Maximal {settings.max_bulk_identifiers} Identifikatoren pro Bulk-Anfrage erlaubt",
+            )
         watchlist = (
             self.db.query(Watchlist).filter(Watchlist.id == payload.watchlist_id).first()
         )

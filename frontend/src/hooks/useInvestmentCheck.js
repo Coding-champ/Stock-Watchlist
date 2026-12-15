@@ -16,9 +16,9 @@ export const INVESTMENT_CHECK_STEPS = [
   { key: 'result', label: 'Ergebnis', title: 'Ergebnis' },
 ];
 
-export function useInvestmentCheck({ showToast: propShowToast, initialIdentifier = '' } = {}) {
+export function useInvestmentCheck({ initialIdentifier = '' } = {}) {
   const ui = useUI();
-  const notify = propShowToast || ui.showToast;
+  const notify = ui.showToast;
 
   const [currentStep, setCurrentStep] = useState(0);
   const [identifier, setIdentifier] = useState(initialIdentifier);

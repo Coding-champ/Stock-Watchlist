@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
 import logging
 
+from backend.app.config import settings
 from backend.app.models import MarketIndex, IndexConstituent, Stock
 
 logger = logging.getLogger(__name__)
@@ -224,21 +225,29 @@ class IndexConstituentService:
             if not index:
                 return {"success": False, "error": "Index not found"}
             
+            # Read & validate CSV row count before mutating existing constituents
+            rows: List[Dict[str, Any]] = []
+            with open(csv_file_path, 'r', encoding='utf-8') as f:
+                reader = csv.DictReader(f)
+                for idx, row in enumerate(reader, start=1):
+                    if idx > settings.max_csv_rows:
+                        return {
+                            "success": False,
+                            "error": f"CSV enthält zu viele Zeilen. Maximal {settings.max_csv_rows} Zeilen erlaubt",
+                        }
+                    rows.append(row)
+
             # If replacing, mark all current constituents as removed
             if replace_existing:
                 active_constituents = self.get_active_constituents(index_id)
                 for constituent in active_constituents:
                     self.remove_constituent(index_id, constituent.stock_id)
-            
-            # Read CSV
+
             imported = 0
             skipped = 0
             errors = []
-            
-            with open(csv_file_path, 'r', encoding='utf-8') as f:
-                reader = csv.DictReader(f)
-                
-                for row in reader:
+
+            for row in rows:
                     ticker_symbol = row.get('ticker_symbol', '').strip()
                     if not ticker_symbol:
                         skipped += 1
@@ -308,13 +317,13 @@ class IndexConstituentService:
                 except Exception as e:
                     logger.warning(f"Failed to auto-calculate weights: {e}")
                     result["weights_calculated"] = False
-                    result["weights_error"] = str(e)
+                    result["weights_error"] = "Gewichtungsberechnung fehlgeschlagen"
             
             return result
             
         except Exception as e:
-            logger.error(f"Error importing constituents: {e}")
-            return {"success": False, "error": str(e)}
+            logger.exception(f"Error importing constituents: {e}")
+            return {"success": False, "error": "CSV-Import fehlgeschlagen"}
     
     def export_constituents_to_csv(
         self,
@@ -362,5 +371,5 @@ class IndexConstituentService:
             }
             
         except Exception as e:
-            logger.error(f"Error exporting constituents: {e}")
-            return {"success": False, "error": str(e)}
+            logger.exception(f"Error exporting constituents: {e}")
+            return {"success": False, "error": "CSV-Export fehlgeschlagen"}

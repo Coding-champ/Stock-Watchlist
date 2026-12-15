@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import ObservationFields from './ObservationFields';
 import { useApi } from '../hooks/useApi';
 import ModalPortal from './ModalPortal';
+import { useUI } from '../context/UIContext';
 
-function EditObservationsModal({ stock, watchlistId, onClose, onSaved, onShowToast }) {
+function EditObservationsModal({ stock, watchlistId, onClose, onSaved }) {
+  const { showToast } = useUI();
   const [observationReasons, setObservationReasons] = useState([]);
   const [observationNotes, setObservationNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -28,9 +30,7 @@ function EditObservationsModal({ stock, watchlistId, onClose, onSaved, onShowToa
     e.preventDefault();
     
     if (!stock || !watchlistId) {
-      if (onShowToast) {
-        onShowToast('Fehler: Stock oder Watchlist-ID fehlt', 'error');
-      }
+      showToast('Fehler: Stock oder Watchlist-ID fehlt', 'error');
       return;
     }
 
@@ -48,15 +48,11 @@ function EditObservationsModal({ stock, watchlistId, onClose, onSaved, onShowToa
         method: 'PUT',
         body: payload,
         onError: (err) => {
-          if (onShowToast) {
-            onShowToast(err.message || 'Fehler beim Speichern', 'error');
-          }
+          showToast(err.message || 'Fehler beim Speichern', 'error');
         }
       });
 
-      if (onShowToast) {
-        onShowToast(`Beobachtungen aktualisiert · ${stock.name}`, 'success');
-      }
+      showToast(`Beobachtungen aktualisiert · ${stock.name}`, 'success');
       if (onSaved) {
         onSaved();
       }

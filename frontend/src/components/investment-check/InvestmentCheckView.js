@@ -95,8 +95,8 @@ function StepContent({ step, result, identifier, setIdentifier, quantity, setQua
   );
 }
 
-function InvestmentCheckView({ showToast, initialIdentifier = '', onOpenPortfolio }) {
-  const check = useInvestmentCheck({ showToast, initialIdentifier });
+function InvestmentCheckView({ initialIdentifier = '', onOpenPortfolio }) {
+  const check = useInvestmentCheck({ initialIdentifier });
   const step = INVESTMENT_CHECK_STEPS[check.currentStep];
   const isInput = check.currentStep === 0;
   const isResult = check.currentStep === INVESTMENT_CHECK_STEPS.length - 1;

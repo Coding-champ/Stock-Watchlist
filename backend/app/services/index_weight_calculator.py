@@ -143,8 +143,8 @@ class IndexWeightCalculator:
             }
             
         except Exception as e:
-            logger.error(f"Error calculating weights: {e}")
-            return {"success": False, "error": str(e)}
+            logger.exception(f"Error calculating weights: {e}")
+            return {"success": False, "error": "Failed to calculate weights"}
     
     def calculate_equal_weights(
         self,
@@ -201,8 +201,8 @@ class IndexWeightCalculator:
             }
             
         except Exception as e:
-            logger.error(f"Error calculating equal weights: {e}")
-            return {"success": False, "error": str(e)}
+            logger.exception(f"Error calculating equal weights: {e}")
+            return {"success": False, "error": "Failed to calculate equal weights"}
     
     def recalculate_all_indices(
         self,

@@ -36,11 +36,10 @@ function StockDetailPage({
   onTabChange,
   onBack,
   watchlistId,
-  onShowToast,
   onOpenInvestmentCheck,
 }) {
   const ui = useUI();
-  const notify = onShowToast || ui.showToast;
+  const notify = ui.showToast;
 
   const effectiveStockId = stockIdProp ?? initialStock?.id;
   const [chartLatestVwap, setChartLatestVwap] = useState(null);
@@ -163,7 +162,6 @@ function StockDetailPage({
                 <StockChart
                   stock={stock}
                   onLatestVwap={setChartLatestVwap}
-                  onShowToast={notify}
                 />
               </div>
             )}
@@ -233,7 +231,6 @@ function StockDetailPage({
             <StockModal
               watchlistId={watchlistId}
               initialTicker={stock.ticker_symbol}
-              onShowToast={notify}
               onClose={() => setShowAddToWatchlistModal(false)}
               onStockAdded={() => {
                 setBookmarkedTicker(stock.ticker_symbol);

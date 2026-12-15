@@ -19,4 +19,13 @@ async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded) 
     payload = {"detail": "Too many requests"}
     if request_id:
         payload["request_id"] = request_id
-    return JSONResponse(status_code=429, content=payload, headers={"Retry-After": str(exc.retry_after or 60)})
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after is None and getattr(exc, "limit", None) is not None:
+        inner_limit = getattr(exc.limit, "limit", None)
+        if hasattr(inner_limit, "get_expiry"):
+            retry_after = inner_limit.get_expiry()
+    return JSONResponse(
+        status_code=429,
+        content=payload,
+        headers={"Retry-After": str(retry_after or 60)},
+    )

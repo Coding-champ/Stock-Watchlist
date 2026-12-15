@@ -98,8 +98,8 @@ def restore_admin_asset(stock_id: int, db: Session = Depends(get_db)):
     return stock
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/{stock_id}/reload", response_model=schemas.AdminAssetItem)
+@limiter.limit(settings.rate_limit_market_data)
 def reload_admin_asset(request: Request, stock_id: int, db: Session = Depends(get_db)):
     stock = db.query(Stock).filter(Stock.id == stock_id).first()
     if not stock:
@@ -112,8 +112,8 @@ def reload_admin_asset(request: Request, stock_id: int, db: Session = Depends(ge
     return _asset_item(db, stock)
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/reload-all", response_model=dict)
+@limiter.limit(settings.rate_limit_market_data)
 def reload_all_admin_assets(request: Request, db: Session = Depends(get_db)):
     assets = db.query(Stock).filter(Stock.is_active.is_(True)).order_by(Stock.id.asc()).all()
     refreshed = []
@@ -140,13 +140,18 @@ def reload_all_admin_assets(request: Request, db: Session = Depends(get_db)):
     }
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/reload-selected", response_model=dict)
+@limiter.limit(settings.rate_limit_market_data)
 def reload_selected_admin_assets(
     request: Request,
     stock_ids: List[int] = Body(..., embed=True),
     db: Session = Depends(get_db),
 ):
+    if len(stock_ids) > settings.max_bulk_identifiers:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Maximal {settings.max_bulk_identifiers} Aktien pro Batch-Anfrage erlaubt",
+        )
     assets = db.query(Stock).filter(
         Stock.id.in_(stock_ids),
         Stock.is_active.is_(True),
@@ -181,8 +186,8 @@ def reload_selected_admin_assets(
     }
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/assets/import", response_model=schemas.AdminAssetItem, status_code=201)
+@limiter.limit(settings.rate_limit_market_data)
 def import_admin_asset(request: Request, payload: schemas.AdminAssetImport, db: Session = Depends(get_db)):
     ticker = payload.ticker_symbol.strip().upper()
     if not ticker:

@@ -15,9 +15,9 @@ const emptyForm = {
   sector: '',
 };
 
-function AdminView({ showToast: propShowToast }) {
+function AdminView() {
   const ui = useUI();
-  const notify = propShowToast || ui.showToast;
+  const notify = ui.showToast;
   const queryClient = useQueryClient();
 
   const [includeArchived, setIncludeArchived] = useState(false);

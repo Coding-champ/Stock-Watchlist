@@ -356,8 +356,8 @@ class StockService:
             
         except Exception as e:
             self.db.rollback()
-            logger.error(f"Error creating stock with watchlist: {e}")
-            return {"success": False, "error": str(e)}
+            logger.exception(f"Error creating stock with watchlist: {e}")
+            return {"success": False, "error": "Failed to add stock to watchlist"}
     
     def get_stocks_in_watchlist(self, watchlist_id: int) -> List[Dict[str, Any]]:
         """

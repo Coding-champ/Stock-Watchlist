@@ -14,6 +14,7 @@ import { useActionMenu } from '../hooks/useActionMenu';
 import { calculatePerformance } from '../utils/calculations';
 import { formatWatchlistDuration } from '../utils/formatting';
 import { formatPrice } from '../utils/currencyUtils';
+import { useUI } from '../context/UIContext';
 
 function StockTable({
   stocks,
@@ -27,8 +28,8 @@ function StockTable({
   onStocksReload,
   onShowChart,
   performanceFilter = 'all',
-  onShowToast,
 }) {
+  const { showToast } = useUI();
   const [alertModalStock, setAlertModalStock] = useState(null);
   const [editObservationsStock, setEditObservationsStock] = useState(null);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
@@ -39,12 +40,10 @@ function StockTable({
   const [isTransferring, setIsTransferring] = useState(false);
 
   const notify = useCallback((message, appearance = 'info') => {
-    if (typeof onShowToast === 'function') {
-      onShowToast(message, appearance);
-    } else if (message) {
-      console.warn(message);
+    if (message) {
+      showToast(message, appearance);
     }
-  }, [onShowToast]);
+  }, [showToast]);
 
   const { sparklineSeries, extendedDataMap } = useStockData(stocks);
   const {
@@ -350,7 +349,6 @@ function StockTable({
               onStocksReload();
             }
           }}
-          onShowToast={notify}
         />
       )}
 

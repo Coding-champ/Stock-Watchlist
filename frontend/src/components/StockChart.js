@@ -44,7 +44,7 @@ import {
 import { useUI } from '../context/UIContext';
 import styles from './StockChart.module.css';
 
-function StockChart({ stock, onLatestVwap, onShowToast }) {
+function StockChart({ stock, onLatestVwap }) {
   const ui = useUI();
   const { state, actions } = useChartReducer();
   const [volumeProfileLevels, setVolumeProfileLevels] = useState(null);
@@ -147,9 +147,8 @@ function StockChart({ stock, onLatestVwap, onShowToast }) {
   });
 
   const handleExportError = useCallback((message) => {
-    const notify = onShowToast || ui.showToast;
-    notify(message, 'error');
-  }, [onShowToast, ui]);
+    ui.showToast(message, 'error');
+  }, [ui]);
 
   const { chartCaptureRef, exportToPNG, exportToCSV } = useChartExport(
     stock,

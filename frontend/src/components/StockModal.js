@@ -4,6 +4,7 @@ import { formatPrice } from '../utils/currencyUtils';
 import ObservationFields from './ObservationFields';
 import { useApi } from '../hooks/useApi';
 import ModalPortal from './ModalPortal';
+import { useUI } from '../context/UIContext';
 
 const createInitialManualForm = () => ({
   isin: '',
@@ -14,7 +15,8 @@ const createInitialManualForm = () => ({
   sector: ''
 });
 
-function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTicker }) {
+function StockModal({ watchlistId, onClose, onStockAdded, initialTicker }) {
+  const { showToast } = useUI();
   const [mode, setMode] = useState('ticker'); // 'ticker' oder 'manual'
   const [tickerInput, setTickerInput] = useState(() => (initialTicker ? String(initialTicker).toUpperCase() : ''));
   const [searching, setSearching] = useState(false);
@@ -114,27 +116,17 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
     try {
       setSearching(true);
       const data = await fetchApi(`/stocks/search/${tickerInput.toUpperCase()}`, {
-        onError: (err) => {
-          if (onShowToast) {
-            onShowToast('Fehler bei der Suche', 'error');
-          } else {
-            alert('Fehler bei der Suche');
-          }
+        onError: () => {
+          showToast('Fehler bei der Suche', 'error');
         }
       });
       
       if (data.found) {
         setSearchResult(data.stock);
-        if (onShowToast) {
-          onShowToast(`Aktie ${data.stock.name || data.stock.ticker_symbol} gefunden`, 'success');
-        }
+        showToast(`Aktie ${data.stock.name || data.stock.ticker_symbol} gefunden`, 'success');
       } else {
         setSearchResult(null);
-        if (onShowToast) {
-          onShowToast(`Keine Aktie mit dem Ticker "${tickerInput}" gefunden.`, 'warning');
-        } else {
-          alert(`Keine Aktie mit dem Ticker "${tickerInput}" gefunden.`);
-        }
+        showToast(`Keine Aktie mit dem Ticker "${tickerInput}" gefunden.`, 'warning');
       }
     } catch (error) {
       console.error('Error searching stock:', error);
@@ -162,19 +154,13 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         method: 'POST',
         body: payload,
         onError: (err) => {
-          if (onShowToast) {
-            onShowToast(err.message || 'Fehler beim Hinzufügen der Aktie', 'error');
-          } else {
-            alert(err.message || 'Fehler beim Hinzufügen der Aktie');
-          }
+          showToast(err.message || 'Fehler beim Hinzufügen der Aktie', 'error');
         }
       });
 
       resetModalState();
       onStockAdded();
-      if (onShowToast) {
-        onShowToast('Aktie zur Watchlist hinzugefügt', 'success');
-      }
+      showToast('Aktie zur Watchlist hinzugefügt', 'success');
     } catch (error) {
       console.error('Error adding stock:', error);
     }
@@ -201,19 +187,13 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         method: 'POST',
         body: payload,
         onError: (err) => {
-          if (onShowToast) {
-            onShowToast(err.message || 'Fehler beim Hinzufügen der Aktie', 'error');
-          } else {
-            alert(err.message || 'Fehler beim Hinzufügen der Aktie');
-          }
+          showToast(err.message || 'Fehler beim Hinzufügen der Aktie', 'error');
         }
       });
 
       resetModalState();
       onStockAdded();
-      if (onShowToast) {
-        onShowToast('Aktie zur Watchlist hinzugefügt', 'success');
-      }
+      showToast('Aktie zur Watchlist hinzugefügt', 'success');
     } catch (error) {
       console.error('Error adding stock:', error);
     }
@@ -236,11 +216,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
   const handleBulkSubmit = async () => {
     const identifiers = parseBulkIdentifiers(bulkInput);
     if (identifiers.length === 0) {
-      if (onShowToast) {
-        onShowToast('Bitte geben Sie mindestens einen Ticker oder eine ISIN ein.', 'warning');
-      } else {
-        alert('Bitte geben Sie mindestens einen Ticker oder eine ISIN ein.');
-      }
+      showToast('Bitte geben Sie mindestens einen Ticker oder eine ISIN ein.', 'warning');
       return;
     }
 
@@ -257,35 +233,25 @@ function StockModal({ watchlistId, onClose, onStockAdded, onShowToast, initialTi
         },
         onError: (err) => {
           setBulkSubmitting(false);
-          if (onShowToast) {
-            onShowToast(err.message || 'Fehler beim Hinzufügen', 'error');
-          } else {
-            alert(err.message || 'Fehler beim Hinzufügen');
-          }
+          showToast(err.message || 'Fehler beim Hinzufügen', 'error');
         }
       });
 
       setBulkResults(data);
       if (data.created_count > 0) {
         onStockAdded();
-        if (onShowToast) {
-          onShowToast(`${data.created_count} Aktien hinzugefügt`, 'success');
-        }
+        showToast(`${data.created_count} Aktien hinzugefügt`, 'success');
       }
 
-      if (data.exists_count > 0 && onShowToast) {
-        onShowToast(`${data.exists_count} Aktien waren bereits vorhanden`, 'info');
+      if (data.exists_count > 0) {
+        showToast(`${data.exists_count} Aktien waren bereits vorhanden`, 'info');
       }
-      if (data.errors && data.errors.length > 0 && onShowToast) {
-        onShowToast(`${data.errors.length} Einträge konnten nicht hinzugefügt werden`, 'warning');
+      if (data.errors && data.errors.length > 0) {
+        showToast(`${data.errors.length} Einträge konnten nicht hinzugefügt werden`, 'warning');
       }
     } catch (error) {
       console.error('Error during bulk add:', error);
-      if (onShowToast) {
-        onShowToast('Fehler beim Hinzufügen der Aktien', 'error');
-      } else {
-        alert('Fehler beim Hinzufügen der Aktien');
-      }
+      showToast('Fehler beim Hinzufügen der Aktien', 'error');
     } finally {
       setBulkSubmitting(false);
     }

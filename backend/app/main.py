@@ -122,22 +122,36 @@ app.include_router(settings_routes.router)
 app.include_router(admin.router)
 
 
-# Mount React build directory
+# Mount React build directory (Vite outputs to assets/, keep static/ fallback if present)
 frontend_build_path = "frontend/build"
-if os.path.exists(frontend_build_path) and os.path.exists(frontend_build_path + "/static"):
-    app.mount("/static", StaticFiles(directory=frontend_build_path + "/static"), name="static")
+if os.path.exists(frontend_build_path):
+    assets_path = os.path.join(frontend_build_path, "assets")
+    if os.path.exists(assets_path):
+        app.mount("/assets", StaticFiles(directory=assets_path), name="assets")
+    static_path = os.path.join(frontend_build_path, "static")
+    if os.path.exists(static_path):
+        app.mount("/static", StaticFiles(directory=static_path), name="static")
 
 
 @app.get("/")
 def read_root():
     # Serve React app if build exists, otherwise return API info
-    if os.path.exists(frontend_build_path + "/index.html"):
-        return FileResponse(frontend_build_path + "/index.html")
+    index_path = os.path.join(frontend_build_path, "index.html")
+    if os.path.exists(index_path):
+        return FileResponse(index_path)
     return {
         "message": "Stock Watchlist API",
         "docs": "/docs",
         "version": "1.0.0"
     }
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def read_favicon():
+    favicon_path = os.path.join(frontend_build_path, "favicon.ico")
+    if os.path.exists(favicon_path):
+        return FileResponse(favicon_path)
+    raise HTTPException(status_code=404, detail="Not found")
 
 
 @app.get("/health")
@@ -151,5 +165,6 @@ def get_scheduler_status():
     try:
         from backend.app.services.scheduler import get_scheduler_status
         return get_scheduler_status()
-    except Exception as e:
-        return {"error": str(e)}
+    except Exception:
+        logger.exception("Error retrieving alert scheduler status")
+        raise HTTPException(status_code=500, detail="Scheduler status unavailable")

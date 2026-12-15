@@ -31,9 +31,9 @@ function formatQuantity(value) {
   return formatDisplayNumber(value);
 }
 
-function PortfolioView({ showToast: propShowToast, onOpenStock, onOpenInvestmentCheck }) {
+function PortfolioView({ onOpenStock, onOpenInvestmentCheck }) {
   const ui = useUI();
-  const notify = propShowToast || ui.showToast;
+  const notify = ui.showToast;
   const queryClient = useQueryClient();
 
   const [form, setForm] = useState(createEmptyForm);

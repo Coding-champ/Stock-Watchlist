@@ -102,8 +102,8 @@ class FundamentalDataService:
             }
             
         except Exception as e:
-            logger.error(f"Error loading fundamental data for stock {stock_id}: {e}")
-            return {"success": False, "error": str(e), "count": 0}
+            logger.exception(f"Error loading fundamental data for stock {stock_id}: {e}")
+            return {"success": False, "error": "Failed to load fundamental data", "count": 0}
     
     def _save_fundamental_data(
         self, 
@@ -457,5 +457,5 @@ class FundamentalDataService:
             }
             
         except Exception as e:
-            logger.error(f"Error generating fundamental data summary: {e}")
-            return {"has_data": False, "error": str(e)}
+            logger.exception(f"Error generating fundamental data summary: {e}")
+            return {"has_data": False, "error": "Failed to generate fundamental data summary"}

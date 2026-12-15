@@ -8,8 +8,8 @@ from backend.app import schemas
 router = APIRouter(prefix="/screener", tags=["screener"])
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/run", response_model=schemas.ScreenerRunResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def run(
     request: Request,
     q: Optional[str] = Query(default=None, description="Suche Ticker/Name"),
@@ -49,8 +49,8 @@ def run(
     total_liabilities_max: Optional[float] = None,
     # Observation reasons (from watchlist entries)
     observation_reason: Optional[str] = None,
-    page: int = 1,
-    page_size: int = 25,
+    page: int = Query(1, ge=1, description="Page number"),
+    page_size: int = Query(25, ge=1, le=settings.max_pagination_limit, description="Results per page"),
     sort: str = "ticker_symbol",
     order: str = "asc",
 ):

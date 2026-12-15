@@ -163,8 +163,8 @@ class AssetPriceService:
             }
 
         except Exception as e:
-            logger.error(f"Error loading price data for {ticker_symbol}: {e}")
-            return {"success": False, "error": str(e), "count": 0}
+            logger.exception(f"Error loading price data for {ticker_symbol}: {e}")
+            return {"success": False, "error": "Failed to load price data", "count": 0}
     
     def _save_price_data(
         self,

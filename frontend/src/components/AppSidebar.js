@@ -8,7 +8,6 @@ function AppSidebar({
   onToggleCollapsed,
   onWatchlistSelect,
   onWatchlistsChange,
-  onShowToast,
 }) {
   return (
     <aside className={`layout__sidebar ${sidebarCollapsed ? 'layout__sidebar--collapsed' : ''}`}>
@@ -27,7 +26,6 @@ function AppSidebar({
         currentWatchlist={currentWatchlist}
         onWatchlistSelect={onWatchlistSelect}
         onWatchlistsChange={onWatchlistsChange}
-        onShowToast={onShowToast}
         collapsed={sidebarCollapsed}
         onToggleCollapsed={onToggleCollapsed}
       />

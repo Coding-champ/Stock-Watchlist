@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, asc, func
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timedelta, date
+from backend.app.config import settings
 from backend.app.routes.stocks_subrouters.common import (
     _get_latest_stock_data,
     _normalize_observation_notes,
@@ -73,8 +74,8 @@ def get_stocks(
     watchlist_id: Optional[int] = Query(None, ge=1, description="Watchlist ID to filter stocks"),
     sort_by: Optional[str] = Query(None, description="Field to sort by"),
     sort_order: Optional[str] = Query("asc", description="Sort order: asc or desc"),
-    skip: int = 0,
-    limit: int = 100,
+    skip: int = Query(0, ge=0, description="Records to skip"),
+    limit: int = Query(100, ge=1, le=settings.max_pagination_limit, description="Max records to return"),
     background_tasks: BackgroundTasks = None,
     db: Session = Depends(get_db)
 ):
@@ -226,7 +227,7 @@ def get_stock(
 @router.get("/search-db/", response_model=List[schemas.Stock])
 def search_stocks_in_database(
     q: str = Query(..., min_length=1, description="Search query (Name, Ticker, ISIN, WKN)"),
-    limit: int = Query(20, description="Maximum number of results"),
+    limit: int = Query(20, ge=1, le=settings.max_search_results, description="Maximum number of results"),
     db: Session = Depends(get_db)
 ):
     """

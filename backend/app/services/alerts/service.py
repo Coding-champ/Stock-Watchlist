@@ -169,5 +169,6 @@ class AlertService:
                 "checked_at": datetime.utcnow().isoformat(),
                 "trigger_count": alert.trigger_count,
             }
-        except Exception as exc:
-            return {"alert_id": alert.id, "error": str(exc)}
+        except Exception:
+            logger.exception("Error checking single alert id=%s", alert.id)
+            return {"alert_id": alert.id, "error": "Failed to check alert"}

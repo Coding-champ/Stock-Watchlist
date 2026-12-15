@@ -4,7 +4,7 @@ from sqlalchemy import desc
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date, timedelta
 from backend.app import schemas
-from backend.app.config import settings
+from backend.app.config import settings, validate_refresh_period
 from backend.app.core.rate_limit import limiter
 from backend.app.models import (
     Stock as StockModel,
@@ -35,8 +35,8 @@ def _get_chart_service(db: Session = Depends(get_db)) -> ChartDataService:
     return ChartDataService(db)
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/chart")
+@limiter.limit(settings.rate_limit_market_data)
 def get_stock_chart_data(
     request: Request,
     stock_id: int,
@@ -70,8 +70,8 @@ def get_stock_chart_data(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/chart/intraday")
+@limiter.limit(settings.rate_limit_market_data)
 def get_intraday_chart(
     request: Request,
     stock_id: int,
@@ -88,8 +88,8 @@ def get_intraday_chart(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail)
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/technical-indicators")
+@limiter.limit(settings.rate_limit_market_data)
 def get_technical_indicators(
     request: Request,
     stock_id: int,
@@ -101,6 +101,11 @@ def get_technical_indicators(
     Get technical indicators for a stock
     Available indicators: sma_50, sma_200, rsi, macd, bollinger_bands
     """
+    try:
+        period = validate_refresh_period(period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
     
     if not indicators:
@@ -143,8 +148,8 @@ def get_technical_indicators(
         )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/calculated-metrics")
+@limiter.limit(settings.rate_limit_market_data)
 def get_calculated_metrics(
     request: Request,
     stock_id: int,
@@ -161,6 +166,11 @@ def get_calculated_metrics(
     """
     from backend.app.services import calculated_metrics_service
     from backend.app.services.yfinance_service import get_extended_stock_data, get_historical_prices
+    try:
+        period = validate_refresh_period(period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
     try:
         # Get extended data (financial ratios, etc.)
@@ -214,12 +224,17 @@ def get_calculated_metrics(
         )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/divergence-analysis")
+@limiter.limit(settings.rate_limit_market_data)
 def get_divergence_analysis(
     request: Request,
     stock_id: int,
-    lookback_days: int = Query(60, description="Days to look back for divergence detection"),
+    lookback_days: int = Query(
+        60,
+        ge=1,
+        le=settings.max_refresh_period_days,
+        description="Days to look back for divergence detection",
+    ),
     db: Session = Depends(get_db),
     chart_service: ChartDataService = Depends(_get_chart_service)
 ) -> Dict[str, Any]:
@@ -295,14 +310,14 @@ def get_divergence_analysis(
 # HISTORICAL PRICE DATA ENDPOINTS
 # ============================================================================
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/price-history", response_model=schemas.LegacyPriceHistoryResponse, deprecated=True)
+@limiter.limit(settings.rate_limit_market_data)
 def get_price_history(
     request: Request,
     stock_id: int,
     start_date: Optional[date] = Query(None, description="Start date (YYYY-MM-DD)"),
     end_date: Optional[date] = Query(None, description="End date (YYYY-MM-DD)"),
-    limit: int = Query(100, description="Max number of records to return"),
+    limit: int = Query(100, ge=1, le=10000, description="Max number of records to return"),
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
@@ -368,8 +383,8 @@ def get_price_history(
         )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/refresh-history", response_model=schemas.RefreshResultResponse, status_code=202, deprecated=True)
+@limiter.limit(settings.rate_limit_market_data)
 def refresh_price_history(
     request: Request,
     stock_id: int,
@@ -385,6 +400,11 @@ def refresh_price_history(
     re-download and upsert the full period window.
     Returns number of records updated
     """
+    try:
+        period = validate_refresh_period(period)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     stock = StockQueryService(db).get_stock_id_or_404(stock_id)
     
     try:
@@ -419,13 +439,13 @@ def refresh_price_history(
 # FUNDAMENTAL DATA ENDPOINTS
 # ============================================================================
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/fundamentals", response_model=schemas.LegacyFundamentalsResponse, deprecated=True)
+@limiter.limit(settings.rate_limit_market_data)
 def get_fundamentals(
     request: Request,
     stock_id: int,
     latest_only: bool = Query(False, description="Return only latest quarter"),
-    limit: int = Query(8, description="Max number of quarters to return"),
+    limit: int = Query(8, ge=1, le=settings.max_pagination_limit, description="Max number of quarters to return"),
     db: Session = Depends(get_db)
 ) -> Dict[str, Any]:
     """
@@ -494,8 +514,8 @@ def get_fundamentals(
         )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.post("/{stock_id}/refresh-fundamentals", response_model=schemas.RefreshResultResponse, status_code=202, deprecated=True)
+@limiter.limit(settings.rate_limit_market_data)
 def refresh_fundamentals(
     request: Request,
     stock_id: int,
@@ -538,8 +558,8 @@ def refresh_fundamentals(
 # VOLUME PROFILE ENDPOINTS
 # ============================================================================
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/volume-profile", response_model=schemas.VolumeProfileResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def get_volume_profile(
     request: Request,
     stock_id: int,
@@ -616,8 +636,8 @@ def get_volume_profile(
         )
 
 
-@limiter.limit(settings.rate_limit_market_data)
 @router.get("/{stock_id}/volume-profile/summary", response_model=schemas.VolumeProfileSummaryResponse)
+@limiter.limit(settings.rate_limit_market_data)
 def get_volume_profile_summary(
     request: Request,
     stock_id: int,
