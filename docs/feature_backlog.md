@@ -2,13 +2,12 @@
 
 ## Backend-Deprecation-Warnungen bereinigen
 
-**Priorität: Mittel** – Der Changelog hält 68 bestandene Backend-Tests in CI fest. Der lokale Testlauf vom 12.12.2026 konnte die API-Tests wegen der nicht initialisierten PostgreSQL-Testdatenbank nicht ausführen. In einem früheren Lauf wurden außerdem Deprecation-Warnungen ausgegeben; diese sind überwiegend wiederholte Ausgaben derselben Warnungen, keine 231 verschiedenen Fehler.
+**Priorität: Mittel** – Der Changelog hält 68 bestandene Backend-Tests in CI und 99 bestandene Unit-Tests lokal fest (Stand 14.12.2026). Die Teststruktur wurde konsolidiert (`tests/unit_tests` in `tests/unit` überführt, manuelle Skripte nach `tools/debug/` ausgelagert, `psutil` deklariert). In einem früheren Lauf wurden außerdem Deprecation-Warnungen ausgegeben; diese sind überwiegend wiederholte Ausgaben derselben Warnungen, keine 231 verschiedenen Fehler.
 
 - Projektcode modernisieren:
   - `datetime.utcnow()` auf zeitzonenbewusste UTC-Zeitwerte umstellen.
   - SQLAlchemy-Import von `declarative_base()` auf `sqlalchemy.orm` aktualisieren.
   - Klassenbasierte Pydantic-`Config` durch `ConfigDict` ersetzen.
-  - FastAPI-`@app.on_event`-Handler in einen Lifespan-Handler migrieren.
 - Abhängigkeiten prüfen und kompatibel aktualisieren bzw. Upstream-Lösungen abwarten:
   - Starlette-TestClient meldet die `httpx`-Integration als veraltet und empfiehlt `httpx2`.
   - `slowapi` nutzt `asyncio.iscoroutinefunction`, das laut Warnung in Python 3.16 entfernt wird.
@@ -26,11 +25,11 @@
 
 ## Verteiltes Caching und Multi-Prozess-Betrieb
 
-**Priorität: Niedrig / skalierungsabhängig** – Der aktuelle Cache und Rate-Limiter sind prozesslokal. Redis oder ein anderer gemeinsamer Speicher ist erst nötig, wenn mehrere App-Worker/Instanzen oder ein entsprechender Lastbedarf vorgesehen sind.
+**Priorität: Niedrig / skalierungsabhängig** – Der In-Memory-Cache ist seit dem 14.12.2026 begrenzt (1.000 Einträge, LRU-Eviction, deterministische Ablaufentfernung) und Chart-Einträge lassen sich ticker-spezifisch invalidieren. Cache und Rate-Limiter bleiben jedoch prozesslokal. Redis oder ein anderer gemeinsamer Speicher ist erst nötig, wenn mehrere App-Worker/Instanzen oder ein entsprechender Lastbedarf vorgesehen sind.
 
 - Bei Bedarf Redis-Adapter für Cache und Rate-Limits ergänzen.
 - TTL, Invalidierung, Ausfallverhalten und Monitoring fachlich definieren.
-- Scheduler als dedizierten Worker betreiben; keine mehrfachen Jobs durch mehrere Web-Worker.
+- Scheduler als dedizierten Worker betreiben; keine mehrfachen Jobs durch mehrere Web-Worker. Bis dahin gilt: `ENABLE_SCHEDULER` ist standardmäßig deaktiviert und darf nur auf einem einzelnen Prozess aktiviert werden.
 
 ## Frontend- und Plattformmodernisierung
 
@@ -41,7 +40,6 @@
 - Internationalisierung für derzeit fest im JSX hinterlegte Texte prüfen.
 - Barrierefreiheit systematisch prüfen (Tastaturbedienung, Fokusführung, Labels und Statusmeldungen) und Frontend-Fehlergrenzen je Hauptansicht evaluieren.
 - Doppelte Frontend-Konstanten wie Alert-Typen und Beobachtungsgründe sowie überlappende Formatierungs-Utils durch einen stabilen gemeinsamen Vertrag ersetzen.
-- Frontend-Code-Splitting weiter ausbauen, falls sich der große Haupt-Chunk nach dem aktuellen Vite-Upgrade weiterhin messbar auf Ladezeiten auswirkt.
 
 ## Frontend-Modularisierung und Datenabruf
 
@@ -59,6 +57,8 @@
 - Docker/Compose für reproduzierbares lokales Setup und Postgres-Onboarding ergänzen.
 - Lizenz- und Contributor-Dokumentation prüfen bzw. ergänzen.
 - Vollständiges DB-Query-Profiling und Index-Tuning erst anhand realer Last- und `EXPLAIN ANALYZE`-Messungen durchführen.
+- Verbliebene untypisierte API-Antworten (komplexe Chart-/Metrik-Payloads) schrittweise mit Response-Schemas versehen; stabile Endpunkte haben seit dem 15.12.2026 typisierte `response_model`s.
+- Die vier als `deprecated` markierten `/stock-data`-Aliase (Price-History, Refresh-History, Fundamentals, Refresh-Fundamentals) nach Ablauf der Übergangsfrist entfernen; kanonisch sind die Endpunkte unter `/stocks/...` (siehe Routen-Inventar).
 
 ## Datenquellen-Performance-Messung
 
@@ -79,3 +79,13 @@
 - CSV-Upload + Verarbeitung: Upload → Validierung → DB-Schreibung → Marktdaten-Verknüpfung, Fehlerhafte Dateien liefern 4xx
 - Bulk-Import von Aktien: Mehrere Aktien gleichzeitig, Dubletterkennung
 - Portfolio-Berechnung mit echten Preisdaten in der DB
+
+## Datenbankmigrationen abschließen
+
+**Priorität: Hoch** – Alembic ist eingerichtet (`alembic.ini`, `env.py` mit `settings.database_url` und `Base.metadata`), und `Base.metadata.create_all()` wurde beim App-Start entfernt. Die Baseline-Revision `0001_baseline` existiert jedoch nur lokal: `alembic/versions/` steht in `.gitignore` und ist nicht im Git versioniert. Ein frischer Clone hat daher keine Revisionen, und `alembic upgrade head` läuft ins Leere. Zusätzlich liegen die Schemaänderungen weiterhin in 11 manuellen Skripten unter `backend/app/migrations/` sowie in `scripts/run_migration.py` parallel zu Alembic.
+
+- `alembic/versions/` aus `.gitignore` entfernen und die Baseline-Revision einchecken.
+- Die Legacy-Skripte unter `backend/app/migrations/` als historisch kennzeichnen oder in Alembic-Revisionen überführen; neue Schemaänderungen ausschließlich als Alembic-Revisionen.
+- Migrationen beim Deployment bzw. vor dem Backend-Start kontrolliert ausführen (`alembic upgrade head` in `start.sh`/Deployment-Schritt); ein fehlgeschlagener Migrationslauf muss den Start sichtbar scheitern lassen.
+- Tests ergänzen, die eine bestehende ältere Datenbank auf die aktuelle Version migrieren (statt nur `create_all` gegen die Testdatenbank).
+- Anleitung dokumentieren, wie eine neue oder bestehende Datenbank auf den aktuellen Stand gebracht wird (inkl. `alembic stamp` für Bestandsdatenbanken).

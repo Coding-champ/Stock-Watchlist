@@ -1,18 +1,22 @@
-# 📋 Audit Status Update - December 12, 2026
+# 📋 Audit Status Update - December 15, 2026
 
 ## 🎯 Overview
 
-This document tracks the implementation status of recommendations from the comprehensive codebase audits conducted on October 10, 2025. The current status below was reviewed on December 12, 2026. The detailed sections after it preserve the November 22, 2025 snapshot and should not be read as the current status.
+This document tracks the implementation status of recommendations from the comprehensive codebase audits conducted on October 10, 2025. The current status below was reviewed on December 15, 2026. The detailed sections after it preserve the November 22, 2025 snapshot and should not be read as the current status.
 
 ---
 
-## 🔄 CURRENT STATUS (DECEMBER 12, 2026)
+## 🔄 CURRENT STATUS (DECEMBER 15, 2026)
 
 ### ✅ Completed or substantially addressed since the November snapshot
 
 - **Backend modularization:** Stock routes are split into domain subrouters; calculated metrics and alert services are modularized behind compatibility facades. The index sector breakdown is delegated to `IndexService`.
 - **Market-data boundary and resilience:** Providers are accessed through `MarketDataOrchestrator`; retry/backoff, timeout handling, and circuit-breaker behavior are centralized.
 - **Application hardening foundations:** Explicit CORS origins, structured logging with request IDs, security headers, global exception handlers, and in-memory rate limiting are present. Alembic has a baseline and import-time `create_all()` was removed from `main.py`.
+- **Hardening completed December 14 (Phase B):** `allow_credentials=False` with explicit methods/headers, central input/resource limits (`max_bulk_identifiers=100`, `max_csv_upload_bytes=5 MiB`, `max_csv_rows=3000`, pagination/search/refresh caps), generic client error responses instead of `detail=str(exc)`, expanded rate limits, `DATABASE_URL` required in production, and configurable `docs_enabled`.
+- **Cache and scheduler lifecycle (Phase C, December 14):** `SimpleCache` is bounded to 1,000 entries with LRU eviction and deterministic expiry; chart entries can be invalidated per ticker. Scheduler start/stop is bound to the FastAPI lifespan, and `ENABLE_SCHEDULER` defaults to off and must only be enabled on a single process.
+- **Frontend delivery (Phase E, December 14):** Route-level lazy loading via `React.lazy`/`Suspense` for 11 heavy views, an `ErrorBoundary` component, and the earnings batch endpoint (`POST /stocks/earnings-batch`) replacing per-stock calendar/extended-data requests.
+- **API contracts and incremental loading (Phase D, December 15):** The four `/stock-data` aliases are marked `deprecated=True` and pinned in the route inventory; stable endpoints have typed response models. Historical prices are now fetched incrementally (only missing head/tail bars) unless `force_refresh=true` is passed.
 - **Frontend architecture and tooling:** Hash-based routing, a shared UI context, declarative React Query hooks, CSS Modules in refactored areas, Vite, Vitest, and React Query v5 are in place.
 - **Runtime and dependency hygiene:** Python 3.14 and Node.js 26 are configured; Python requirements are pinned with hashes; CI runs Ruff, tests, dependency audits, frontend lint/tests, and a production build. `python-multipart` is present in the requirements.
 - **Large frontend components:** `StockTable.js`, `StockChart.js`, `StockDetailPage.js`, and `CalculatedMetricsTab.js` have been substantially reduced and split into focused modules.
@@ -22,28 +26,28 @@ This document tracks the implementation status of recommendations from the compr
 | Area | Current status |
 |---|---|
 | Authentication and authorization | No API-key/JWT or equivalent route dependency found. Admin and user data remain unauthenticated and there is no user/tenant ownership model. Do not expose the app to a network until the deployment/authentication model is explicitly addressed. |
-| Configuration secrets | `Settings.database_url` still has a `postgres:postgres` default. `.env.example` exists, but production configuration should fail closed rather than silently use development credentials. |
-| CORS | The wildcard origin has been removed and origins are configurable. `allow_credentials=True` and wildcard methods/headers remain; disable or narrow them if credentials are not required. |
-| Input/resource limits | Validation has improved, but bulk identifier lists and the index CSV upload still lack clear size limits. The CSV endpoint reads the whole upload into memory. Rate limiting is present but is route-specific and uses per-process in-memory storage. |
-| Error disclosure | Global handlers exist, but routes such as `indices.py` still turn exception text into HTTP error details. Generic client errors and internal exception logging are not consistently enforced. |
-| Cache and scheduled work | `SimpleCache` is still unbounded, removes expired entries only on reads, and chart invalidation is a logging-only operation. APScheduler is started by the web application's startup event, so multiple workers may run duplicate jobs. |
-| Tests and CI coverage | `pytest.ini` selects only `tests/api` and `tests/unit`; `tests/unit_tests` and the legacy top-level `tests` files are outside the default suite. A local `pytest -q` run produced 28 passes and 40 API-test setup errors while initializing the PostgreSQL test schema. An explicit `pytest tests -q` run also encountered a missing `psutil` dependency during collection. The changelog records 68 backend tests passing in CI, but that result was not reproducible in this local environment. |
-| Performance and API contracts | Earnings still makes per-stock calendar requests and follow-up extended-data requests. `/stocks/...` and `/stock-data/...` retain overlapping history/fundamental endpoints. Some routes still return loosely typed dictionaries. |
-| Framework modernization | `@app.on_event`, Pydantic `class Config`, `datetime.utcnow()`, and legacy SQLAlchemy base patterns remain in use. |
-| Frontend delivery | The Vite production build succeeds, but reports a main JavaScript chunk of about 1.23 MB after minification. Lazy loading/code splitting remains worthwhile. |
+| Configuration secrets | `Settings.database_url` still has a `postgres:postgres` default, but production configuration now fails closed: `DATABASE_URL` is required when `ENVIRONMENT=production`. `.env.example` contains only safe placeholders. |
+| CORS | Resolved December 14: explicit origins from settings, `allow_credentials=False`, and restricted methods/headers (`GET/POST/PUT/PATCH/DELETE/OPTIONS`, `Content-Type`/`Authorization`/`X-Request-ID`). |
+| Input/resource limits | Resolved December 14: central limits in settings (`max_bulk_identifiers=100`, `max_csv_upload_bytes=5 MiB` checked before reading the upload, `max_csv_rows=3000`, pagination/search/refresh caps). Rate limiting remains route-specific with per-process in-memory storage. |
+| Error disclosure | Resolved December 14/15: all `detail=str(exc)` paths in routers and services replaced by generic client messages; internal details are logged with `logger.exception` and request IDs. |
+| Cache and scheduled work | Resolved December 14: `SimpleCache` is bounded (1,000 entries, LRU eviction, deterministic expiry) and chart entries can be invalidated per ticker. The scheduler is bound to the FastAPI lifespan and disabled by default (`ENABLE_SCHEDULER=false`); it must only run on a single process, so duplicate jobs across workers remain an operational constraint rather than a code defect. |
+| Tests and CI coverage | Resolved December 14: `tests/unit_tests` merged into `tests/unit`, 24 manual scripts moved to `tools/debug/`, and `psutil` declared in `requirements-dev`. `pytest.ini` collects `tests/api` and `tests/unit`. The changelog records 99 unit tests passing locally (Phase A) and 68 backend tests in CI; the earlier local PostgreSQL fixture failures were not reproduced after the consolidation. |
+| Performance and API contracts | Earnings batch-load resolved December 14 (`POST /stocks/earnings-batch`, one DB query, partial per-stock errors). The four `/stock-data` aliases are deprecated and inventoried; stable endpoints have typed response models, while complex chart/metric payloads remain loosely typed. Historical prices load incrementally since December 15. |
+| Framework modernization | `@app.on_event` replaced by the lifespan handler. Pydantic `class Config`, `datetime.utcnow()`, and legacy SQLAlchemy base patterns remain in use. |
+| Frontend delivery | Resolved December 14: route-level lazy loading (`React.lazy`/`Suspense`) for 11 heavy views plus an `ErrorBoundary`; the watchlist route stays eager as the default view. |
 
 ### 🧪 Current verification
 
-- **Frontend:** `npm test` passed (10 files, 31 tests); `npm run build` succeeded. The build reports a large-chunk warning.
-- **Backend:** The current local default test run did not complete successfully because API fixtures could not initialize their PostgreSQL test schema. The separate broad `pytest tests -q` run also failed collection on missing `psutil`.
-- **Recorded CI status:** `docs/changelog.md` reports 68 backend tests and 31 frontend tests passed, with frontend lint/build and dependency audits successful. Treat this as the latest recorded CI result, not as a substitute for the failed local reproduction above.
+- **Frontend:** `npm test` passed (10 files, 31 tests); `npm run build` succeeded. Route-level lazy loading was added December 14, so the earlier large-chunk warning no longer applies to the initial bundle in the same way.
+- **Backend:** Test infrastructure was consolidated December 14 (Phase A): `tests/unit_tests` merged into `tests/unit`, manual scripts moved to `tools/debug/`, `psutil` declared. The changelog records 99 unit tests passing locally with `ruff check` green on all test targets.
+- **Recorded CI status:** `docs/changelog.md` reports 68 backend tests and 31 frontend tests passed, with frontend lint/build and dependency audits successful.
 
 ### 🎯 Recommended next implementation
 
-1. **Security and safe operation:** Decide local-single-user versus network/multi-user deployment first. Then address authentication/ownership, fail-closed database configuration, request/upload limits, safe error payloads, and production startup/docs settings.
-2. **Runtime and test reliability:** Bound/invalidate the in-memory cache, prevent duplicate scheduler workers, align `pytest.ini`/CI with the intended test directories, and declare or remove test-only dependencies such as `psutil`.
-3. **Measured performance and API cleanup:** Batch earnings requests where practical, profile database access and provider calls, strengthen response schemas, and document/deprecate overlapping legacy endpoints.
-4. **Follow-up modernization:** Migrate framework deprecations and split the frontend bundle; pursue Redis or broad database redesign only if deployment scale justifies it.
+1. **Security and safe operation:** Decide local-single-user versus network/multi-user deployment first. Then address authentication/ownership. Fail-closed database configuration, request/upload limits, safe error payloads, and production startup/docs settings were completed December 14 (Phase B).
+2. **Runtime and test reliability:** Completed December 14 (Phases A/C): bounded/invalidatable in-memory cache, lifespan-bound scheduler disabled by default, consolidated test directories, and `psutil` declared. Remaining operational constraint: the scheduler must only run on a single process.
+3. **Measured performance and API cleanup:** Earnings batch-load and legacy-endpoint deprecation completed December 14/15 (Phases D/E); historical prices now load incrementally. Remaining: profile database access and provider calls, and type the remaining loosely typed chart/metric payloads.
+4. **Follow-up modernization:** Migrate remaining framework deprecations (`class Config`, `datetime.utcnow()`); pursue Redis or broad database redesign only if deployment scale justifies it. Frontend bundle splitting via lazy loading is done.
 
 ---
 
@@ -522,6 +526,6 @@ Frontend Test Files Found:
 
 ---
 
-**Last Updated:** November 22, 2025  
-**Next Review:** December 22, 2025 (or after component splitting)  
-**Status:** 🟡 MIXED - Great backend progress, frontend needs urgent attention
+**Last Updated:** December 15, 2026 (current-status header; historical snapshot below remains November 22, 2025)  
+**Next Review:** December 22, 2026 (or after component splitting)  
+**Status:** 🟡 MIXED - Great backend progress, frontend needs urgent attention (historical snapshot footer, November 22, 2025)

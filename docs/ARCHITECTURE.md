@@ -85,17 +85,20 @@
 ## Key Features
 
 ### 1. Watchlist Management
+
 - Create multiple watchlists
 - Each watchlist can contain many stocks
 - Update and delete watchlists
 
 ### 2. Stock Management
+
 - Add stocks with ISIN, ticker, name, country, industry, sector
 - Move stocks between watchlists
 - Automatic position management
 - Delete stocks
 
 ### 3. Stock Data
+
 - Current price
 - P/E ratio (KGV - Kurs-Gewinn-Verhältnis)
 - RSI (Relative Strength Index)
@@ -103,6 +106,7 @@
 - Historical data support
 
 ### 4. Alerts
+
 - Price alerts
 - Metric alerts (P/E, RSI, Volatility)
 - Conditions: above, below, equals
@@ -110,6 +114,7 @@
 - Multiple alerts per stock
 
 ### 5. Frontend Features
+
 - Responsive design
 - Filter stocks by name, ISIN, ticker
 - Sort by any column
@@ -121,20 +126,10 @@
 ## API Design
 
 All endpoints follow REST conventions:
+
 - GET for retrieving data
 - POST for creating new resources
 - PUT for updating existing resources
 - DELETE for removing resources
 
 Response formats are consistent using Pydantic schemas for validation.
-
-## Deployment
-
-### Local Development
-```bash
-pip install -r requirements.txt
-uvicorn backend.app.main:app --reload
-```
-- Requires local PostgreSQL installation
-- Hot reload for development
-- Direct access to database

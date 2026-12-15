@@ -1,8 +1,8 @@
-# Indices Integration – Status & Nächste Schritte
+# Indices Integration – Status
 
 Stand: 20.11.2025
 
-## Bereits implementiert ✅
+## Implementiert
 
 - ✅ Backend-Ordnerstruktur (`backend/app/services/indices/`)
 - ✅ Datenmodelle (`MarketIndex`, `IndexConstituent`)
@@ -14,7 +14,6 @@ Stand: 20.11.2025
   - GET `/indices/{ticker}/constituents` (Bestandteile)
   - GET `/indices/{ticker}/statistics` (umfangreiche Statistiken)
   - GET `/indices/{ticker}/sector-breakdown` (Sektoranalyse)
-- ✅ Frontend-Ordnerstruktur (`frontend/src/components/`)
 - ✅ Index-Overview mit Regionen-Gruppierung
 - ✅ Index-Detail-Seite (Chart + Stats + Constituents)
 - ✅ Benchmark-Vergleich (Stock Market Context Tab in `StockDetailPage` – Beta, Korrelation, Relative Performance, Drawdowns)
@@ -38,16 +37,4 @@ Stand: 20.11.2025
   - Backend: `IndexService.get_index_top_flops` – berechnet Tages-Gewinner/-Verlierer basierend auf täglicher %-Veränderung
   - Endpoint: `GET /indices/{ticker_symbol}/top-flops?limit=5`
   - Frontend: `TopFlopsPanel` Komponente mit zweispaltiger Darstellung (Top 5 / Flop 5)
-  - Features: Pill-Indikatoren (↑/↓), Sektor-Badges, Card-Shadows, Hover-Effekte, Shimmer Loading Skeleton
-  - Integration: Index-Detail-Seite zwischen "Performance & Risiko-Statistiken" und "Marktbreite"
-
-## Optional / Verbesserungen 🔧
-
-1. Cache-Layer (Redis) für:
-   - Korrelationsmatrix Ergebnisse (period + symbol set Key)
-   - Market Breadth History (index + days)
-2. Performance-Optimierung: Batch-Queries für große Indizes (S&P 500) – aktuell pro Stock individuelle Abfragen.
-3. Erweiterte Visualisierung:
-  - Ratio-Line (new_highs - new_lows) oder (new_highs / new_lows) zur Trend-Identifikation
-  - Glättung (EMA 7 / 10) über A/D-Linie (klassisch)
-4. Tooltip-Verfeinerung (Zusatz: Beta-Klassifikationstext, Korrelation-Stärke im Heatmap-Hover)
+  - Features: Pill-Indikatoren (↑/↓), Sektor-Badges, Card-Shadows, Hover-Effekte
