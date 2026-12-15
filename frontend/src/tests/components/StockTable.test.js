@@ -89,3 +89,62 @@ test('renders BMW.DE with euro currency symbol and localized quote type', async 
   const subtitleEl = screen.getByText(subtitleRegex);
   expect(subtitleEl).toBeTruthy();
 });
+
+test('falls back to recent prices when watchlist start date has no stored prices', async () => {
+  global.fetch = vi.fn((url) => {
+    const urlString = String(url);
+    if (urlString.includes('/stocks/2/price-history') && urlString.includes('start_date=')) {
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ data: [] }) });
+    }
+    if (urlString.includes('/stocks/2/price-history')) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          data: [
+            { close: 100, date: '2024-01-01' },
+            { close: 110, date: '2024-01-02' },
+          ],
+        }),
+      });
+    }
+    if (urlString.includes('/stocks/2/detailed')) {
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ extended_data: null }) });
+    }
+    return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+  });
+
+  const stock = {
+    id: 2,
+    name: 'NVIDIA Corporation',
+    ticker_symbol: 'NVDA',
+    exchange: 'NASDAQ',
+    created_at: '2020-01-01T00:00:00',
+    watchlist_added_at: '2024-01-03T12:00:00',
+  };
+
+  const queryClient = new QueryClient();
+  const { container } = render(
+    <QueryClientProvider client={queryClient}>
+      <StockTable
+        stocks={[stock]}
+        watchlists={[]}
+        currentWatchlistId={null}
+        onStockClick={() => {}}
+        onDeleteStock={() => {}}
+        onMoveStock={() => {}}
+        onCopyStock={() => {}}
+        onUpdateMarketData={() => {}}
+        onShowChart={() => {}}
+        onShowToast={() => {}}
+      />
+    </QueryClientProvider>
+  );
+
+  await waitFor(() => {
+    const watchlistMetric = Array.from(container.querySelectorAll('.performance-metric'))
+      .find((metric) => metric.querySelector('.performance-metric__label')?.textContent === 'Watchlist');
+    expect(watchlistMetric.querySelector('.performance-metric__value').textContent).toBe('+10,00 %');
+  });
+
+  expect(container.querySelector('.sparkline--empty')).toBeNull();
+});

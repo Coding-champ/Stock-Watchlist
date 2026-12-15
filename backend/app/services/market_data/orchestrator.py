@@ -4,9 +4,11 @@ from typing import Any, Dict
 
 from backend.app.models import AssetType
 
+from backend.app.config import settings
+
 from .contracts import MarketDataProvider, OHLCVFrame, QuoteDTO, SearchResult
 from .registry import ProviderRegistry
-from .resilience import ResilientCallExecutor
+from .resilience import CircuitBreaker, ResilientCallExecutor
 from .providers.yfinance_provider import YFinanceProvider
 
 
@@ -15,7 +17,13 @@ class MarketDataOrchestrator:
         self.registry = registry or ProviderRegistry()
         if not registry:
             self.registry.register(YFinanceProvider())
-        self.executor = executor or ResilientCallExecutor()
+        self.executor = executor or ResilientCallExecutor(
+            timeout_seconds=settings.provider_timeout_seconds,
+            circuit_breaker=CircuitBreaker(
+                failure_threshold=settings.provider_circuit_failure_threshold,
+                recovery_seconds=settings.provider_circuit_recovery_seconds,
+            ),
+        )
 
     def provider_for(self, asset_type: AssetType) -> MarketDataProvider:
         return self.registry.get(asset_type)

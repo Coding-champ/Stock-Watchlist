@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import random
 import threading
 import time
@@ -9,6 +10,8 @@ from typing import Callable, TypeVar
 
 from backend.app.core.exceptions import ProviderTimeoutError, ProviderUnavailableError
 
+
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -26,6 +29,7 @@ class CircuitBreaker:
         self.state = CircuitState.CLOSED
         self.failure_count = 0
         self.opened_at = 0.0
+        self._probe_in_flight = False
         self._lock = threading.Lock()
 
     def allow_request(self) -> bool:
@@ -33,21 +37,49 @@ class CircuitBreaker:
             if self.state == CircuitState.OPEN:
                 if time.monotonic() - self.opened_at >= self.recovery_seconds:
                     self.state = CircuitState.HALF_OPEN
+                    self._probe_in_flight = True
+                    logger.warning(
+                        "Circuit breaker half-open: allowing probe request after %.0fs cooldown",
+                        self.recovery_seconds,
+                    )
                     return True
                 return False
+            if self.state == CircuitState.HALF_OPEN:
+                if self._probe_in_flight:
+                    return False
+                self._probe_in_flight = True
+                return True
             return True
 
     def record_success(self) -> None:
         with self._lock:
             self.failure_count = 0
-            self.state = CircuitState.CLOSED
+            self._probe_in_flight = False
+            if self.state != CircuitState.OPEN:
+                if self.state == CircuitState.HALF_OPEN:
+                    logger.info("Circuit breaker closed after successful probe request")
+                self.state = CircuitState.CLOSED
 
     def record_failure(self) -> None:
         with self._lock:
             self.failure_count += 1
-            if self.failure_count >= self.failure_threshold:
-                self.state = CircuitState.OPEN
-                self.opened_at = time.monotonic()
+            self._probe_in_flight = False
+            if self.state == CircuitState.HALF_OPEN:
+                self._open_locked()
+            elif self.state == CircuitState.CLOSED and self.failure_count >= self.failure_threshold:
+                self._open_locked()
+            # Bereits OPEN: opened_at nicht aktualisieren, damit parallele
+            # Fehler die Cooldown-Phase nicht endlos verlängern.
+
+    def _open_locked(self) -> None:
+        self.state = CircuitState.OPEN
+        self.opened_at = time.monotonic()
+        logger.warning(
+            "Circuit breaker opened after %s consecutive failures (threshold=%s, recovery=%.0fs)",
+            self.failure_count,
+            self.failure_threshold,
+            self.recovery_seconds,
+        )
 
 
 class ResilientCallExecutor:
@@ -69,27 +101,31 @@ class ResilientCallExecutor:
 
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
+            pool = ThreadPoolExecutor(max_workers=1)
             try:
-                with ThreadPoolExecutor(max_workers=1) as pool:
-                    future = pool.submit(operation)
-                    try:
-                        result = future.result(timeout=self.timeout_seconds)
-                    except TimeoutError as exc:
-                        future.cancel()
-                        raise ProviderTimeoutError("Market data provider timed out") from exc
-                self.circuit_breaker.record_success()
-                return result
-            except ProviderTimeoutError:
-                last_error = ProviderTimeoutError("Market data provider timed out")
+                future = pool.submit(operation)
+                try:
+                    result = future.result(timeout=self.timeout_seconds)
+                except TimeoutError as exc:
+                    future.cancel()
+                    raise ProviderTimeoutError("Market data provider timed out") from exc
+            except ProviderTimeoutError as exc:
+                last_error = exc
             except Exception as exc:
                 last_error = exc
+            else:
+                self.circuit_breaker.record_success()
+                return result
+            finally:
+                pool.shutdown(wait=False, cancel_futures=True)
 
-            self.circuit_breaker.record_failure()
             if attempt < self.retries:
                 delay = self.backoff_seconds * (2 ** attempt)
                 delay *= 0.75 + random.random() * 0.5
                 time.sleep(delay)
 
+        # Nur ein Fehler pro logischem Aufruf zählen, nicht pro Retry-Versuch.
+        self.circuit_breaker.record_failure()
         if isinstance(last_error, ProviderTimeoutError):
             raise last_error
         raise ProviderUnavailableError(str(last_error) or "Market data provider is unavailable") from last_error

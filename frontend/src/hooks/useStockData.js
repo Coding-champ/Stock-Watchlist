@@ -9,6 +9,16 @@ function extractPriceRows(payload) {
   return [];
 }
 
+function normalizePriceRows(payload) {
+  return extractPriceRows(payload)
+    .map((entry) => ({
+      price: entry?.close ?? entry?.price ?? entry?.current_price,
+      timestamp: entry?.date ?? entry?.timestamp ?? null,
+    }))
+    .filter((entry) => typeof entry.price === 'number' && !Number.isNaN(entry.price))
+    .sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+}
+
 function getSparklineCacheKey(stock) {
   return `${stock.id}:${stock.watchlist_added_at || ''}`;
 }
@@ -53,13 +63,19 @@ export function useStockData(stocks) {
             const payload = await apiJson(`/stocks/${stock.id}/price-history${query}`, {
               headers: { Accept: 'application/json' },
             });
-            const rows = extractPriceRows(payload)
-              .map((entry) => ({
-                price: entry?.close ?? entry?.price ?? entry?.current_price,
-                timestamp: entry?.date ?? entry?.timestamp ?? null,
-              }))
-              .filter((entry) => typeof entry.price === 'number' && !Number.isNaN(entry.price))
-              .sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
+            let rows = normalizePriceRows(payload);
+
+            // Liegt die Aufnahme nach dem letzten gespeicherten Kurs (z. B.
+            // am Wochenende kopiert), liefert die Datumsabfrage keine Zeilen.
+            // Dann auf die jüngsten Kurse zurückfallen, damit Chart und
+            // Performance-Werte nicht leer bleiben.
+            if (rows.length === 0) {
+              const fallbackPayload = await apiJson(
+                `/stocks/${stock.id}/price-history?limit=${SPARKLINE_POINT_LIMIT}`,
+                { headers: { Accept: 'application/json' } },
+              );
+              rows = normalizePriceRows(fallbackPayload);
+            }
 
             return {
               id: stock.id,

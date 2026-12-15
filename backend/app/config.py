@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     environment: str = "development"
     enable_scheduler: bool = False
     provider_timeout_seconds: float = 15.0
+    provider_circuit_failure_threshold: int = Field(default=5, description="Fehler in Folge pro logischem Provider-Aufruf, bevor der Circuit Breaker öffnet")
+    provider_circuit_recovery_seconds: float = Field(default=30.0, description="Cooldown in Sekunden, bevor der Circuit Breaker einen Probe-Request erlaubt")
     # Eingabe- und Ressourcenlimits (Phase B)
     max_bulk_identifiers: int = Field(default=100, description="Maximale Anzahl Identifikatoren pro Bulk-Anfrage")
     max_csv_upload_bytes: int = Field(default=5 * 1024 * 1024, description="Maximale CSV-Upload-Größe in Bytes (5 MiB)")

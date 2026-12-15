@@ -85,3 +85,69 @@ def test_circuit_breaker_open_half_open_closed_states():
     assert breaker.state == CircuitState.HALF_OPEN
     breaker.record_success()
     assert breaker.state == CircuitState.CLOSED
+
+
+def test_circuit_breaker_failures_while_open_do_not_extend_cooldown():
+    import time
+
+    breaker = CircuitBreaker(failure_threshold=1, recovery_seconds=0.15)
+    breaker.record_failure()
+    assert breaker.state == CircuitState.OPEN
+    opened_at = breaker.opened_at
+
+    # Späte Fehler bereits laufender Requests dürfen die Cooldown-Phase nicht verlängern.
+    breaker.record_failure()
+    assert breaker.opened_at == opened_at
+
+    time.sleep(0.2)
+    assert breaker.allow_request()
+    assert breaker.state == CircuitState.HALF_OPEN
+
+
+def test_circuit_breaker_half_open_allows_single_probe():
+    breaker = CircuitBreaker(failure_threshold=1, recovery_seconds=0)
+    breaker.record_failure()
+    assert breaker.allow_request()  # Probe
+    assert not breaker.allow_request()  # parallele Requests bleiben blockiert
+    breaker.record_failure()
+    assert breaker.state == CircuitState.OPEN
+
+
+def test_executor_counts_one_failure_per_logical_call():
+    breaker = CircuitBreaker(failure_threshold=2, recovery_seconds=30)
+    executor = ResilientCallExecutor(retries=2, backoff_seconds=0.001, circuit_breaker=breaker)
+
+    def failing():
+        raise RuntimeError("provider down")
+
+    with pytest.raises(ProviderUnavailableError):
+        executor.call(failing)
+    # Trotz 3 Versuchen zählt der logische Aufruf nur als ein Fehler.
+    assert breaker.state == CircuitState.CLOSED
+    assert breaker.failure_count == 1
+
+    with pytest.raises(ProviderUnavailableError):
+        executor.call(failing)
+    assert breaker.state == CircuitState.OPEN
+
+
+def test_executor_recovers_after_cooldown():
+    import time
+
+    breaker = CircuitBreaker(failure_threshold=1, recovery_seconds=0.05)
+    executor = ResilientCallExecutor(retries=0, backoff_seconds=0.001, circuit_breaker=breaker)
+    calls = {"count": 0}
+
+    def failing():
+        calls["count"] += 1
+        raise RuntimeError("provider down")
+
+    with pytest.raises(ProviderUnavailableError):
+        executor.call(failing)
+    with pytest.raises(ProviderUnavailableError):
+        executor.call(failing)
+    assert calls["count"] == 1  # zweiter Aufruf wurde vom offenen Breaker abgelehnt
+
+    time.sleep(0.06)
+    assert executor.call(lambda: "ok") == "ok"
+    assert breaker.state == CircuitState.CLOSED
