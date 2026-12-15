@@ -139,7 +139,7 @@ def get_technical_indicators(
         logger.error(f"Error calculating indicators for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500, 
-            detail=f"Failed to calculate indicators: {str(e)}"
+            detail="Failed to calculate indicators"
         )
 
 
@@ -210,7 +210,7 @@ def get_calculated_metrics(
         logger.error(f"Traceback: {traceback.format_exc()}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to calculate metrics: {str(e)}"
+            detail="Failed to calculate metrics"
         )
 
 
@@ -287,7 +287,7 @@ def get_divergence_analysis(
         logger.error(f"Error analyzing divergences for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to analyze divergences: {str(e)}"
+            detail="Failed to analyze divergences"
         )
 
 
@@ -296,7 +296,7 @@ def get_divergence_analysis(
 # ============================================================================
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.get("/{stock_id}/price-history")
+@router.get("/{stock_id}/price-history", response_model=schemas.LegacyPriceHistoryResponse, deprecated=True)
 def get_price_history(
     request: Request,
     stock_id: int,
@@ -364,12 +364,12 @@ def get_price_history(
         logger.error(f"Error getting price history for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to get price history: {str(e)}"
+            detail="Failed to get price history"
         )
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.post("/{stock_id}/refresh-history", status_code=202)
+@router.post("/{stock_id}/refresh-history", response_model=schemas.RefreshResultResponse, status_code=202, deprecated=True)
 def refresh_price_history(
     request: Request,
     stock_id: int,
@@ -407,7 +407,7 @@ def refresh_price_history(
         logger.error(f"Error refreshing price history for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to refresh price history: {str(e)}"
+            detail="Failed to refresh price history"
         )
 
 
@@ -416,7 +416,7 @@ def refresh_price_history(
 # ============================================================================
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.get("/{stock_id}/fundamentals")
+@router.get("/{stock_id}/fundamentals", response_model=schemas.LegacyFundamentalsResponse, deprecated=True)
 def get_fundamentals(
     request: Request,
     stock_id: int,
@@ -486,12 +486,12 @@ def get_fundamentals(
         logger.error(f"Error getting fundamentals for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to get fundamentals: {str(e)}"
+            detail="Failed to get fundamentals"
         )
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.post("/{stock_id}/refresh-fundamentals", status_code=202)
+@router.post("/{stock_id}/refresh-fundamentals", response_model=schemas.RefreshResultResponse, status_code=202, deprecated=True)
 def refresh_fundamentals(
     request: Request,
     stock_id: int,
@@ -526,7 +526,7 @@ def refresh_fundamentals(
         logger.error(f"Error refreshing fundamentals for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to refresh fundamentals: {str(e)}"
+            detail="Failed to refresh fundamentals"
         )
 
 
@@ -535,7 +535,7 @@ def refresh_fundamentals(
 # ============================================================================
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.get("/{stock_id}/volume-profile")
+@router.get("/{stock_id}/volume-profile", response_model=schemas.VolumeProfileResponse)
 def get_volume_profile(
     request: Request,
     stock_id: int,
@@ -608,12 +608,12 @@ def get_volume_profile(
         logger.error(f"Error calculating volume profile for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to calculate volume profile: {str(e)}"
+            detail="Failed to calculate volume profile"
         )
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.get("/{stock_id}/volume-profile/summary")
+@router.get("/{stock_id}/volume-profile/summary", response_model=schemas.VolumeProfileSummaryResponse)
 def get_volume_profile_summary(
     request: Request,
     stock_id: int,
@@ -655,5 +655,5 @@ def get_volume_profile_summary(
         logger.error(f"Error calculating volume profile summary for {stock.ticker_symbol}: {e}")
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to calculate volume profile summary: {str(e)}"
+            detail="Failed to calculate volume profile summary"
         )

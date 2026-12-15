@@ -23,6 +23,7 @@ from backend.app.services.chart_core import get_chart_with_indicators
 from backend.app.models import MarketIndex, IndexConstituent
 from backend.app.services.comparison_service import ComparisonService
 from backend.app.services.market_breadth_service import MarketBreadthService
+from backend.app import schemas
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ router = APIRouter(prefix="/indices", tags=["indices"])
 
 # ==================== Index Management ====================
 
-@router.get("", response_model=List[Dict[str, Any]])
+@router.get("", response_model=List[schemas.IndexSummary])
 def get_all_indices(
     region: Optional[str] = Query(None, description="Filter by region (e.g., US, Germany)"),
     index_type: Optional[str] = Query(None, description="Filter by type (e.g., broad_market, sector)"),
@@ -133,7 +134,7 @@ def get_index_correlation_matrix(
         raise HTTPException(status_code=500, detail="Interner Serverfehler")
 
 
-@router.get("/{ticker_symbol}")
+@router.get("/{ticker_symbol}", response_model=schemas.IndexSummary)
 def get_index_details(
     ticker_symbol: str,
     db: Session = Depends(get_db)
@@ -377,7 +378,7 @@ def get_index_price_history(
 
 # ==================== Constituents Management ====================
 
-@router.get("/{ticker_symbol}/constituents")
+@router.get("/{ticker_symbol}/constituents", response_model=schemas.IndexConstituentsResponse)
 def get_index_constituents(
     ticker_symbol: str,
     include_removed: bool = Query(False, description="Include removed constituents"),

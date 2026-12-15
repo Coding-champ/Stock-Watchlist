@@ -1,5 +1,14 @@
 # Change Log
 
+### 2026-12-15 (Phase D: API-Verträge und Datenabrufe)
+
+- **Routen-Inventar dokumentiert**: Kanonischer Präfix ist `/stocks`; die vier doppelten `/stock-data`-Aliase für Price-History und Fundamentals sind als Legacy markiert (`deprecated=True`) und in [api_route_inventory.md](api_route_inventory.md) mit Migrationspfad festgehalten. Alle aktiven Pfade sind per OpenAPI-Test festgepinnt.
+- **Response-Modelle (hybrid)**: Stabile Endpunkte (Indices-Liste/-Detail/-Constituents, Screener-Run/-Filters, Legacy-Price-History/-Fundamentals, Refresh-Ergebnisse, Volume-Profile) erhalten typisierte Pydantic-`response_model`s; komplexe Chart-/Metrik-Payloads bleiben vorerst untypisiert.
+- **Fehler-Leaks geschlossen**: Verbleibende `detail=f"...{str(e)}"`-Pfade in `stock_data.py` und `fundamentals_peers.py` durch generische Meldungen ersetzt; interne Details werden geloggt.
+- **`price_data.py` zerlegt**: Aufteilung in `price_periods` (Zeitraum/Warmup), `price_loading` (History-Frames), `price_indicators` (Indikatoren/Events), `price_serialization` (Payloads) und `price_fast_data` (Fast/Extended); `price_data.py` bleibt als Fassade mit unveränderten Importpfaden.
+- **`schemas`/`models` aufgeteilt**: `schemas.py` und `models/__init__.py` in Domänenpakete (`schemas_pkg`, `models_pkg`) zerlegt; öffentliche Re-Exports über Fassaden bleiben kompatibel, alle 15 Tabellen registrieren weiterhin auf `Base.metadata`.
+- **Earnings-Batch verifiziert**: Der in Phase E eingeführte Batch-Endpunkt (`POST /stocks/earnings-batch`) erfüllt die Phase-D-Anforderungen (begrenzte Batchgröße, normalisierte Antwort, partielle Fehler je Aktie).
+
 ### 2026-12-14 (Phase E: Frontend-Ladepfade, Initial-Bundle & Earnings-Batch)
 
 - **Routen-Lazy-Loading**: Große Seitenbereiche (Admin, Portfolio, Earnings, Investment-Check, Screener, Alerts, Stock-/Index-Detail, Index-Übersicht inkl. CorrelationHeatmap, PerformanceGallery-Drawer) werden per `React.lazy`/`Suspense` erst bei Routenwechsel geladen; die Watchlist-Route bleibt als Standardansicht eager.

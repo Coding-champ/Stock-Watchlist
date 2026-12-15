@@ -115,7 +115,7 @@ def get_stock_fundamentals(
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.post("/{stock_id}/fundamentals/refresh", response_model=Dict[str, Any])
+@router.post("/{stock_id}/fundamentals/refresh", response_model=schemas.RefreshResultResponse)
 def refresh_stock_fundamentals(
     request: Request,
     stock_id: int,
@@ -132,9 +132,12 @@ def refresh_stock_fundamentals(
     result = fundamental_service.load_and_save_fundamental_data(stock_id)
     
     if not result.get("success"):
+        logging.getLogger(__name__).error(
+            "Fundamentals refresh failed for stock_id=%s: %s", stock_id, result.get("error")
+        )
         raise HTTPException(
-            status_code=500, 
-            detail=f"Failed to refresh fundamentals: {result.get('error')}"
+            status_code=500,
+            detail="Failed to refresh fundamentals"
         )
     
     return {

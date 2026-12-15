@@ -3,12 +3,13 @@ from typing import Optional, Dict, Any
 from backend.app.config import settings
 from backend.app.core.rate_limit import limiter
 from backend.app.services.screener_service import run_screener, get_filter_facets
+from backend.app import schemas
 
 router = APIRouter(prefix="/screener", tags=["screener"])
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.get("/run")
+@router.get("/run", response_model=schemas.ScreenerRunResponse)
 def run(
     request: Request,
     q: Optional[str] = Query(default=None, description="Suche Ticker/Name"),
@@ -92,6 +93,6 @@ def run(
     return run_screener(filters, page=page, page_size=page_size, sort=sort, order=order)
 
 
-@router.get("/filters")
+@router.get("/filters", response_model=schemas.ScreenerFiltersResponse)
 def filters():
     return get_filter_facets()

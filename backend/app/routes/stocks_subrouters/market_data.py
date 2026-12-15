@@ -345,7 +345,7 @@ def get_stock_price_history(
 
 
 @limiter.limit(settings.rate_limit_market_data)
-@router.post("/{stock_id}/price-history/refresh", response_model=Dict[str, Any])
+@router.post("/{stock_id}/price-history/refresh", response_model=schemas.RefreshResultResponse)
 def refresh_stock_price_history(
     request: Request,
     stock_id: int,
