@@ -19,5 +19,5 @@ applyTo: "**/*.py"
   `is_`/`has_`. Properties are exempt.
 - Use the project's logger with appropriate levels (DEBUG, INFO, WARNING, ERROR),
   not `print()`. Raise specific exceptions, no bare `except`.
-- Database access is async (SQLAlchemy 2.0 style), Pydantic v2 for schemas.
+- Database access is sync (SQLAlchemy 2.0 style), Pydantic v2 for schemas.
 - If a file grows beyond roughly 300 lines, propose a split by responsibility.
