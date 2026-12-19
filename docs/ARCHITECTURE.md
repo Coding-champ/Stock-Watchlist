@@ -23,6 +23,13 @@
 │  │  - stocks.py      : Stock CRUD + Move                │   │
 │  │  - stock_data.py  : Stock data management            │   │
 │  │  - alerts.py      : Alert CRUD                       │   │
+│  │  - watchlist_expiry.py : Watchlist-Ablauf            │   │
+│  │  - screener.py     : Screener-Filter und -Ausführung  │   │
+│  │  - indices.py      : Index-Listen, -Detail, -Daten    │   │
+│  │  - portfolio.py    : Portfolio-Berechnung             │   │
+│  │  - investment_check.py : Anlageprüfung                │   │
+│  │  - settings.py     : Anwendungseinstellungen          │   │
+│  │  - admin.py        : Admin-Panel (Asset CRUD, etc.)   │   │
 │  └──────────────────────────────────────────────────────┘   │
 │                            ↕                                 │
 │  ┌──────────────────────────────────────────────────────┐   │
