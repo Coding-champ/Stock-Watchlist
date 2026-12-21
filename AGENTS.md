@@ -133,4 +133,4 @@ Die Beschreibung nennt die Auswirkung für Nutzer, nicht die Implementierung.
 - Gut: `Fix stock list not refreshing after delete`
 - Schlecht: `Refactor delete handler in StockTable`
 Sprache: Englisch.
-Beispiel: `fix(stocks): Liste nach Löschen aktualisieren`
+Beispiel: `fix(stocks): Refresh the list after deleting items`
