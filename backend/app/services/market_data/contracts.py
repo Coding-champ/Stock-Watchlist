@@ -50,8 +50,8 @@ class MarketDataProvider(ABC):
     def get_history(
         self,
         symbol: str,
-        period: str = "1mo",
-        interval: str = "1d",
+        period: str = '1mo',
+        interval: str = '1d',
         start: Optional[str] = None,
         end: Optional[str] = None,
     ) -> OHLCVFrame:
@@ -62,34 +62,34 @@ class MarketDataProvider(ABC):
         raise NotImplementedError
 
     def get_info(self, symbol: str) -> Dict[str, Any]:
-        raise UnsupportedCapabilityError("info")
+        raise UnsupportedCapabilityError('info')
 
     def get_fundamentals(self, symbol: str) -> Dict[str, pd.DataFrame]:
-        raise UnsupportedCapabilityError("fundamentals")
+        raise UnsupportedCapabilityError('fundamentals')
 
     def get_analyst_data(self, symbol: str) -> Dict[str, Any]:
-        raise UnsupportedCapabilityError("analyst")
+        raise UnsupportedCapabilityError('analyst')
 
     def get_dividends_and_splits(self, symbol: str) -> Dict[str, pd.DataFrame]:
-        raise UnsupportedCapabilityError("dividends")
+        raise UnsupportedCapabilityError('dividends')
 
     def get_earnings_dates(self, symbol: str) -> pd.DataFrame:
-        raise UnsupportedCapabilityError("earnings")
+        raise UnsupportedCapabilityError('earnings')
 
     def get_fast_info(self, symbol: str) -> Dict[str, Any]:
-        raise UnsupportedCapabilityError("fast_info")
+        raise UnsupportedCapabilityError('fast_info')
 
     def get_institutional_holders(self, symbol: str) -> pd.DataFrame:
-        raise UnsupportedCapabilityError("institutional_holders")
+        raise UnsupportedCapabilityError('institutional_holders')
 
     def get_major_holders(self, symbol: str) -> pd.DataFrame:
-        raise UnsupportedCapabilityError("major_holders")
+        raise UnsupportedCapabilityError('major_holders')
 
     def get_calendar(self, symbol: str) -> Dict[str, Any]:
-        raise UnsupportedCapabilityError("calendar")
+        raise UnsupportedCapabilityError('calendar')
 
     def resolve_isin(self, isin: str) -> Optional[str]:
-        raise UnsupportedCapabilityError("isin")
+        raise UnsupportedCapabilityError('isin')
 
 
 class UnsupportedCapabilityError(NotImplementedError):

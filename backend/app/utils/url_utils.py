@@ -17,20 +17,20 @@ def normalize_website_url(url: Optional[str]) -> Optional[str]:
         return None
 
     lowered = raw.lower()
-    if lowered.startswith(("javascript:", "data:", "vbscript:", "mailto:")):
+    if lowered.startswith(('javascript:', 'data:', 'vbscript:', 'mailto:')):
         return None
 
     try:
         parsed = urlparse(raw)
         if not parsed.scheme:
-            parsed = urlparse("https://" + raw)
+            parsed = urlparse('https://' + raw)
 
-        if parsed.scheme not in ("http", "https"):
+        if parsed.scheme not in ('http', 'https'):
             return None
 
         if not parsed.netloc:
             return None
 
-        return urlunparse((parsed.scheme, parsed.netloc, parsed.path or "", "", "", ""))
+        return urlunparse((parsed.scheme, parsed.netloc, parsed.path or '', '', '', ''))
     except Exception:
         return None

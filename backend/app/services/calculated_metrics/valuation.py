@@ -22,11 +22,13 @@ from backend.app.utils.analyst_formatting import aggregate_analyst_metrics
 
 logger = logging.getLogger(__name__)
 
-def calculate_peg_ratio(pe_ratio: Optional[float],
-                       earnings_growth: Optional[float]) -> Optional[float]:
+
+def calculate_peg_ratio(
+    pe_ratio: Optional[float], earnings_growth: Optional[float]
+) -> Optional[float]:
     """
     Berechnet PEG Ratio falls nicht vorhanden
-    
+
     Returns:
         PEG Ratio
     """
@@ -36,15 +38,18 @@ def calculate_peg_ratio(pe_ratio: Optional[float],
         return pe_ratio / growth_percent
     return None
 
-def calculate_value_score(pe_ratio: Optional[float],
-                         price_to_book: Optional[float],
-                         price_to_sales: Optional[float],
-                         industry_avg_pe: Optional[float] = None,
-                         industry_avg_pb: Optional[float] = None,
-                         industry_avg_ps: Optional[float] = None) -> Dict[str, Optional[float]]:
+
+def calculate_value_score(
+    pe_ratio: Optional[float],
+    price_to_book: Optional[float],
+    price_to_sales: Optional[float],
+    industry_avg_pe: Optional[float] = None,
+    industry_avg_pb: Optional[float] = None,
+    industry_avg_ps: Optional[float] = None,
+) -> Dict[str, Optional[float]]:
     """
     Berechnet Value Score (0-100, höher = besser bewertet/günstiger)
-    
+
     Logik: Niedrigere Ratios = höherer Score
     """
     result = {
@@ -52,11 +57,11 @@ def calculate_value_score(pe_ratio: Optional[float],
         'pe_score': None,
         'pb_score': None,
         'ps_score': None,
-        'value_category': None  # 'undervalued', 'fair', 'overvalued'
+        'value_category': None,  # 'undervalued', 'fair', 'overvalued'
     }
-    
+
     scores = []
-    
+
     # PE Score (inverse Bewertung)
     if pe_ratio and pe_ratio > 0:
         if industry_avg_pe and industry_avg_pe > 0:
@@ -65,10 +70,10 @@ def calculate_value_score(pe_ratio: Optional[float],
         else:
             # Absolute Bewertung (unter 15 = gut, über 30 = teuer)
             pe_score = max(0, min(100, (30 - pe_ratio) / 30 * 100))
-        
+
         result['pe_score'] = pe_score
         scores.append(pe_score)
-    
+
     # PB Score
     if price_to_book and price_to_book > 0:
         if industry_avg_pb and industry_avg_pb > 0:
@@ -76,10 +81,10 @@ def calculate_value_score(pe_ratio: Optional[float],
         else:
             # Unter 1 = sehr gut, über 3 = teuer
             pb_score = max(0, min(100, (3 - price_to_book) / 3 * 100))
-        
+
         result['pb_score'] = pb_score
         scores.append(pb_score)
-    
+
     # PS Score
     if price_to_sales and price_to_sales > 0:
         if industry_avg_ps and industry_avg_ps > 0:
@@ -87,15 +92,15 @@ def calculate_value_score(pe_ratio: Optional[float],
         else:
             # Unter 1 = sehr gut, über 5 = teuer
             ps_score = max(0, min(100, (5 - price_to_sales) / 5 * 100))
-        
+
         result['ps_score'] = ps_score
         scores.append(ps_score)
-    
+
     # Gesamtscore
     if scores:
         value_score = sum(scores) / len(scores)
         result['value_score'] = value_score
-        
+
         # Kategorisierung
         if value_score >= 70:
             result['value_category'] = 'undervalued'
@@ -103,5 +108,5 @@ def calculate_value_score(pe_ratio: Optional[float],
             result['value_category'] = 'fair'
         else:
             result['value_category'] = 'overvalued'
-    
+
     return result

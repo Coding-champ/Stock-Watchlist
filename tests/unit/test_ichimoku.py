@@ -41,4 +41,3 @@ def test_ichimoku_short_series_edge_case():
     # All columns should be pandas Series of length 20
     for col in ['conversion', 'base', 'span_a', 'span_b', 'chikou']:
         assert isinstance(df[col], pd.Series)
-

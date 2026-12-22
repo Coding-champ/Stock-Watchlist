@@ -18,7 +18,7 @@ class EmptyDb:
 def test_stock_performance_service_returns_empty_page():
     result = StockPerformanceService(EmptyDb()).list_performance()
 
-    assert result == {"items": [], "total": 0, "page": 1, "limit": 24}
+    assert result == {'items': [], 'total': 0, 'page': 1, 'limit': 24}
 
 
 def test_stock_bulk_service_rejects_empty_identifiers():

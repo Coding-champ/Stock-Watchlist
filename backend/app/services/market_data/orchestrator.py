@@ -13,7 +13,11 @@ from .providers.yfinance_provider import YFinanceProvider
 
 
 class MarketDataOrchestrator:
-    def __init__(self, registry: ProviderRegistry | None = None, executor: ResilientCallExecutor | None = None):
+    def __init__(
+        self,
+        registry: ProviderRegistry | None = None,
+        executor: ResilientCallExecutor | None = None,
+    ):
         self.registry = registry or ProviderRegistry()
         if not registry:
             self.registry.register(YFinanceProvider())
@@ -36,8 +40,8 @@ class MarketDataOrchestrator:
         self,
         symbol: str,
         asset_type: AssetType = AssetType.STOCK,
-        period: str = "1mo",
-        interval: str = "1d",
+        period: str = '1mo',
+        interval: str = '1d',
         start: str | None = None,
         end: str | None = None,
     ) -> OHLCVFrame:
@@ -55,25 +59,29 @@ class MarketDataOrchestrator:
     def search(self, query: str, asset_type: AssetType = AssetType.STOCK) -> list[SearchResult]:
         provider = self.provider_for(asset_type)
         if not provider.capabilities.search:
-            raise NotImplementedError(f"{provider.name} does not support search")
+            raise NotImplementedError(f'{provider.name} does not support search')
         return self.executor.call(lambda: provider.search(query))
 
     def get_info(self, symbol: str, asset_type: AssetType = AssetType.STOCK) -> Dict[str, Any]:
         provider = self.provider_for(asset_type)
         if not provider.capabilities.prices:
-            raise NotImplementedError(f"{provider.name} does not support prices")
+            raise NotImplementedError(f'{provider.name} does not support prices')
         return self.executor.call(lambda: provider.get_info(symbol))
 
-    def get_fundamentals(self, symbol: str, asset_type: AssetType = AssetType.STOCK) -> Dict[str, Any]:
+    def get_fundamentals(
+        self, symbol: str, asset_type: AssetType = AssetType.STOCK
+    ) -> Dict[str, Any]:
         provider = self.provider_for(asset_type)
         if not provider.capabilities.fundamentals:
-            raise NotImplementedError(f"{provider.name} does not support fundamentals")
+            raise NotImplementedError(f'{provider.name} does not support fundamentals')
         return self.executor.call(lambda: provider.get_fundamentals(symbol))
 
-    def get_analyst_data(self, symbol: str, asset_type: AssetType = AssetType.STOCK) -> Dict[str, Any]:
+    def get_analyst_data(
+        self, symbol: str, asset_type: AssetType = AssetType.STOCK
+    ) -> Dict[str, Any]:
         provider = self.provider_for(asset_type)
         if not provider.capabilities.analyst:
-            raise NotImplementedError(f"{provider.name} does not support analyst data")
+            raise NotImplementedError(f'{provider.name} does not support analyst data')
         return self.executor.call(lambda: provider.get_analyst_data(symbol))
 
     def get_earnings_dates(self, symbol: str, asset_type: AssetType = AssetType.STOCK):
@@ -88,7 +96,9 @@ class MarketDataOrchestrator:
         provider = self.provider_for(asset_type)
         return self.executor.call(lambda: provider.get_institutional_holders(symbol))
 
-    def get_dividends_and_splits(self, symbol: str, asset_type: AssetType = AssetType.STOCK) -> Dict[str, Any]:
+    def get_dividends_and_splits(
+        self, symbol: str, asset_type: AssetType = AssetType.STOCK
+    ) -> Dict[str, Any]:
         provider = self.provider_for(asset_type)
         return self.executor.call(lambda: provider.get_dividends_and_splits(symbol))
 

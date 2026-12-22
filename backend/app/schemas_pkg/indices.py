@@ -5,6 +5,7 @@ from datetime import datetime, date
 
 class IndexLatestPrice(BaseModel):
     """Latest price payload returned by IndexService.get_index_latest_price."""
+
     ticker_symbol: Optional[str] = None
     date: Optional[str] = None
     open: Optional[float] = None
@@ -15,9 +16,9 @@ class IndexLatestPrice(BaseModel):
     currency: Optional[str] = None
 
 
-
 class IndexSummary(BaseModel):
     """Index list/detail payload returned by /indices endpoints."""
+
     id: int
     ticker_symbol: str
     name: str
@@ -30,7 +31,6 @@ class IndexSummary(BaseModel):
     constituent_count: Optional[int] = None
 
 
-
 class IndexConstituentItem(BaseModel):
     stock_id: int
     ticker_symbol: str
@@ -40,7 +40,6 @@ class IndexConstituentItem(BaseModel):
     status: str
     date_added: Optional[str] = None
     date_removed: Optional[str] = None
-
 
 
 class IndexConstituentsResponse(BaseModel):

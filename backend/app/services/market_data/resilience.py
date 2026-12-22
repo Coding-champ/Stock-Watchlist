@@ -13,13 +13,13 @@ from backend.app.core.exceptions import ProviderTimeoutError, ProviderUnavailabl
 
 logger = logging.getLogger(__name__)
 
-T = TypeVar("T")
+T = TypeVar('T')
 
 
 class CircuitState(str, Enum):
-    CLOSED = "CLOSED"
-    OPEN = "OPEN"
-    HALF_OPEN = "HALF_OPEN"
+    CLOSED = 'CLOSED'
+    OPEN = 'OPEN'
+    HALF_OPEN = 'HALF_OPEN'
 
 
 class CircuitBreaker:
@@ -39,7 +39,7 @@ class CircuitBreaker:
                     self.state = CircuitState.HALF_OPEN
                     self._probe_in_flight = True
                     logger.warning(
-                        "Circuit breaker half-open: allowing probe request after %.0fs cooldown",
+                        'Circuit breaker half-open: allowing probe request after %.0fs cooldown',
                         self.recovery_seconds,
                     )
                     return True
@@ -57,7 +57,7 @@ class CircuitBreaker:
             self._probe_in_flight = False
             if self.state != CircuitState.OPEN:
                 if self.state == CircuitState.HALF_OPEN:
-                    logger.info("Circuit breaker closed after successful probe request")
+                    logger.info('Circuit breaker closed after successful probe request')
                 self.state = CircuitState.CLOSED
 
     def record_failure(self) -> None:
@@ -75,7 +75,7 @@ class CircuitBreaker:
         self.state = CircuitState.OPEN
         self.opened_at = time.monotonic()
         logger.warning(
-            "Circuit breaker opened after %s consecutive failures (threshold=%s, recovery=%.0fs)",
+            'Circuit breaker opened after %s consecutive failures (threshold=%s, recovery=%.0fs)',
             self.failure_count,
             self.failure_threshold,
             self.recovery_seconds,
@@ -97,7 +97,7 @@ class ResilientCallExecutor:
 
     def call(self, operation: Callable[[], T]) -> T:
         if not self.circuit_breaker.allow_request():
-            raise ProviderUnavailableError("Market data circuit breaker is open")
+            raise ProviderUnavailableError('Market data circuit breaker is open')
 
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
@@ -108,7 +108,7 @@ class ResilientCallExecutor:
                     result = future.result(timeout=self.timeout_seconds)
                 except TimeoutError as exc:
                     future.cancel()
-                    raise ProviderTimeoutError("Market data provider timed out") from exc
+                    raise ProviderTimeoutError('Market data provider timed out') from exc
             except ProviderTimeoutError as exc:
                 last_error = exc
             except Exception as exc:
@@ -120,7 +120,7 @@ class ResilientCallExecutor:
                 pool.shutdown(wait=False, cancel_futures=True)
 
             if attempt < self.retries:
-                delay = self.backoff_seconds * (2 ** attempt)
+                delay = self.backoff_seconds * (2**attempt)
                 delay *= 0.75 + random.random() * 0.5
                 time.sleep(delay)
 
@@ -128,4 +128,6 @@ class ResilientCallExecutor:
         self.circuit_breaker.record_failure()
         if isinstance(last_error, ProviderTimeoutError):
             raise last_error
-        raise ProviderUnavailableError(str(last_error) or "Market data provider is unavailable") from last_error
+        raise ProviderUnavailableError(
+            str(last_error) or 'Market data provider is unavailable'
+        ) from last_error

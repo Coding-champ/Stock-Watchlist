@@ -17,31 +17,35 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from backend.app.database import engine, Base
 from backend.app.models import Watchlist, Stock, StockData, Alert
 
+
 def create_tables():
     """Create all database tables"""
     try:
-        print("Creating database tables...")
+        print('Creating database tables...')
         Base.metadata.create_all(bind=engine)
-        print("✅ Database tables created successfully!")
-        
+        print('✅ Database tables created successfully!')
+
         # Test connection
         from backend.app.database import SessionLocal
+
         db = SessionLocal()
         try:
             # Try a simple query to verify connection
             from sqlalchemy import text
-            db.execute(text("SELECT 1"))
-            print("✅ Database connection test successful!")
+
+            db.execute(text('SELECT 1'))
+            print('✅ Database connection test successful!')
         except Exception as e:
-            print(f"❌ Database connection test failed: {e}")
+            print(f'❌ Database connection test failed: {e}')
         finally:
             db.close()
-            
+
     except Exception as e:
-        print(f"❌ Error creating tables: {e}")
+        print(f'❌ Error creating tables: {e}')
         return False
-    
+
     return True
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     create_tables()

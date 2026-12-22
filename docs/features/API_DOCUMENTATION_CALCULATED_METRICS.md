@@ -413,12 +413,12 @@ import requests
 
 # Get calculated metrics
 response = requests.get(
-    "http://localhost:8000/api/stock-data/1/calculated-metrics",
-    params={"period": "1y", "use_cache": True}
+    'http://localhost:8000/api/stock-data/1/calculated-metrics',
+    params={'period': '1y', 'use_cache': True},
 )
 
 metrics = response.json()
-print(f"Sharpe Ratio: {metrics['advanced_analysis']['beta_adjusted_metrics']['sharpe_ratio']}")
+print(f'Sharpe Ratio: {metrics["advanced_analysis"]["beta_adjusted_metrics"]["sharpe_ratio"]}')
 ```
 
 ### JavaScript (fetch)

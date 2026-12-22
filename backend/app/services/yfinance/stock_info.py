@@ -42,40 +42,40 @@ def get_stock_info_by_identifier(identifier: str) -> Optional[StockInfo]:
 def get_stock_info(ticker_symbol: str) -> Optional[StockInfo]:
     """
     Get comprehensive stock information for a given ticker symbol.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol (e.g., 'AAPL', 'MSFT')
-        
+
     Returns:
         StockInfo object with comprehensive stock data or None if not found
     """
     try:
         info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         if not info or 'symbol' not in info:
-            logger.warning(f"No data found for ticker: {ticker_symbol}")
+            logger.warning(f'No data found for ticker: {ticker_symbol}')
             return None
-        
+
         return StockInfo(ticker_symbol, info)
-        
+
     except Exception as e:
-        logger.error(f"Error fetching stock info for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching stock info for {ticker_symbol}: {str(e)}')
         return None
 
 
 def get_fast_market_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get fast market data using fast_info (optimized for speed)
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with fast market data or None
     """
     try:
         fast = _market_data.get_fast_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         return {
             'ticker': ticker_symbol,
             'last_price': fast.get('last_price'),
@@ -95,11 +95,11 @@ def get_fast_market_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             'quote_type': fast.get('quote_type'),
             'shares_outstanding': fast.get('shares_outstanding'),
             'float_shares': fast.get('float_shares'),
-            'last_updated': fast.get('last_updated')
+            'last_updated': fast.get('last_updated'),
         }
-    
+
     except Exception as e:
-        logger.error(f"Error fetching fast market data for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching fast market data for {ticker_symbol}: {str(e)}')
         return None
 
 
@@ -182,26 +182,26 @@ def get_fast_market_data_with_timestamp(ticker_symbol: str) -> Optional[Dict[str
         # No timestamp found
         return data
     except Exception as e:
-        logger.error(f"Error fetching fast market data with timestamp for {ticker_symbol}: {e}")
+        logger.error(f'Error fetching fast market data with timestamp for {ticker_symbol}: {e}')
         return None
 
 
 def get_current_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get current stock data including price, volume, and basic metrics.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with current stock data or None
     """
     try:
         info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         if not info:
             return None
-        
+
         return {
             'ticker': ticker_symbol,
             'current_price': info.get('currentPrice', info.get('regularMarketPrice')),
@@ -219,46 +219,48 @@ def get_current_stock_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             'currency': info.get('currency'),
             'exchange': info.get('exchange'),
             'market_state': info.get('marketState'),
-            'last_updated': info.get('lastUpdated')
+            'last_updated': info.get('lastUpdated'),
         }
-        
+
     except Exception as e:
-        logger.error(f"Error fetching current stock data for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching current stock data for {ticker_symbol}: {str(e)}')
         return None
 
 
 def search_stocks(query: str, limit: int = 10) -> List[Dict[str, Any]]:
     """
     Search for stocks by ticker symbol or company name.
-    
+
     Args:
         query: Search query (ticker symbol or company name)
         limit: Maximum number of results to return
-        
+
     Returns:
         List of stock information dictionaries
     """
     try:
         search_results = _market_data.search(query, asset_type=AssetType.STOCK)
-        
+
         if not search_results:
             return []
-        
+
         # Convert to list of dictionaries
         results = []
         for item in search_results[:limit]:
             row = item.metadata
-            results.append({
-                'ticker': item.symbol,
-                'name': item.name or '',
-                'exchange': item.exchange or '',
-                'type': row.get('type', ''),
-                'sector': row.get('sector', ''),
-                'industry': row.get('industry', '')
-            })
-        
+            results.append(
+                {
+                    'ticker': item.symbol,
+                    'name': item.name or '',
+                    'exchange': item.exchange or '',
+                    'type': row.get('type', ''),
+                    'sector': row.get('sector', ''),
+                    'industry': row.get('industry', ''),
+                }
+            )
+
         return results
-        
+
     except Exception as e:
         logger.error(f"Error searching stocks for query '{query}': {str(e)}")
         return []

@@ -7,15 +7,17 @@ Usage:
 
 The script uses urllib (no external deps) so it should run in most envs.
 """
+
 import argparse
 import json
 import sys
+
 try:
     # Python 3
     from urllib.request import urlopen, Request
     from urllib.error import URLError, HTTPError
 except Exception:
-    print("urllib not available")
+    print('urllib not available')
     sys.exit(1)
 
 
@@ -37,7 +39,7 @@ def summarize_indicator(arr, name, show=40):
         'length': len(arr) if isinstance(arr, list) else 0,
         'first_non_null_index': idx,
         'leading_nulls': leading_nulls,
-        'sample_first_values': sample
+        'sample_first_values': sample,
     }
 
 
@@ -91,24 +93,29 @@ def main():
         arr = indicators.get(name)
         if arr is None:
             print(f'Indicator {name} not present in response')
-            results.append({ 'name': name, 'present': False })
+            results.append({'name': name, 'present': False})
             continue
         summary = summarize_indicator(arr, name, show=40)
-        print(f"Indicator {name}: length={summary['length']}, first_non_null_index={summary['first_non_null_index']}, leading_nulls={summary['leading_nulls']}")
-        print(f"Sample first values ({len(summary['sample_first_values'])}): {summary['sample_first_values']}")
+        print(
+            f'Indicator {name}: length={summary["length"]}, first_non_null_index={summary["first_non_null_index"]}, leading_nulls={summary["leading_nulls"]}'
+        )
+        print(
+            f'Sample first values ({len(summary["sample_first_values"])}): {summary["sample_first_values"]}'
+        )
         results.append(summary)
 
     # Also print a short macd/rsi check
     if 'rsi' in indicators:
         rsi_idx = first_non_null_index(indicators.get('rsi', []))
-        print(f"RSI first_non_null_index={rsi_idx}")
+        print(f'RSI first_non_null_index={rsi_idx}')
     if 'macd' in indicators and isinstance(indicators['macd'], dict):
         macd_series = indicators['macd'].get('macd', [])
         macd_idx = first_non_null_index(macd_series)
-        print(f"MACD first_non_null_index={macd_idx}")
+        print(f'MACD first_non_null_index={macd_idx}')
 
     # Exit 0 for success
     sys.exit(0)
+
 
 if __name__ == '__main__':
     main()

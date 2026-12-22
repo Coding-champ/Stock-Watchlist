@@ -99,13 +99,27 @@ Diese Dokumentation zeigt alle verfügbaren Datentypen und -kategorien der yfina
 ### Historische Kursdaten
 ```python
 # Verfügbare Zeiträume
-periods = ["1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"]
+periods = ['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y', 'ytd', 'max']
 
 # Verfügbare Intervalle
-intervals = ["1m", "2m", "5m", "15m", "30m", "60m", "90m", "1h", "1d", "5d", "1wk", "1mo", "3mo"]
+intervals = [
+    '1m',
+    '2m',
+    '5m',
+    '15m',
+    '30m',
+    '60m',
+    '90m',
+    '1h',
+    '1d',
+    '5d',
+    '1wk',
+    '1mo',
+    '3mo',
+]
 
 # Verwendung
-ticker.history(period="1y", interval="1d")
+ticker.history(period='1y', interval='1d')
 ```
 
 ### Corporate Actions
@@ -176,30 +190,31 @@ ticker.history(period="1y", interval="1d")
 ```python
 import yfinance as yf
 
-ticker = yf.Ticker("AAPL")
+ticker = yf.Ticker('AAPL')
 info = ticker.info
 
 # Grunddaten
-print(f"Unternehmen: {info['longName']}")
-print(f"Sektor: {info['sector']}")
-print(f"Aktueller Kurs: ${info['currentPrice']:.2f}")
-print(f"KGV: {info['trailingPE']:.2f}")
-print(f"Marktkapitalisierung: ${info['marketCap']:,}")
+print(f'Unternehmen: {info["longName"]}')
+print(f'Sektor: {info["sector"]}')
+print(f'Aktueller Kurs: ${info["currentPrice"]:.2f}')
+print(f'KGV: {info["trailingPE"]:.2f}')
+print(f'Marktkapitalisierung: ${info["marketCap"]:,}')
 ```
 
 ### 2. Historische Kursdaten
 ```python
 # Verschiedene Zeiträume
-hist_1d = ticker.history(period="1d", interval="1m")    # Intraday
-hist_1w = ticker.history(period="5d", interval="15m")   # 1 Woche
-hist_1m = ticker.history(period="1mo", interval="1h")   # 1 Monat
-hist_1y = ticker.history(period="1y", interval="1d")    # 1 Jahr
-hist_max = ticker.history(period="max", interval="1wk") # Alle Daten
+hist_1d = ticker.history(period='1d', interval='1m')  # Intraday
+hist_1w = ticker.history(period='5d', interval='15m')  # 1 Woche
+hist_1m = ticker.history(period='1mo', interval='1h')  # 1 Monat
+hist_1y = ticker.history(period='1y', interval='1d')  # 1 Jahr
+hist_max = ticker.history(period='max', interval='1wk')  # Alle Daten
 ```
 
 ### 3. Technische Indikatoren berechnen
 ```python
 import pandas as pd
+
 
 # RSI berechnen
 def calculate_rsi(prices, window=14):
@@ -209,7 +224,8 @@ def calculate_rsi(prices, window=14):
     rs = gain / loss
     return 100 - (100 / (1 + rs))
 
-hist = ticker.history(period="1y")
+
+hist = ticker.history(period='1y')
 hist['RSI'] = calculate_rsi(hist['Close'])
 ```
 
@@ -217,8 +233,8 @@ hist['RSI'] = calculate_rsi(hist['Close'])
 ```python
 # Dividendenhistorie
 dividends = ticker.dividends
-print(f"Letzte Dividende: ${dividends.iloc[-1]:.2f}")
-print(f"Dividendenrendite: {info['dividendYield']:.2%}")
+print(f'Letzte Dividende: ${dividends.iloc[-1]:.2f}')
+print(f'Dividendenrendite: {info["dividendYield"]:.2%}')
 
 # Alle Dividenden der letzten 5 Jahre
 recent_dividends = dividends[dividends.index > '2020-01-01']
@@ -244,10 +260,10 @@ quarterly_cash = ticker.quarterly_cash_flow
 # Aktuelle News
 news = ticker.news
 for article in news[:5]:
-    print(f"Titel: {article['title']}")
-    print(f"Quelle: {article['publisher']}")
-    print(f"Link: {article['link']}")
-    print("-" * 50)
+    print(f'Titel: {article["title"]}')
+    print(f'Quelle: {article["publisher"]}')
+    print(f'Link: {article["link"]}')
+    print('-' * 50)
 
 # Earnings-Termine
 earnings_calendar = ticker.calendar
@@ -257,16 +273,16 @@ earnings_dates = ticker.earnings_dates
 ### 7. Mehrere Aktien vergleichen
 ```python
 # Mehrere Tickers gleichzeitig
-tickers = yf.Tickers("AAPL MSFT GOOGL TSLA")
+tickers = yf.Tickers('AAPL MSFT GOOGL TSLA')
 
 # Historische Daten für alle
-hist_data = tickers.history(period="1y")
+hist_data = tickers.history(period='1y')
 
 # Informationen für alle
-for ticker_symbol in ["AAPL", "MSFT", "GOOGL", "TSLA"]:
+for ticker_symbol in ['AAPL', 'MSFT', 'GOOGL', 'TSLA']:
     ticker_obj = yf.Ticker(ticker_symbol)
     info = ticker_obj.info
-    print(f"{ticker_symbol}: {info['longName']} - ${info['currentPrice']:.2f}")
+    print(f'{ticker_symbol}: {info["longName"]} - ${info["currentPrice"]:.2f}')
 ```
 
 ## 🚀 **INTEGRATION IN STOCK-WATCHLIST**
@@ -309,33 +325,33 @@ for ticker_symbol in ["AAPL", "MSFT", "GOOGL", "TSLA"]:
 def get_extended_stock_data(ticker_symbol: str):
     ticker = yf.Ticker(ticker_symbol)
     info = ticker.info
-    hist = ticker.history(period="1y")
-    
+    hist = ticker.history(period='1y')
+
     return {
         'basic_info': {
             'name': info.get('longName'),
             'sector': info.get('sector'),
-            'current_price': info.get('currentPrice')
+            'current_price': info.get('currentPrice'),
         },
         'fundamental_ratios': {
             'pe_ratio': info.get('trailingPE'),
             'peg_ratio': info.get('pegRatio'),
             'price_to_book': info.get('priceToBook'),
             'debt_to_equity': info.get('debtToEquity'),
-            'roe': info.get('returnOnEquity')
+            'roe': info.get('returnOnEquity'),
         },
         'technical_indicators': {
             'beta': info.get('beta'),
             'fifty_two_week_high': info.get('fiftyTwoWeekHigh'),
             'fifty_two_week_low': info.get('fiftyTwoWeekLow'),
             'volume': info.get('volume'),
-            'avg_volume': info.get('averageVolume')
+            'avg_volume': info.get('averageVolume'),
         },
         'dividend_info': {
             'dividend_yield': info.get('dividendYield'),
             'payout_ratio': info.get('payoutRatio'),
-            'ex_dividend_date': info.get('exDividendDate')
-        }
+            'ex_dividend_date': info.get('exDividendDate'),
+        },
     }
 ```
 

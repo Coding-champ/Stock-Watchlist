@@ -3,14 +3,22 @@ import pytest
 
 from backend.app.core.exceptions import ProviderUnavailableError, ProviderTimeoutError
 from backend.app.models import AssetType
-from backend.app.services.market_data.contracts import AssetCapabilities, OHLCVFrame, QuoteDTO
+from backend.app.services.market_data.contracts import (
+    AssetCapabilities,
+    OHLCVFrame,
+    QuoteDTO,
+)
 from backend.app.services.market_data.orchestrator import MarketDataOrchestrator
 from backend.app.services.market_data.registry import ProviderRegistry
-from backend.app.services.market_data.resilience import CircuitBreaker, CircuitState, ResilientCallExecutor
+from backend.app.services.market_data.resilience import (
+    CircuitBreaker,
+    CircuitState,
+    ResilientCallExecutor,
+)
 
 
 class StubProvider:
-    name = "stub"
+    name = 'stub'
     asset_types = (AssetType.STOCK, AssetType.CRYPTO)
     capabilities = AssetCapabilities(
         prices=True,
@@ -23,8 +31,8 @@ class StubProvider:
     def get_quote(self, symbol):
         return QuoteDTO(symbol=symbol, price=123.4)
 
-    def get_history(self, symbol, period="1mo", interval="1d", start=None, end=None):
-        return OHLCVFrame(symbol=symbol, frame=pd.DataFrame({"Close": [123.4]}))
+    def get_history(self, symbol, period='1mo', interval='1d', start=None, end=None):
+        return OHLCVFrame(symbol=symbol, frame=pd.DataFrame({'Close': [123.4]}))
 
     def search(self, query):
         return []
@@ -36,10 +44,10 @@ def test_routes_provider_by_asset_type_and_returns_normalized_history():
     registry.register(provider)
     orchestrator = MarketDataOrchestrator(registry=registry)
 
-    result = orchestrator.get_history("AAPL", AssetType.STOCK, period="1y")
+    result = orchestrator.get_history('AAPL', AssetType.STOCK, period='1y')
 
-    assert result.symbol == "AAPL"
-    assert result.frame.iloc[0]["Close"] == 123.4
+    assert result.symbol == 'AAPL'
+    assert result.frame.iloc[0]['Close'] == 123.4
 
 
 def test_capability_check_rejects_fundamentals_for_crypto():
@@ -48,22 +56,22 @@ def test_capability_check_rejects_fundamentals_for_crypto():
     orchestrator = MarketDataOrchestrator(registry=registry)
 
     with pytest.raises(NotImplementedError):
-        orchestrator.get_fundamentals("BTC-USD", AssetType.CRYPTO)
+        orchestrator.get_fundamentals('BTC-USD', AssetType.CRYPTO)
 
 
 def test_retry_backoff_eventually_succeeds():
-    attempts = {"count": 0}
+    attempts = {'count': 0}
 
     def operation():
-        attempts["count"] += 1
-        if attempts["count"] < 3:
-            raise RuntimeError("temporary")
-        return "ok"
+        attempts['count'] += 1
+        if attempts['count'] < 3:
+            raise RuntimeError('temporary')
+        return 'ok'
 
     executor = ResilientCallExecutor(retries=2, backoff_seconds=0.001)
 
-    assert executor.call(operation) == "ok"
-    assert attempts["count"] == 3
+    assert executor.call(operation) == 'ok'
+    assert attempts['count'] == 3
 
 
 def test_timeout_is_translated_and_recorded():
@@ -118,7 +126,7 @@ def test_executor_counts_one_failure_per_logical_call():
     executor = ResilientCallExecutor(retries=2, backoff_seconds=0.001, circuit_breaker=breaker)
 
     def failing():
-        raise RuntimeError("provider down")
+        raise RuntimeError('provider down')
 
     with pytest.raises(ProviderUnavailableError):
         executor.call(failing)
@@ -136,18 +144,18 @@ def test_executor_recovers_after_cooldown():
 
     breaker = CircuitBreaker(failure_threshold=1, recovery_seconds=0.05)
     executor = ResilientCallExecutor(retries=0, backoff_seconds=0.001, circuit_breaker=breaker)
-    calls = {"count": 0}
+    calls = {'count': 0}
 
     def failing():
-        calls["count"] += 1
-        raise RuntimeError("provider down")
+        calls['count'] += 1
+        raise RuntimeError('provider down')
 
     with pytest.raises(ProviderUnavailableError):
         executor.call(failing)
     with pytest.raises(ProviderUnavailableError):
         executor.call(failing)
-    assert calls["count"] == 1  # zweiter Aufruf wurde vom offenen Breaker abgelehnt
+    assert calls['count'] == 1  # zweiter Aufruf wurde vom offenen Breaker abgelehnt
 
     time.sleep(0.06)
-    assert executor.call(lambda: "ok") == "ok"
+    assert executor.call(lambda: 'ok') == 'ok'
     assert breaker.state == CircuitState.CLOSED

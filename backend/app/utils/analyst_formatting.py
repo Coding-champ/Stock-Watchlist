@@ -9,17 +9,22 @@ Functions:
     score_recommendations(recommendations)
     aggregate_analyst_metrics(price_targets, current_price, recommendations)
 """
+
 from typing import Optional, Dict, Any, List
 
 
-def compute_upside_potential(mean_target: Optional[float], current_price: Optional[float]) -> Optional[float]:
+def compute_upside_potential(
+    mean_target: Optional[float], current_price: Optional[float]
+) -> Optional[float]:
     """Compute upside potential in percent given mean target and current price."""
     if mean_target and current_price and current_price > 0:
         return ((mean_target - current_price) / current_price) * 100
     return None
 
 
-def classify_consensus_strength(high: Optional[float], low: Optional[float], mean: Optional[float]) -> Optional[str]:
+def classify_consensus_strength(
+    high: Optional[float], low: Optional[float], mean: Optional[float]
+) -> Optional[str]:
     """Classify consensus strength based on target range relative to mean.
 
     Uses simple range ratio thresholds:
@@ -37,7 +42,9 @@ def classify_consensus_strength(high: Optional[float], low: Optional[float], mea
     return None
 
 
-def score_recommendations(recommendations: Optional[List[Dict[str, Any]]]) -> Dict[str, Optional[float]]:
+def score_recommendations(
+    recommendations: Optional[List[Dict[str, Any]]],
+) -> Dict[str, Optional[float]]:
     """Compute recommendation score and number of analysts.
 
     Simple heuristic:
@@ -45,10 +52,7 @@ def score_recommendations(recommendations: Optional[List[Dict[str, Any]]]) -> Di
         Sell dominance -> higher score (worse)
         1.5 = Strong Buy, 2.0 = Buy, 3.0 = Hold, 4.0 = Sell, 4.5 = Strong Sell
     """
-    result = {
-        'recommendation_score': None,
-        'number_of_analysts': None
-    }
+    result = {'recommendation_score': None, 'number_of_analysts': None}
     if not recommendations:
         return result
 
@@ -69,9 +73,11 @@ def score_recommendations(recommendations: Optional[List[Dict[str, Any]]]) -> Di
     return result
 
 
-def aggregate_analyst_metrics(price_targets: Optional[Dict[str, float]],
-                              current_price: Optional[float],
-                              recommendations: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
+def aggregate_analyst_metrics(
+    price_targets: Optional[Dict[str, float]],
+    current_price: Optional[float],
+    recommendations: Optional[List[Dict[str, Any]]],
+) -> Dict[str, Any]:
     """Aggregate all analyst metrics in a single dict matching previous service output.
 
     Returns keys: upside_potential, target_mean, target_high, target_low,
@@ -84,7 +90,7 @@ def aggregate_analyst_metrics(price_targets: Optional[Dict[str, float]],
         'target_low': None,
         'consensus_strength': None,
         'recommendation_score': None,
-        'number_of_analysts': None
+        'number_of_analysts': None,
     }
 
     # Price targets related metrics

@@ -82,12 +82,12 @@ def _calculate_rsi(close_prices: pd.Series, period: int = 14) -> Optional[float]
             'price_index': int,
             'price_value': float,
             'indicator_index': int,
-            'indicator_value': float
+            'indicator_value': float,
         }
     ],
     'bearish_divergence_points': [...],
     'signal': 'bullish' | 'bearish' | None,
-    'confidence': float (0-100)
+    'confidence': float(0 - 100),
 }
 ```
 
@@ -173,15 +173,15 @@ RSI:       /  \    (macht tiefere Hochs)
 def _check_rsi_bullish_divergence_alert(self, alert: AlertModel) -> bool:
     """Check for RSI bullish divergence"""
     # Get 3 months data
-    hist = ticker.history(period="3mo")
-    
+    hist = ticker.history(period='3mo')
+
     # Calculate RSI
     rsi_data = calculate_rsi(close_prices)
     rsi_series = pd.Series(rsi_data['series'], index=close_prices.index)
-    
+
     # Detect divergence
     divergence = detect_rsi_divergence(close_prices, rsi_series, lookback_days=60, num_peaks=3)
-    
+
     return divergence.get('bullish_divergence', False)
 ```
 
@@ -336,9 +336,9 @@ pip install scipy>=1.11.0
 **In `detect_rsi_divergence()` und `detect_macd_divergence()`:**
 
 ```python
-lookback_days = 60      # Zeitraum für Analyse
-num_peaks = 3           # Anzahl Peaks für Vergleich
-min_peak_distance = 5   # Min. Abstand zwischen Peaks
+lookback_days = 60  # Zeitraum für Analyse
+num_peaks = 3  # Anzahl Peaks für Vergleich
+min_peak_distance = 5  # Min. Abstand zwischen Peaks
 ```
 
 **Empfehlungen:**

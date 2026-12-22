@@ -13,10 +13,10 @@ from typing import Any
 def clean_for_json(data: Any) -> Any:
     """
     Clean data for JSON serialization by converting numpy/pandas types to Python types
-    
+
     Args:
         data: Data to clean (can be dict, list, numpy types, pandas types, etc.)
-        
+
     Returns:
         Cleaned data with Python native types
     """
@@ -40,10 +40,10 @@ def clean_json_floats(obj: Any) -> Any:
     """
     Recursively clean NaN and Infinity values from nested dictionaries/lists
     for JSON serialization
-    
+
     Args:
         obj: Object to clean (can be dict, list, float, etc.)
-        
+
     Returns:
         Cleaned object with NaN/Infinity replaced by None
     """

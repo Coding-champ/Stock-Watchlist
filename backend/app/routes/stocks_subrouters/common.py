@@ -15,12 +15,12 @@ from backend.app.models import (
 logger = logging.getLogger(__name__)
 
 ALLOWED_OBSERVATION_REASONS = {
-    "chart_technical",
-    "earnings",
-    "fundamentals",
-    "company",
-    "industry",
-    "economics",
+    'chart_technical',
+    'earnings',
+    'fundamentals',
+    'company',
+    'industry',
+    'economics',
 }
 
 
@@ -35,16 +35,14 @@ def _get_latest_stock_data(db: Session, stock_id: int) -> Optional[schemas.Stock
         return None
 
     cache = (
-        db.query(ExtendedStockDataCache)
-        .filter(ExtendedStockDataCache.stock_id == stock_id)
-        .first()
+        db.query(ExtendedStockDataCache).filter(ExtendedStockDataCache.stock_id == stock_id).first()
     )
 
     pe_ratio = None
     timestamp = datetime.combine(latest_price.date, datetime.min.time())
     if cache and cache.extended_data:
-        ratios = cache.extended_data.get("financial_ratios") or {}
-        pe_ratio = ratios.get("pe_ratio")
+        ratios = cache.extended_data.get('financial_ratios') or {}
+        pe_ratio = ratios.get('pe_ratio')
 
     return schemas.StockData(
         id=latest_price.id,

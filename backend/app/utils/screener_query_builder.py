@@ -6,6 +6,7 @@ orchestrate without embedding complex SQL generation inline.
 Functions:
     build_query_parts(filters, engine) -> (cte_sql, where_sql_with_joins, params)
 """
+
 from typing import Dict, Any, List, Tuple
 
 
@@ -16,11 +17,11 @@ def build_query_parts(
 ) -> Tuple[str, str, Dict[str, Any], Dict[str, bool]]:
     """
     Build dynamic SQL parts: optional CTEs, JOINs, and WHERE clause based on filters.
-    
+
     Args:
         filters: Dict of filter keys and values (e.g., q, country, beta_min, etc.)
         engine: SQLAlchemy engine (optional, needed for dialect detection for observation_reason)
-    
+
     Returns:
         Tuple of:
             - cte_sql: WITH clause SQL (includes trailing newline if non-empty)
@@ -47,78 +48,78 @@ def build_query_parts(
         )
         """
     )
-    joins.append("LEFT JOIN latest_fundamental lf ON lf.stock_id = s.id")
-    joins.append("LEFT JOIN extended_stock_data_cache e ON e.stock_id = s.id")
+    joins.append('LEFT JOIN latest_fundamental lf ON lf.stock_id = s.id')
+    joins.append('LEFT JOIN extended_stock_data_cache e ON e.stock_id = s.id')
 
     # Simple textual filters on master stock data
-    if q := filters.get("q"):
-        clauses.append("(LOWER(s.ticker_symbol) LIKE :q OR LOWER(s.name) LIKE :q)")
-        params["q"] = f"%{q.lower()}%"
+    if q := filters.get('q'):
+        clauses.append('(LOWER(s.ticker_symbol) LIKE :q OR LOWER(s.name) LIKE :q)')
+        params['q'] = f'%{q.lower()}%'
 
-    if country := filters.get("country"):
-        clauses.append("LOWER(s.country) = :country")
-        params["country"] = country.lower()
+    if country := filters.get('country'):
+        clauses.append('LOWER(s.country) = :country')
+        params['country'] = country.lower()
 
-    if sector := filters.get("sector"):
-        clauses.append("LOWER(s.sector) = :sector")
-        params["sector"] = sector.lower()
+    if sector := filters.get('sector'):
+        clauses.append('LOWER(s.sector) = :sector')
+        params['sector'] = sector.lower()
 
-    if industry := filters.get("industry"):
-        clauses.append("LOWER(s.industry) = :industry")
-        params["industry"] = industry.lower()
+    if industry := filters.get('industry'):
+        clauses.append('LOWER(s.industry) = :industry')
+        params['industry'] = industry.lower()
 
     # Filter by observation reason (from stocks_in_watchlist.observation_reasons JSON array)
-    if (obs := filters.get("observation_reason")):
+    if obs := filters.get('observation_reason'):
         # Use Postgres JSONB extraction when available for accurate matching, otherwise fall back to text matching
         dialect_name = None
         if engine:
             dialect = getattr(engine, 'dialect', None)
             dialect_name = getattr(dialect, 'name', None)
-        
+
         if dialect_name == 'postgresql':
             clauses.append(
-                "EXISTS (SELECT 1 FROM stocks_in_watchlist si, jsonb_array_elements_text(si.observation_reasons::jsonb) reason WHERE si.stock_id = s.id AND reason = :observation_reason)"
+                'EXISTS (SELECT 1 FROM stocks_in_watchlist si, jsonb_array_elements_text(si.observation_reasons::jsonb) reason WHERE si.stock_id = s.id AND reason = :observation_reason)'
             )
-            params["observation_reason"] = obs
+            params['observation_reason'] = obs
         else:
             # Generic fallback: match reason inside JSON/text representation (case-insensitive)
             clauses.append(
-                "EXISTS (SELECT 1 FROM stocks_in_watchlist si WHERE si.stock_id = s.id AND LOWER(CAST(si.observation_reasons AS TEXT)) LIKE :_obs_like)"
+                'EXISTS (SELECT 1 FROM stocks_in_watchlist si WHERE si.stock_id = s.id AND LOWER(CAST(si.observation_reasons AS TEXT)) LIKE :_obs_like)'
             )
-            params["_obs_like"] = f"%{str(obs).lower()}%"
+            params['_obs_like'] = f'%{str(obs).lower()}%'
 
     # Beta range from extended cache JSON
-    if (bmin := filters.get("beta_min")) is not None:
+    if (bmin := filters.get('beta_min')) is not None:
         clauses.append("( (e.extended_data->>'beta')::numeric >= :beta_min )")
-        params["beta_min"] = float(bmin)
-    if (bmax := filters.get("beta_max")) is not None:
+        params['beta_min'] = float(bmin)
+    if (bmax := filters.get('beta_max')) is not None:
         clauses.append("( (e.extended_data->>'beta')::numeric <= :beta_max )")
-        params["beta_max"] = float(bmax)
+        params['beta_max'] = float(bmax)
 
     # Fundamental ratio filters
     def add_min(field_key: str, sql_expr: str):
         val = filters.get(field_key)
         if val is not None:
-            clauses.append(f"({sql_expr} >= :{field_key})")
+            clauses.append(f'({sql_expr} >= :{field_key})')
             params[field_key] = float(val)
 
     def add_max(field_key: str, sql_expr: str):
         val = filters.get(field_key)
         if val is not None:
-            clauses.append(f"({sql_expr} <= :{field_key})")
+            clauses.append(f'({sql_expr} <= :{field_key})')
             params[field_key] = float(val)
 
-    add_min("profit_margin_min", "lf.profit_margin")
-    add_min("roe_min", "lf.return_on_equity")
-    add_min("current_ratio_min", "lf.current_ratio")
-    add_min("quick_ratio_min", "lf.quick_ratio")
-    add_min("operating_cashflow_min", "lf.operating_cashflow")
-    add_min("free_cashflow_min", "lf.free_cashflow")
-    add_min("shareholders_equity_min", "lf.shareholders_equity")
-    add_min("total_assets_min", "lf.total_assets")
+    add_min('profit_margin_min', 'lf.profit_margin')
+    add_min('roe_min', 'lf.return_on_equity')
+    add_min('current_ratio_min', 'lf.current_ratio')
+    add_min('quick_ratio_min', 'lf.quick_ratio')
+    add_min('operating_cashflow_min', 'lf.operating_cashflow')
+    add_min('free_cashflow_min', 'lf.free_cashflow')
+    add_min('shareholders_equity_min', 'lf.shareholders_equity')
+    add_min('total_assets_min', 'lf.total_assets')
 
-    add_max("debt_to_equity_max", "lf.debt_to_equity")
-    add_max("total_liabilities_max", "lf.total_liabilities")
+    add_max('debt_to_equity_max', 'lf.debt_to_equity')
+    add_max('total_liabilities_max', 'lf.total_liabilities')
 
     # Extended data filters (from extended_stock_data_cache JSON)
     # NOTE: Extended JSON is nested; we fall back over multiple possible locations/legacy keys.
@@ -130,74 +131,74 @@ def build_query_parts(
     revenue_growth_sql = "COALESCE( (e.extended_data->'financial_ratios'->>'revenue_growth')::numeric, (e.extended_data->>'revenueGrowth')::numeric )"
     beta_sql = "COALESCE( (e.extended_data->'risk_metrics'->>'beta')::numeric, (e.extended_data->>'beta')::numeric )"
 
-    if (mc_min := filters.get("market_cap_min")) is not None:
-        clauses.append(f"( {market_cap_sql} >= :market_cap_min )")
-        params["market_cap_min"] = float(mc_min)
-    if (mc_max := filters.get("market_cap_max")) is not None:
-        clauses.append(f"( {market_cap_sql} <= :market_cap_max )")
-        params["market_cap_max"] = float(mc_max)
+    if (mc_min := filters.get('market_cap_min')) is not None:
+        clauses.append(f'( {market_cap_sql} >= :market_cap_min )')
+        params['market_cap_min'] = float(mc_min)
+    if (mc_max := filters.get('market_cap_max')) is not None:
+        clauses.append(f'( {market_cap_sql} <= :market_cap_max )')
+        params['market_cap_max'] = float(mc_max)
 
-    if (pe_min := filters.get("pe_ratio_min")) is not None:
-        clauses.append(f"( {pe_sql} >= :pe_ratio_min )")
-        params["pe_ratio_min"] = float(pe_min)
-    if (pe_max := filters.get("pe_ratio_max")) is not None:
-        clauses.append(f"( {pe_sql} <= :pe_ratio_max )")
-        params["pe_ratio_max"] = float(pe_max)
+    if (pe_min := filters.get('pe_ratio_min')) is not None:
+        clauses.append(f'( {pe_sql} >= :pe_ratio_min )')
+        params['pe_ratio_min'] = float(pe_min)
+    if (pe_max := filters.get('pe_ratio_max')) is not None:
+        clauses.append(f'( {pe_sql} <= :pe_ratio_max )')
+        params['pe_ratio_max'] = float(pe_max)
 
-    if (ps_min := filters.get("price_to_sales_min")) is not None:
-        clauses.append(f"( {ps_sql} >= :price_to_sales_min )")
-        params["price_to_sales_min"] = float(ps_min)
-    if (ps_max := filters.get("price_to_sales_max")) is not None:
-        clauses.append(f"( {ps_sql} <= :price_to_sales_max )")
-        params["price_to_sales_max"] = float(ps_max)
+    if (ps_min := filters.get('price_to_sales_min')) is not None:
+        clauses.append(f'( {ps_sql} >= :price_to_sales_min )')
+        params['price_to_sales_min'] = float(ps_min)
+    if (ps_max := filters.get('price_to_sales_max')) is not None:
+        clauses.append(f'( {ps_sql} <= :price_to_sales_max )')
+        params['price_to_sales_max'] = float(ps_max)
 
-    if (eg_min := filters.get("earnings_growth_min")) is not None:
-        clauses.append(f"( {earnings_growth_sql} >= :earnings_growth_min )")
-        params["earnings_growth_min"] = float(eg_min)
-    if (eg_max := filters.get("earnings_growth_max")) is not None:
-        clauses.append(f"( {earnings_growth_sql} <= :earnings_growth_max )")
-        params["earnings_growth_max"] = float(eg_max)
+    if (eg_min := filters.get('earnings_growth_min')) is not None:
+        clauses.append(f'( {earnings_growth_sql} >= :earnings_growth_min )')
+        params['earnings_growth_min'] = float(eg_min)
+    if (eg_max := filters.get('earnings_growth_max')) is not None:
+        clauses.append(f'( {earnings_growth_sql} <= :earnings_growth_max )')
+        params['earnings_growth_max'] = float(eg_max)
 
-    if (rg_min := filters.get("revenue_growth_min")) is not None:
-        clauses.append(f"( {revenue_growth_sql} >= :revenue_growth_min )")
-        params["revenue_growth_min"] = float(rg_min)
-    if (rg_max := filters.get("revenue_growth_max")) is not None:
-        clauses.append(f"( {revenue_growth_sql} <= :revenue_growth_max )")
-        params["revenue_growth_max"] = float(rg_max)
+    if (rg_min := filters.get('revenue_growth_min')) is not None:
+        clauses.append(f'( {revenue_growth_sql} >= :revenue_growth_min )')
+        params['revenue_growth_min'] = float(rg_min)
+    if (rg_max := filters.get('revenue_growth_max')) is not None:
+        clauses.append(f'( {revenue_growth_sql} <= :revenue_growth_max )')
+        params['revenue_growth_max'] = float(rg_max)
 
     # Technical filters (price vs SMA50/SMA200)
     needs_price = False
-    if (p50 := filters.get("price_vs_sma50")) in ("above", "below"):
+    if (p50 := filters.get('price_vs_sma50')) in ('above', 'below'):
         needs_price = True
-        op = ">=" if p50 == "above" else "<="
-        clauses.append(f"(pc.close {op} pc.sma50)")
-    if (p200 := filters.get("price_vs_sma200")) in ("above", "below"):
+        op = '>=' if p50 == 'above' else '<='
+        clauses.append(f'(pc.close {op} pc.sma50)')
+    if (p200 := filters.get('price_vs_sma200')) in ('above', 'below'):
         needs_price = True
-        op = ">=" if p200 == "above" else "<="
-        clauses.append(f"(pc.close {op} pc.sma200)")
+        op = '>=' if p200 == 'above' else '<='
+        clauses.append(f'(pc.close {op} pc.sma200)')
 
     # RSI filters
     needs_rsi = False
-    if (rsi_min := filters.get("rsi_min")) is not None:
+    if (rsi_min := filters.get('rsi_min')) is not None:
         needs_rsi = True
-        clauses.append("(ti.rsi >= :rsi_min)")
-        params["rsi_min"] = float(rsi_min)
-    if (rsi_max := filters.get("rsi_max")) is not None:
+        clauses.append('(ti.rsi >= :rsi_min)')
+        params['rsi_min'] = float(rsi_min)
+    if (rsi_max := filters.get('rsi_max')) is not None:
         needs_rsi = True
-        clauses.append("(ti.rsi <= :rsi_max)")
-        params["rsi_max"] = float(rsi_max)
+        clauses.append('(ti.rsi <= :rsi_max)')
+        params['rsi_max'] = float(rsi_max)
 
     # Stochastic filters
     needs_stochastic = False
-    stoch_status = filters.get("stochastic_status")  # "oversold", "overbought", "neutral"
+    stoch_status = filters.get('stochastic_status')  # "oversold", "overbought", "neutral"
     if stoch_status:
         needs_stochastic = True
-        if stoch_status == "oversold":
-            clauses.append("(ti.stoch_k <= 20)")
-        elif stoch_status == "overbought":
-            clauses.append("(ti.stoch_k >= 80)")
-        elif stoch_status == "neutral":
-            clauses.append("(ti.stoch_k > 20 AND ti.stoch_k < 80)")
+        if stoch_status == 'oversold':
+            clauses.append('(ti.stoch_k <= 20)')
+        elif stoch_status == 'overbought':
+            clauses.append('(ti.stoch_k >= 80)')
+        elif stoch_status == 'neutral':
+            clauses.append('(ti.stoch_k > 20 AND ti.stoch_k < 80)')
 
     # Add technical indicators CTE if needed for filtering or sorting
     has_technical_indicators = include_technical or needs_rsi or needs_stochastic
@@ -241,7 +242,7 @@ def build_query_parts(
             )
             """
         )
-        joins.append("LEFT JOIN technical_indicators ti ON ti.stock_id = s.id AND ti.rn = 1")
+        joins.append('LEFT JOIN technical_indicators ti ON ti.stock_id = s.id AND ti.rn = 1')
 
     if needs_price:
         ctes.append(
@@ -260,16 +261,16 @@ def build_query_parts(
             )
             """
         )
-        joins.append("LEFT JOIN price_calc pc ON pc.stock_id = s.id")
+        joins.append('LEFT JOIN price_calc pc ON pc.stock_id = s.id')
 
-    where_sql = ("WHERE " + " AND ".join(clauses)) if clauses else ""
-    join_sql = ("\n" + "\n".join(joins)) if joins else ""
-    cte_sql = ("WITH " + ",\n".join(ctes) + "\n") if ctes else ""
-    
+    where_sql = ('WHERE ' + ' AND '.join(clauses)) if clauses else ''
+    join_sql = ('\n' + '\n'.join(joins)) if joins else ''
+    cte_sql = ('WITH ' + ',\n'.join(ctes) + '\n') if ctes else ''
+
     # Return flags indicating which optional parts are included
     flags = {
-        "has_technical_indicators": has_technical_indicators,
-        "has_price_calc": needs_price
+        'has_technical_indicators': has_technical_indicators,
+        'has_price_calc': needs_price,
     }
-    
-    return cte_sql, join_sql + ("\n" + where_sql if where_sql else ""), params, flags
+
+    return cte_sql, join_sql + ('\n' + where_sql if where_sql else ''), params, flags

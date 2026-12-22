@@ -3,8 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 class AdminAssetUpdate(BaseModel):
     name: Optional[str] = None
     ticker_symbol: Optional[str] = None
@@ -17,12 +15,10 @@ class AdminAssetUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 
-
 class AdminAssetImport(BaseModel):
     ticker_symbol: str
-    period: str = "max"
-    interval: str = "1d"
-
+    period: str = 'max'
+    interval: str = '1d'
 
 
 class AdminAssetItem(BaseModel):
@@ -37,7 +33,6 @@ class AdminAssetItem(BaseModel):
     quality_status: str
     price_record_count: int
     is_active: bool
-
 
 
 class AdminAssetListResponse(BaseModel):

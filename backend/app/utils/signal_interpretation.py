@@ -8,10 +8,10 @@ Eliminates code duplication across services.
 def interpret_rsi(rsi: float) -> str:
     """
     Interpret RSI (Relative Strength Index) value
-    
+
     Args:
         rsi: RSI value (0-100)
-        
+
     Returns:
         Signal string: 'overbought', 'oversold', 'bullish', 'bearish', or 'neutral'
     """
@@ -30,10 +30,10 @@ def interpret_rsi(rsi: float) -> str:
 def interpret_macd(histogram: float) -> str:
     """
     Interpret MACD histogram value
-    
+
     Args:
         histogram: MACD histogram value
-        
+
     Returns:
         Signal string: 'bullish', 'bearish', or 'neutral'
     """

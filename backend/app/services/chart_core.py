@@ -10,7 +10,7 @@ from backend.app.services.indicators_core import (
     calculate_rsi,
     calculate_macd,
     calculate_bollinger_bands,
-    calculate_sma
+    calculate_sma,
 )
 from backend.app.services.yfinance.price_data import get_chart_data
 
@@ -30,13 +30,13 @@ def _sanitize_for_json(value):
 
 def get_chart_with_indicators(
     ticker_symbol: str,
-    period: str = "1y",
-    interval: str = "1d",
+    period: str = '1y',
+    interval: str = '1d',
     indicators: Optional[List[str]] = None,
     include_volume: bool = True,
     include_earnings: bool = False,
     start: Optional[str] = None,
-    end: Optional[str] = None
+    end: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """
     Fetch chart price data and calculate overlays/indicators.
@@ -83,13 +83,25 @@ def get_chart_with_indicators(
         'volume': volume,
         'indicators': {},
         # pass through volume summary if backend provided it
-        'volume_data': chart_data.get('volume_data') if chart_data and isinstance(chart_data, dict) and chart_data.get('volume_data') else None,
+        'volume_data': chart_data.get('volume_data')
+        if chart_data and isinstance(chart_data, dict) and chart_data.get('volume_data')
+        else None,
         # pass through dividends, splits, earnings if provided
-        'dividends': chart_data.get('dividends', []) if chart_data and isinstance(chart_data, dict) else [],
-        'dividends_annual': chart_data.get('dividends_annual', []) if chart_data and isinstance(chart_data, dict) else [],
-        'splits': chart_data.get('splits', []) if chart_data and isinstance(chart_data, dict) else [],
-        'earnings': chart_data.get('earnings', []) if chart_data and isinstance(chart_data, dict) else [],
-        'metadata': chart_data.get('metadata', {}) if chart_data and isinstance(chart_data, dict) else {}
+        'dividends': chart_data.get('dividends', [])
+        if chart_data and isinstance(chart_data, dict)
+        else [],
+        'dividends_annual': chart_data.get('dividends_annual', [])
+        if chart_data and isinstance(chart_data, dict)
+        else [],
+        'splits': chart_data.get('splits', [])
+        if chart_data and isinstance(chart_data, dict)
+        else [],
+        'earnings': chart_data.get('earnings', [])
+        if chart_data and isinstance(chart_data, dict)
+        else [],
+        'metadata': chart_data.get('metadata', {})
+        if chart_data and isinstance(chart_data, dict)
+        else {},
     }
     # If the fetched chart_data already contains precomputed indicators (with warmup), use them
     if chart_data and chart_data.get('indicators'):
@@ -116,24 +128,30 @@ def get_chart_with_indicators(
         for indicator in indicators:
             try:
                 if indicator == 'sma_50':
-                    result['indicators']['sma_50'] = _sanitize_for_json(calculate_sma(close_prices, 50).tolist())
+                    result['indicators']['sma_50'] = _sanitize_for_json(
+                        calculate_sma(close_prices, 50).tolist()
+                    )
                 elif indicator == 'sma_200':
-                    result['indicators']['sma_200'] = _sanitize_for_json(calculate_sma(close_prices, 200).tolist())
+                    result['indicators']['sma_200'] = _sanitize_for_json(
+                        calculate_sma(close_prices, 200).tolist()
+                    )
                 elif indicator == 'rsi':
-                    result['indicators']['rsi'] = _sanitize_for_json(calculate_rsi(close_prices, 14).tolist())
+                    result['indicators']['rsi'] = _sanitize_for_json(
+                        calculate_rsi(close_prices, 14).tolist()
+                    )
                 elif indicator == 'macd':
                     macd_df = calculate_macd(close_prices)
                     result['indicators']['macd'] = {
                         'macd': _sanitize_for_json(macd_df['macd'].tolist()),
                         'signal': _sanitize_for_json(macd_df['signal'].tolist()),
-                        'hist': _sanitize_for_json(macd_df['hist'].tolist())
+                        'hist': _sanitize_for_json(macd_df['hist'].tolist()),
                     }
                 elif indicator == 'bollinger':
                     bb_df = calculate_bollinger_bands(close_prices)
                     result['indicators']['bollinger'] = {
                         'upper': _sanitize_for_json(bb_df['upper'].tolist()),
                         'middle': _sanitize_for_json(bb_df['sma'].tolist()),
-                        'lower': _sanitize_for_json(bb_df['lower'].tolist())
+                        'lower': _sanitize_for_json(bb_df['lower'].tolist()),
                     }
             except Exception as e:
                 result['indicators'][indicator] = None
@@ -142,8 +160,12 @@ def get_chart_with_indicators(
             if 'volume' in df and df['volume'].notna().any():
                 vol_series = df['volume']
                 # 10-day and 20-day moving averages using centralized calculation
-                result['indicators']['volumeMA10'] = _sanitize_for_json(calculate_sma(vol_series, 10).fillna(value=np.nan).tolist())
-                result['indicators']['volumeMA20'] = _sanitize_for_json(calculate_sma(vol_series, 20).fillna(value=np.nan).tolist())
+                result['indicators']['volumeMA10'] = _sanitize_for_json(
+                    calculate_sma(vol_series, 10).fillna(value=np.nan).tolist()
+                )
+                result['indicators']['volumeMA20'] = _sanitize_for_json(
+                    calculate_sma(vol_series, 20).fillna(value=np.nan).tolist()
+                )
         except Exception:
             # non-fatal
             pass

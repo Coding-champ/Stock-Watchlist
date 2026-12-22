@@ -181,28 +181,31 @@ from functools import wraps
 import time
 from collections import defaultdict
 
+
 class RateLimiter:
     """Rate limiter to prevent Yahoo Finance bans"""
+
     def __init__(self, calls_per_minute=60):
         self.calls_per_minute = calls_per_minute
         self.calls = defaultdict(list)
-    
+
     def wait_if_needed(self, key='default'):
         now = time.time()
         self.calls[key] = [t for t in self.calls[key] if now - t < 60]
-        
+
         if len(self.calls[key]) >= self.calls_per_minute:
             sleep_time = 60 - (now - self.calls[key][0])
             time.sleep(sleep_time)
-        
+
         self.calls[key].append(now)
+
 
 class YFinanceGateway:
     """Centralized yfinance access with rate limiting and error handling"""
-    
+
     def __init__(self):
         self.rate_limiter = RateLimiter(calls_per_minute=60)
-    
+
     def get_stock_price(self, ticker_symbol: str) -> Optional[float]:
         """Get current price using fast_info (faster than .info)"""
         self.rate_limiter.wait_if_needed()
@@ -210,9 +213,9 @@ class YFinanceGateway:
             ticker = yf.Ticker(ticker_symbol)
             return ticker.fast_info.last_price
         except Exception as e:
-            logger.error(f"Error fetching price for {ticker_symbol}: {e}")
+            logger.error(f'Error fetching price for {ticker_symbol}: {e}')
             return None
-    
+
     def get_stock_info(self, ticker_symbol: str, fields: List[str]) -> Dict:
         """Get specific fields from info (avoid full download)"""
         # Implementation using targeted scraping
@@ -362,6 +365,7 @@ examples/
 import pytest
 from unittest.mock import Mock
 
+
 @pytest.fixture
 def mock_yfinance_ticker():
     """Mock yfinance Ticker object"""
@@ -369,13 +373,13 @@ def mock_yfinance_ticker():
     mock_ticker.info = {
         'currentPrice': 150.0,
         'trailingPE': 25.5,
-        'marketCap': 2500000000000
+        'marketCap': 2500000000000,
     }
-    mock_ticker.history.return_value = pd.DataFrame({
-        'Close': [148, 149, 150, 151, 152],
-        'Volume': [1000000] * 5
-    })
+    mock_ticker.history.return_value = pd.DataFrame(
+        {'Close': [148, 149, 150, 151, 152], 'Volume': [1000000] * 5}
+    )
     return mock_ticker
+
 
 # Usage in tests:
 def test_stock_info(mock_yfinance_ticker, monkeypatch):
@@ -430,10 +434,10 @@ describe('StockTable', () => {
 ```python
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # ⚠️ SECURITY RISK
+    allow_origins=['*'],  # ⚠️ SECURITY RISK
     allow_credentials=True,  # ⚠️ DANGEROUS COMBINATION
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 ```
 
@@ -448,19 +452,19 @@ app.add_middleware(
 ```python
 # Development
 ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:8000",
+    'http://localhost:3000',
+    'http://localhost:8000',
 ]
 
 # Production (use environment variable)
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "").split(",")
+ALLOWED_ORIGINS = os.getenv('ALLOWED_ORIGINS', '').split(',')
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_methods=['GET', 'POST', 'PUT', 'DELETE'],
+    allow_headers=['Content-Type', 'Authorization'],
     max_age=3600,
 )
 ```
@@ -487,18 +491,21 @@ from fastapi import HTTPException, Security
 from fastapi.security import APIKeyHeader
 import os
 
-API_KEY_HEADER = APIKeyHeader(name="X-API-Key")
+API_KEY_HEADER = APIKeyHeader(name='X-API-Key')
+
 
 async def verify_api_key(api_key: str = Security(API_KEY_HEADER)):
-    if api_key != os.getenv("API_KEY"):
-        raise HTTPException(status_code=403, detail="Invalid API Key")
+    if api_key != os.getenv('API_KEY'):
+        raise HTTPException(status_code=403, detail='Invalid API Key')
     return api_key
 
+
 # Usage in routes:
-@router.get("/stocks")
+@router.get('/stocks')
 async def get_stocks(api_key: str = Depends(verify_api_key)):
     # Protected endpoint
     pass
+
 
 # Phase 2: OAuth2/JWT for user management (future)
 ```
@@ -516,7 +523,7 @@ async def get_stocks(api_key: str = Depends(verify_api_key)):
 stock = db.query(StockModel).filter(StockModel.ticker_symbol == ticker).first()
 
 # Good: Parameterized raw SQL
-conn.execute(text("SELECT * FROM stocks WHERE ticker_symbol = :ticker"), {"ticker": ticker})
+conn.execute(text('SELECT * FROM stocks WHERE ticker_symbol = :ticker'), {'ticker': ticker})
 
 # ❌ Bad (NOT found in codebase):
 # conn.execute(f"SELECT * FROM stocks WHERE ticker = '{ticker}'")
@@ -527,7 +534,7 @@ conn.execute(text("SELECT * FROM stocks WHERE ticker_symbol = :ticker"), {"ticke
 **Example:**
 ```python
 # backend/app/routes/stock_data.py line 95
-start = Optional[str] = Query(None, description="Custom start date (YYYY-MM-DD)")
+start = Optional[str] = Query(None, description='Custom start date (YYYY-MM-DD)')
 ```
 
 **Risk:** User could provide malformed dates causing crashes
@@ -537,10 +544,11 @@ start = Optional[str] = Query(None, description="Custom start date (YYYY-MM-DD)"
 from pydantic import validator
 from datetime import datetime
 
+
 class ChartQuery(BaseModel):
     start: Optional[date] = None
     end: Optional[date] = None
-    
+
     @validator('start', 'end')
     def validate_date(cls, v):
         if v and v > date.today():
@@ -602,10 +610,7 @@ for stock in watchlist.stocks:
 # Use eager loading
 from sqlalchemy.orm import joinedload
 
-watchlist = db.query(WatchlistModel)\
-    .options(joinedload(WatchlistModel.stocks))\
-    .filter(...)\
-    .first()
+watchlist = db.query(WatchlistModel).options(joinedload(WatchlistModel.stocks)).filter(...).first()
 ```
 
 #### 6.1.3 🟡 MEDIUM: No Database Indexing on Common Queries
@@ -736,14 +741,15 @@ CACHE_DURATION_HOURS = {
 from redis import Redis
 import pickle
 
+
 class RedisCache:
     def __init__(self):
         self.redis = Redis(host='localhost', port=6379, db=0)
-    
+
     def get(self, key: str):
         data = self.redis.get(key)
         return pickle.loads(data) if data else None
-    
+
     def set(self, key: str, value: Any, ttl_seconds: int):
         self.redis.setex(key, ttl_seconds, pickle.dumps(value))
 ```
@@ -786,10 +792,9 @@ class TechnicalIndicatorConstants:
     BOLLINGER_PERIOD = 20
     BOLLINGER_STD = 2
 
+
 # Usage:
-def calculate_rsi(prices: pd.Series, 
-                 period: int = TechnicalIndicatorConstants.RSI_PERIOD):
-    ...
+def calculate_rsi(prices: pd.Series, period: int = TechnicalIndicatorConstants.RSI_PERIOD): ...
 ```
 
 ### 7.3 JavaScript/React Code Quality ⭐⭐⭐☆☆

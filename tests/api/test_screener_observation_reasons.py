@@ -24,43 +24,51 @@ def test_screener_returns_observation_reasons():
     entry = None
     try:
         # Create a unique watchlist
-        wl_name = f"test-wl-{uuid.uuid4().hex[:8]}"
-        watchlist = Watchlist(name=wl_name, description="Temp test watchlist")
+        wl_name = f'test-wl-{uuid.uuid4().hex[:8]}'
+        watchlist = Watchlist(name=wl_name, description='Temp test watchlist')
         session.add(watchlist)
         session.commit()
         session.refresh(watchlist)
 
         # Create a minimal stock record
-        ticker = f"TST{uuid.uuid4().hex[:4].upper()}"
-        stock = Stock(ticker_symbol=ticker, name="Test Stock for Screener")
+        ticker = f'TST{uuid.uuid4().hex[:4].upper()}'
+        stock = Stock(ticker_symbol=ticker, name='Test Stock for Screener')
         session.add(stock)
         session.commit()
         session.refresh(stock)
 
         # Add a StockInWatchlist entry with observation_reasons
-        reasons = ["fundamentals", "chart_technical"]
-        entry = StockInWatchlist(watchlist_id=watchlist.id, stock_id=stock.id, position=0, observation_reasons=reasons)
+        reasons = ['fundamentals', 'chart_technical']
+        entry = StockInWatchlist(
+            watchlist_id=watchlist.id,
+            stock_id=stock.id,
+            position=0,
+            observation_reasons=reasons,
+        )
         session.add(entry)
         session.commit()
 
         # Now call the filters endpoint
-        resp = client.get("/screener/filters")
+        resp = client.get('/screener/filters')
         assert resp.status_code == 200
         body = resp.json()
         assert isinstance(body, dict)
-        obs = body.get("observation_reasons") or []
+        obs = body.get('observation_reasons') or []
         # Both reasons should be present
         for r in reasons:
             assert r in obs
 
         # Also call the screener run endpoint with the observation_reason filter and ensure our stock appears
-        resp2 = client.get(f"/screener/run?observation_reason={reasons[0]}")
+        resp2 = client.get(f'/screener/run?observation_reason={reasons[0]}')
         assert resp2.status_code == 200
         body2 = resp2.json()
         assert isinstance(body2, dict)
         results = body2.get('results') or []
         # There should be at least one result and one of them should match our ticker
-        assert any((r.get('ticker_symbol') == ticker or r.get('ticker_symbol') == ticker.upper()) for r in results)
+        assert any(
+            (r.get('ticker_symbol') == ticker or r.get('ticker_symbol') == ticker.upper())
+            for r in results
+        )
 
     finally:
         # Cleanup: remove created entries

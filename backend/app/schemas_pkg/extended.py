@@ -5,8 +5,6 @@ from datetime import datetime, date
 from .stocks import Stock
 
 
-
-
 # Stock with data (for detailed view)
 # Extended Stock Data schemas
 class FinancialRatios(BaseModel):
@@ -29,14 +27,12 @@ class FinancialRatios(BaseModel):
     eps: Optional[float] = None
 
 
-
 class CashflowData(BaseModel):
     operating_cashflow: Optional[float] = None
     free_cashflow: Optional[float] = None
     total_cash: Optional[float] = None
     total_debt: Optional[float] = None
     debt_to_equity: Optional[float] = None
-
 
 
 class DividendInfo(BaseModel):
@@ -47,7 +43,6 @@ class DividendInfo(BaseModel):
     ex_dividend_date: Optional[int] = None
     last_dividend_value: Optional[float] = None
     last_dividend_date: Optional[int] = None
-
 
 
 class PriceData(BaseModel):
@@ -62,12 +57,10 @@ class PriceData(BaseModel):
     all_time_low: Optional[float] = None
 
 
-
 class VolumeData(BaseModel):
     volume: Optional[int] = None
     average_volume: Optional[int] = None
     average_volume_10days: Optional[int] = None
-
 
 
 class RiskMetrics(BaseModel):
@@ -76,11 +69,10 @@ class RiskMetrics(BaseModel):
     shares_outstanding: Optional[int] = None
     float_shares: Optional[int] = None
     short_interest: Optional[int] = None  # number of shares short
-    short_ratio: Optional[float] = None   # days to cover
-    short_percent: Optional[float] = None # percent of float shorted
+    short_ratio: Optional[float] = None  # days to cover
+    short_percent: Optional[float] = None  # percent of float shorted
     held_percent_insiders: Optional[float] = None
     held_percent_institutions: Optional[float] = None
-
 
 
 # Schemas for additional yfinance data
@@ -89,11 +81,9 @@ class DividendHistory(BaseModel):
     amount: float
 
 
-
 class SplitHistory(BaseModel):
     date: str
     ratio: float
-
 
 
 class EarningsDate(BaseModel):
@@ -101,7 +91,6 @@ class EarningsDate(BaseModel):
     eps_estimate: Optional[float] = None
     reported_eps: Optional[float] = None
     surprise: Optional[float] = None
-
 
 
 class AnalystRecommendation(BaseModel):
@@ -112,7 +101,6 @@ class AnalystRecommendation(BaseModel):
     action: str
 
 
-
 class PriceTargets(BaseModel):
     current: Optional[float] = None
     low: Optional[float] = None
@@ -121,13 +109,11 @@ class PriceTargets(BaseModel):
     median: Optional[float] = None
 
 
-
 class EarningsEstimate(BaseModel):
     avg: Optional[float] = None
     low: Optional[float] = None
     high: Optional[float] = None
     num_analysts: Optional[int] = None
-
 
 
 class InstitutionalHolder(BaseModel):
@@ -138,7 +124,6 @@ class InstitutionalHolder(BaseModel):
     value: int
 
 
-
 class MutualFundHolder(BaseModel):
     holder: str
     shares: int
@@ -147,11 +132,9 @@ class MutualFundHolder(BaseModel):
     value: int
 
 
-
 class HistoricalData(BaseModel):
     dividends: List[DividendHistory] = []
     splits: List[SplitHistory] = []
-
 
 
 class CalendarData(BaseModel):
@@ -159,21 +142,18 @@ class CalendarData(BaseModel):
     calendar: Dict[str, Any] = {}
 
 
-
 class EarningsBatchRequest(BaseModel):
     stock_ids: List[int] = Field(..., min_length=1)
-
 
 
 class EarningsBatchItem(BaseModel):
     stock_id: int
     ticker_symbol: str
     name: str
-    status: Literal["ok", "not_found", "error"]
+    status: Literal['ok', 'not_found', 'error']
     calendar: Optional[Dict[str, Any]] = None
     timezone: Optional[str] = None
     message: Optional[str] = None
-
 
 
 class EarningsBatchResponse(BaseModel):
@@ -183,19 +163,16 @@ class EarningsBatchResponse(BaseModel):
     failed_count: int
 
 
-
 class AnalystData(BaseModel):
     recommendations: List[AnalystRecommendation] = []
     price_targets: Optional[PriceTargets] = None
     earnings_estimates: Dict[str, EarningsEstimate] = {}
 
 
-
 class HoldersData(BaseModel):
     major_holders: Dict[str, str] = {}
     institutional_holders: List[InstitutionalHolder] = []
     mutualfund_holders: List[MutualFundHolder] = []
-
 
 
 class ExtendedStockData(BaseModel):
@@ -215,7 +192,6 @@ class ExtendedStockData(BaseModel):
     analyst_data: Optional[AnalystData] = None
     holders_data: Optional[HoldersData] = None
     fiscal_year_data: Optional[Dict[str, Any]] = None
-
 
 
 class StockWithExtendedData(Stock):

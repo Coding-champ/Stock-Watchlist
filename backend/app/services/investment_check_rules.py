@@ -11,13 +11,23 @@ from typing import Any, Dict, Optional
 
 
 STEP_RULES: Dict[str, Dict[str, Optional[float]]] = {
-    "chart": {"sma": None, "rsi": None, "macd": None, "bollinger": None},
-    "fundamentals": {"revenue": None, "profit_margin": None, "roe": None, "debt_to_equity": None},
-    "stock_metrics": {"pe_ratio": None, "market_cap": None, "beta": None, "volume": None},
-    "peer_market": {"benchmark_outperformance": None, "peer_rank": None},
-    "seasonality": {"current_month_return": None},
-    "dependent_assets": {"max_correlation": None},
-    "allocation": {"max_position_weight": None, "max_sector_weight": None},
+    'chart': {'sma': None, 'rsi': None, 'macd': None, 'bollinger': None},
+    'fundamentals': {
+        'revenue': None,
+        'profit_margin': None,
+        'roe': None,
+        'debt_to_equity': None,
+    },
+    'stock_metrics': {
+        'pe_ratio': None,
+        'market_cap': None,
+        'beta': None,
+        'volume': None,
+    },
+    'peer_market': {'benchmark_outperformance': None, 'peer_rank': None},
+    'seasonality': {'current_month_return': None},
+    'dependent_assets': {'max_correlation': None},
+    'allocation': {'max_position_weight': None, 'max_sector_weight': None},
 }
 
 
@@ -32,19 +42,19 @@ def evaluate_step(step: str, data: Dict[str, Any]) -> Dict[str, Any]:
     pending = [name for name, threshold in criteria.items() if threshold is None]
     if pending:
         return {
-            "status": "not_evaluated",
-            "criteria": criteria,
-            "pending_thresholds": pending,
-            "reason": "Schwellenwerte sind noch nicht konfiguriert.",
+            'status': 'not_evaluated',
+            'criteria': criteria,
+            'pending_thresholds': pending,
+            'reason': 'Schwellenwerte sind noch nicht konfiguriert.',
         }
 
     # This branch is deliberately defensive for the later threshold phase.
     # Criteria must be implemented centrally before a pass/fail status is used.
     return {
-        "status": "not_evaluated",
-        "criteria": criteria,
-        "pending_thresholds": [],
-        "reason": "Regel ist noch nicht implementiert.",
+        'status': 'not_evaluated',
+        'criteria': criteria,
+        'pending_thresholds': [],
+        'reason': 'Regel ist noch nicht implementiert.',
     }
 
 
@@ -52,8 +62,8 @@ def evaluate_all(data_by_step: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str,
     return {
         step: {
             **evaluate_step(step, data),
-            "data": data,
-            "data_available": bool(data),
+            'data': data,
+            'data_available': bool(data),
         }
         for step, data in data_by_step.items()
     }

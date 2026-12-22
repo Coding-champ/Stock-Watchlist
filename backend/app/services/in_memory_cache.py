@@ -10,19 +10,17 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+
 class SimpleCache:
     def __init__(self, max_size: int = 1000):
         if max_size < 1:
-            raise ValueError("max_size must be greater than zero")
+            raise ValueError('max_size must be greater than zero')
         self._cache: OrderedDict[str, Tuple[Any, float]] = OrderedDict()
         self._max_size = max_size
         self._lock = RLock()
 
     def _remove_expired(self, now: float) -> None:
-        expired_keys = [
-            key for key, (_, expire_time) in self._cache.items()
-            if expire_time <= now
-        ]
+        expired_keys = [key for key, (_, expire_time) in self._cache.items() if expire_time <= now]
         for key in expired_keys:
             del self._cache[key]
 
@@ -55,19 +53,26 @@ class SimpleCache:
                 del self._cache[key]
             return len(matching_keys)
 
+
 cache_service = SimpleCache()
 
 # Chart/Indicator/Comparison cache helpers
 
-def get_chart_cache_key(ticker: str, period: str, interval: str, include_earnings: bool = False) -> str:
-    return f"chart:{ticker}:{period}:{interval}:earnings={int(include_earnings)}"
+
+def get_chart_cache_key(
+    ticker: str, period: str, interval: str, include_earnings: bool = False
+) -> str:
+    return f'chart:{ticker}:{period}:{interval}:earnings={int(include_earnings)}'
+
 
 def get_indicators_cache_key(ticker: str, period: str, indicators: str) -> str:
-    return f"indicators:{ticker}:{period}:{indicators}"
+    return f'indicators:{ticker}:{period}:{indicators}'
+
 
 def get_comparison_cache_key(tickers: list, period: str) -> str:
-    tickers_str = ",".join(sorted(tickers))
-    return f"comparison:{tickers_str}:{period}"
+    tickers_str = ','.join(sorted(tickers))
+    return f'comparison:{tickers_str}:{period}'
+
 
 def cache_chart_data(
     ticker: str,
@@ -75,38 +80,41 @@ def cache_chart_data(
     interval: str,
     data: Any,
     ttl: int = 1800,
-    include_earnings: bool = False
+    include_earnings: bool = False,
 ):
     cache_key = get_chart_cache_key(ticker, period, interval, include_earnings)
     cache_service.set(cache_key, data, ttl=ttl)
 
+
 def get_cached_chart_data(
-    ticker: str,
-    period: str,
-    interval: str,
-    include_earnings: bool = False
+    ticker: str, period: str, interval: str, include_earnings: bool = False
 ) -> Optional[Any]:
     cache_key = get_chart_cache_key(ticker, period, interval, include_earnings)
     return cache_service.get(cache_key)
 
+
 def cache_indicators(ticker: str, period: str, indicators: list, data: Any, ttl: int = 1800):
-    indicators_str = ",".join(sorted(indicators))
+    indicators_str = ','.join(sorted(indicators))
     cache_key = get_indicators_cache_key(ticker, period, indicators_str)
     cache_service.set(cache_key, data, ttl=ttl)
 
+
 def get_cached_indicators(ticker: str, period: str, indicators: list) -> Optional[Any]:
-    indicators_str = ",".join(sorted(indicators))
+    indicators_str = ','.join(sorted(indicators))
     cache_key = get_indicators_cache_key(ticker, period, indicators_str)
     return cache_service.get(cache_key)
+
 
 def cache_comparison_data(tickers: list, period: str, data: Any, ttl: int = 1800):
     cache_key = get_comparison_cache_key(tickers, period)
     cache_service.set(cache_key, data, ttl=ttl)
 
+
 def get_cached_comparison_data(tickers: list, period: str) -> Optional[Any]:
     cache_key = get_comparison_cache_key(tickers, period)
     return cache_service.get(cache_key)
 
+
 def invalidate_chart_cache(ticker: str):
-    removed = cache_service.delete_prefix(f"chart:{ticker}:")
-    logger.info("Invalidated %s chart cache entries for %s", removed, ticker)
+    removed = cache_service.delete_prefix(f'chart:{ticker}:')
+    logger.info('Invalidated %s chart cache entries for %s', removed, ticker)

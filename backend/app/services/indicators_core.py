@@ -7,8 +7,10 @@ import pandas as pd
 import numpy as np
 from typing import Optional, Union
 
+
 def calculate_sma(series: Union[pd.Series, list], window: int) -> pd.Series:
     return pd.Series(series).rolling(window=window, min_periods=window).mean()
+
 
 def calculate_rsi(series: Union[pd.Series, list], period: int = 14) -> pd.Series:
     series = pd.Series(series)
@@ -21,30 +23,28 @@ def calculate_rsi(series: Union[pd.Series, list], period: int = 14) -> pd.Series
     rsi = 100 - (100 / (1 + rs))
     return rsi
 
-def calculate_macd(series: Union[pd.Series, list], fast: int = 12, slow: int = 26, signal: int = 9) -> pd.DataFrame:
+
+def calculate_macd(
+    series: Union[pd.Series, list], fast: int = 12, slow: int = 26, signal: int = 9
+) -> pd.DataFrame:
     series = pd.Series(series)
     ema_fast = series.ewm(span=fast, min_periods=fast).mean()
     ema_slow = series.ewm(span=slow, min_periods=slow).mean()
     macd = ema_fast - ema_slow
     signal_line = macd.ewm(span=signal, min_periods=signal).mean()
     hist = macd - signal_line
-    return pd.DataFrame({
-        'macd': macd,
-        'signal': signal_line,
-        'hist': hist
-    })
+    return pd.DataFrame({'macd': macd, 'signal': signal_line, 'hist': hist})
 
-def calculate_bollinger_bands(series: Union[pd.Series, list], window: int = 20, num_std: float = 2.0) -> pd.DataFrame:
+
+def calculate_bollinger_bands(
+    series: Union[pd.Series, list], window: int = 20, num_std: float = 2.0
+) -> pd.DataFrame:
     series = pd.Series(series)
     sma = series.rolling(window=window, min_periods=window).mean()
     std = series.rolling(window=window, min_periods=window).std()
     upper_band = sma + (std * num_std)
     lower_band = sma - (std * num_std)
-    return pd.DataFrame({
-        'sma': sma,
-        'upper': upper_band,
-        'lower': lower_band
-    })
+    return pd.DataFrame({'sma': sma, 'upper': upper_band, 'lower': lower_band})
 
 
 def calculate_stochastic(
@@ -53,11 +53,11 @@ def calculate_stochastic(
     close: Union[pd.Series, list],
     period: int = 14,
     smooth_k: int = 3,
-    smooth_d: int = 3
+    smooth_d: int = 3,
 ) -> pd.DataFrame:
     """
     Berechnet Stochastic Oscillator (%K und %D).
-    
+
     Args:
         high: High prices
         low: Low prices
@@ -65,32 +65,29 @@ def calculate_stochastic(
         period: Lookback period for %K (default: 14)
         smooth_k: Smoothing period for %K (default: 3)
         smooth_d: Smoothing period for %D (default: 3)
-        
+
     Returns:
         DataFrame with columns 'k_percent' and 'd_percent'
     """
     high_s = pd.Series(high)
     low_s = pd.Series(low)
     close_s = pd.Series(close)
-    
+
     # Calculate raw %K
     lowest_low = low_s.rolling(window=period, min_periods=period).min()
     highest_high = high_s.rolling(window=period, min_periods=period).max()
     k_raw = 100 * ((close_s - lowest_low) / (highest_high - lowest_low))
-    
+
     # Apply smoothing to %K
     if smooth_k > 1:
         k_percent = calculate_sma(k_raw, smooth_k)
     else:
         k_percent = k_raw
-    
+
     # Calculate %D (signal line)
     d_percent = calculate_sma(k_percent, smooth_d)
-    
-    return pd.DataFrame({
-        'k_percent': k_percent,
-        'd_percent': d_percent
-    })
+
+    return pd.DataFrame({'k_percent': k_percent, 'd_percent': d_percent})
 
 
 def calculate_ichimoku(
@@ -100,7 +97,7 @@ def calculate_ichimoku(
     conversion: int = 9,
     base: int = 26,
     span_b: int = 52,
-    displacement: int = 26
+    displacement: int = 26,
 ) -> pd.DataFrame:
     """
     Berechnet die Ichimoku-Komponenten.
@@ -139,10 +136,12 @@ def calculate_ichimoku(
     # Chikou Span: close shifted backward by displacement (plotted to the left)
     chikou = close_s.shift(periods=-displacement)
 
-    return pd.DataFrame({
-        'conversion': conversion_line,
-        'base': base_line,
-        'span_a': span_a,
-        'span_b': span_b_line,
-        'chikou': chikou
-    })
+    return pd.DataFrame(
+        {
+            'conversion': conversion_line,
+            'base': base_line,
+            'span_a': span_a,
+            'span_b': span_b_line,
+            'chikou': chikou,
+        }
+    )

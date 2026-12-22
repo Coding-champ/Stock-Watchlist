@@ -23,11 +23,11 @@ _OVERLAP_DAYS = 7
 
 class AssetPriceService:
     """Base service for managing asset price data across all asset types"""
-    
+
     def __init__(self, db: Session):
         self.db = db
         self.market_data = get_market_data_orchestrator()
-    
+
     def _stored_date_range(
         self, ticker_symbol: str, asset_type: AssetType
     ) -> Tuple[Optional[date], Optional[date]]:
@@ -51,8 +51,8 @@ class AssetPriceService:
         self,
         ticker_symbol: str,
         asset_type: AssetType,
-        period: str = "max",
-        interval: str = "1d",
+        period: str = 'max',
+        interval: str = '1d',
         force_refresh: bool = False,
     ) -> Dict[str, Any]:
         """
@@ -77,7 +77,9 @@ class AssetPriceService:
             Dict with status and count of records saved
         """
         try:
-            logger.info(f"Loading price data for {ticker_symbol} ({asset_type.value}, period={period})")
+            logger.info(
+                f'Loading price data for {ticker_symbol} ({asset_type.value}, period={period})'
+            )
 
             stored_start, stored_end = (None, None)
             if not force_refresh:
@@ -112,8 +114,10 @@ class AssetPriceService:
                 # Head: for bounded periods, bars before the earliest stored
                 # date that fall inside the requested window. "max"/"ytd"
                 # have no earlier bound to fill.
-                if period not in ("max", "ytd") and stored_start is not None:
-                    from backend.app.services.yfinance.price_periods import period_to_days
+                if period not in ('max', 'ytd') and stored_start is not None:
+                    from backend.app.services.yfinance.price_periods import (
+                        period_to_days,
+                    )
 
                     window_start = date.today() - timedelta(days=period_to_days(period))
                     if window_start < stored_start:
@@ -122,25 +126,29 @@ class AssetPriceService:
                             _fetch(start=window_start.isoformat(), end=head_end.isoformat())
                         )
 
-            hist_data = pd.concat([f for f in frames if f is not None and not f.empty]) if frames else pd.DataFrame()
+            hist_data = (
+                pd.concat([f for f in frames if f is not None and not f.empty])
+                if frames
+                else pd.DataFrame()
+            )
             if not hist_data.empty:
-                hist_data = hist_data[~hist_data.index.duplicated(keep="last")].sort_index()
+                hist_data = hist_data[~hist_data.index.duplicated(keep='last')].sort_index()
 
             if hist_data.empty:
                 if stored_end is not None and fetched_any:
                     logger.info(
-                        f"No new price data for {ticker_symbol} (stored up to {stored_end})"
+                        f'No new price data for {ticker_symbol} (stored up to {stored_end})'
                     )
                     return {
-                        "success": True,
-                        "count": 0,
-                        "date_range": {
-                            "start": stored_start.isoformat() if stored_start else None,
-                            "end": stored_end.isoformat() if stored_end else None,
+                        'success': True,
+                        'count': 0,
+                        'date_range': {
+                            'start': stored_start.isoformat() if stored_start else None,
+                            'end': stored_end.isoformat() if stored_end else None,
                         },
                     }
-                logger.warning(f"No price data available for {ticker_symbol}")
-                return {"success": False, "error": "No data available", "count": 0}
+                logger.warning(f'No price data available for {ticker_symbol}')
+                return {'success': False, 'error': 'No data available', 'count': 0}
 
             # Save data to database
             records_saved = self._save_price_data(
@@ -148,42 +156,46 @@ class AssetPriceService:
                 asset_type=asset_type,
                 hist_data=hist_data,
                 exchange=exchange,
-                currency=currency
+                currency=currency,
             )
 
-            logger.info(f"Saved {records_saved} price records for {ticker_symbol}")
+            logger.info(f'Saved {records_saved} price records for {ticker_symbol}')
 
             return {
-                "success": True,
-                "count": records_saved,
-                "date_range": {
-                    "start": hist_data.index.min().strftime("%Y-%m-%d") if not hist_data.empty else None,
-                    "end": hist_data.index.max().strftime("%Y-%m-%d") if not hist_data.empty else None
-                }
+                'success': True,
+                'count': records_saved,
+                'date_range': {
+                    'start': hist_data.index.min().strftime('%Y-%m-%d')
+                    if not hist_data.empty
+                    else None,
+                    'end': hist_data.index.max().strftime('%Y-%m-%d')
+                    if not hist_data.empty
+                    else None,
+                },
             }
 
         except Exception as e:
-            logger.exception(f"Error loading price data for {ticker_symbol}: {e}")
-            return {"success": False, "error": "Failed to load price data", "count": 0}
-    
+            logger.exception(f'Error loading price data for {ticker_symbol}: {e}')
+            return {'success': False, 'error': 'Failed to load price data', 'count': 0}
+
     def _save_price_data(
         self,
         ticker_symbol: str,
         asset_type: AssetType,
         hist_data: pd.DataFrame,
         exchange: Optional[str] = None,
-        currency: Optional[str] = None
+        currency: Optional[str] = None,
     ) -> int:
         """
         Save price data to asset_price_data table (batch upsert)
-        
+
         Args:
             ticker_symbol: Ticker symbol
             asset_type: AssetType enum
             hist_data: DataFrame from yfinance with OHLCV data
             exchange: Exchange name (optional)
             currency: Currency code (optional)
-        
+
         Returns:
             Number of records saved
         """
@@ -191,20 +203,20 @@ class AssetPriceService:
 
         # Load existing rows for the fetched window in one query instead of
         # one SELECT per bar.
-        fetched_dates = [
-            d.date() if isinstance(d, pd.Timestamp) else d for d in hist_data.index
-        ]
+        fetched_dates = [d.date() if isinstance(d, pd.Timestamp) else d for d in hist_data.index]
         existing_by_date = {}
         if fetched_dates:
             existing_by_date = {
                 r.date: r
-                for r in self.db.query(AssetPriceData).filter(
+                for r in self.db.query(AssetPriceData)
+                .filter(
                     and_(
                         AssetPriceData.asset_type == asset_type,
                         AssetPriceData.ticker_symbol == ticker_symbol,
                         AssetPriceData.date.in_(fetched_dates),
                     )
-                ).all()
+                )
+                .all()
             }
 
         for date_val, row in hist_data.iterrows():
@@ -215,7 +227,7 @@ class AssetPriceService:
                 date_obj = date_val
 
             existing = existing_by_date.get(date_obj)
-            
+
             # Prepare data (handle NaN values)
             open_val = None if pd.isna(row.get('Open')) else float(row['Open'])
             high_val = None if pd.isna(row.get('High')) else float(row['High'])
@@ -225,10 +237,10 @@ class AssetPriceService:
             adj_close_val = None if pd.isna(row.get('Adj Close')) else float(row['Adj Close'])
             dividends_val = None if pd.isna(row.get('Dividends')) else float(row['Dividends'])
             splits_val = None if pd.isna(row.get('Stock Splits')) else float(row['Stock Splits'])
-            
+
             if close_val is None:
                 continue  # Skip rows without close price
-            
+
             if existing:
                 # Update existing record
                 existing.open = open_val
@@ -256,50 +268,50 @@ class AssetPriceService:
                     dividends=dividends_val or 0.0,
                     stock_splits=splits_val,
                     exchange=exchange,
-                    currency=currency
+                    currency=currency,
                 )
                 self.db.add(price_record)
-            
+
             records_saved += 1
-        
+
         self.db.commit()
         return records_saved
-    
+
     def get_price_data(
         self,
         ticker_symbol: str,
         asset_type: AssetType,
         start_date: Optional[date] = None,
         end_date: Optional[date] = None,
-        limit: Optional[int] = None
+        limit: Optional[int] = None,
     ) -> List[AssetPriceData]:
         """
         Retrieve price data from database
-        
+
         Args:
             ticker_symbol: Ticker symbol
             asset_type: AssetType enum
             start_date: Start date (optional)
             end_date: End date (optional)
             limit: Maximum number of records (optional)
-        
+
         Returns:
             List of AssetPriceData records
         """
         query = self.db.query(AssetPriceData).filter(
             and_(
                 AssetPriceData.asset_type == asset_type,
-                AssetPriceData.ticker_symbol == ticker_symbol
+                AssetPriceData.ticker_symbol == ticker_symbol,
             )
         )
-        
+
         if start_date:
             query = query.filter(AssetPriceData.date >= start_date)
         if end_date:
             query = query.filter(AssetPriceData.date <= end_date)
-        
+
         query = query.order_by(desc(AssetPriceData.date))
-        
+
         if limit:
             query = query.limit(limit)
 
@@ -345,64 +357,66 @@ class AssetPriceService:
             )
             for r in stock_rows
         ]
-    
+
     def get_latest_price(
-        self,
-        ticker_symbol: str,
-        asset_type: AssetType
+        self, ticker_symbol: str, asset_type: AssetType
     ) -> Optional[AssetPriceData]:
         """
         Get the most recent price record
-        
+
         Args:
             ticker_symbol: Ticker symbol
             asset_type: AssetType enum
-        
+
         Returns:
             Most recent AssetPriceData record or None
         """
-        record = self.db.query(AssetPriceData).filter(
-            and_(
-                AssetPriceData.asset_type == asset_type,
-                AssetPriceData.ticker_symbol == ticker_symbol
+        record = (
+            self.db.query(AssetPriceData)
+            .filter(
+                and_(
+                    AssetPriceData.asset_type == asset_type,
+                    AssetPriceData.ticker_symbol == ticker_symbol,
+                )
             )
-        ).order_by(desc(AssetPriceData.date)).first()
+            .order_by(desc(AssetPriceData.date))
+            .first()
+        )
 
         if record or asset_type != AssetType.STOCK:
             return record
 
         # Fallback to legacy stock_price_data
         legacy = self.get_price_data(
-            ticker_symbol=ticker_symbol,
-            asset_type=AssetType.STOCK,
-            limit=1
+            ticker_symbol=ticker_symbol, asset_type=AssetType.STOCK, limit=1
         )
         return legacy[0] if legacy else None
-    
+
     def get_price_on_date(
-        self,
-        ticker_symbol: str,
-        asset_type: AssetType,
-        target_date: date
+        self, ticker_symbol: str, asset_type: AssetType, target_date: date
     ) -> Optional[AssetPriceData]:
         """
         Get price data for a specific date
-        
+
         Args:
             ticker_symbol: Ticker symbol
             asset_type: AssetType enum
             target_date: Target date
-        
+
         Returns:
             AssetPriceData record or None
         """
-        record = self.db.query(AssetPriceData).filter(
-            and_(
-                AssetPriceData.asset_type == asset_type,
-                AssetPriceData.ticker_symbol == ticker_symbol,
-                AssetPriceData.date == target_date
+        record = (
+            self.db.query(AssetPriceData)
+            .filter(
+                and_(
+                    AssetPriceData.asset_type == asset_type,
+                    AssetPriceData.ticker_symbol == ticker_symbol,
+                    AssetPriceData.date == target_date,
+                )
             )
-        ).first()
+            .first()
+        )
 
         if record or asset_type != AssetType.STOCK:
             return record
@@ -440,40 +454,40 @@ class AssetPriceService:
             exchange=legacy_row.exchange,
             currency=legacy_row.currency,
         )
-    
+
     def delete_price_data(
         self,
         ticker_symbol: str,
         asset_type: AssetType,
         start_date: Optional[date] = None,
-        end_date: Optional[date] = None
+        end_date: Optional[date] = None,
     ) -> int:
         """
         Delete price data for a ticker symbol
-        
+
         Args:
             ticker_symbol: Ticker symbol
             asset_type: AssetType enum
             start_date: Start date (optional, deletes all if not specified)
             end_date: End date (optional)
-        
+
         Returns:
             Number of records deleted
         """
         query = self.db.query(AssetPriceData).filter(
             and_(
                 AssetPriceData.asset_type == asset_type,
-                AssetPriceData.ticker_symbol == ticker_symbol
+                AssetPriceData.ticker_symbol == ticker_symbol,
             )
         )
-        
+
         if start_date:
             query = query.filter(AssetPriceData.date >= start_date)
         if end_date:
             query = query.filter(AssetPriceData.date <= end_date)
-        
+
         count = query.count()
         query.delete(synchronize_session=False)
         self.db.commit()
-        
+
         return count

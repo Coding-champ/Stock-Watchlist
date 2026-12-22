@@ -15,12 +15,12 @@ from backend.app.database import Base
 from backend.app.database import get_db
 from backend.app.models import Watchlist as WatchlistModel, Stock as StockModel
 
-SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test_short_interest.db"
-test_engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={"check_same_thread": False})
+SQLALCHEMY_TEST_DATABASE_URL = 'sqlite:///./test_short_interest.db'
+test_engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={'check_same_thread': False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope='module')
 def test_db():
     Base.metadata.create_all(bind=test_engine)
     yield
@@ -53,14 +53,14 @@ def client(db_session):
 
 @pytest.fixture
 def sample_stock(db_session):
-    wl = WatchlistModel(name="Short Test WL", description="test")
+    wl = WatchlistModel(name='Short Test WL', description='test')
     db_session.add(wl)
     db_session.commit()
 
     stock = StockModel(
-        ticker_symbol="AAPL",
-        name="Apple Inc.",
-        isin="US0378331005",
+        ticker_symbol='AAPL',
+        name='Apple Inc.',
+        isin='US0378331005',
     )
     db_session.add(stock)
     db_session.commit()
@@ -69,21 +69,19 @@ def sample_stock(db_session):
 
 def test_short_interest_exposed_in_extended_data(client, sample_stock):
     extended = {
-        "extended_data": {
-            "business_summary": "Test",
-            "sharesShort": 5000000,
-            "shortRatio": 3.5,
-            "risk_metrics": {
-                "beta": 1.1
-            }
+        'extended_data': {
+            'business_summary': 'Test',
+            'sharesShort': 5000000,
+            'shortRatio': 3.5,
+            'risk_metrics': {'beta': 1.1},
         }
     }
 
     patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
-        resp = client.get(f"/api/stocks/{sample_stock.id}/detailed")
+        resp = client.get(f'/api/stocks/{sample_stock.id}/detailed')
         if resp.status_code == 404:
-            resp = client.get(f"/stocks/{sample_stock.id}/detailed")
+            resp = client.get(f'/stocks/{sample_stock.id}/detailed')
 
         assert resp.status_code == 200
         data = resp.json()
@@ -95,12 +93,12 @@ def test_short_interest_exposed_in_extended_data(client, sample_stock):
 
 def test_short_interest_exposed_in_detailed(client, sample_stock):
     # Patch cache getter to return sharesShort and shortRatio at top-level
-    extended = {"extended_data": {"sharesShort": 123456, "shortRatio": 5.2}}
+    extended = {'extended_data': {'sharesShort': 123456, 'shortRatio': 5.2}}
     patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
-        resp = client.get(f"/api/stocks/{sample_stock.id}/detailed")
+        resp = client.get(f'/api/stocks/{sample_stock.id}/detailed')
         if resp.status_code == 404:
-            resp = client.get(f"/stocks/{sample_stock.id}/detailed")
+            resp = client.get(f'/stocks/{sample_stock.id}/detailed')
 
         assert resp.status_code == 200
         data = resp.json()
@@ -108,4 +106,6 @@ def test_short_interest_exposed_in_detailed(client, sample_stock):
         rm = data.get('extended_data', {}).get('risk_metrics', {})
         assert rm.get('short_interest') == 123456
         assert abs(rm.get('short_ratio') - 5.2) < 1e-6
+
+
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)

@@ -278,11 +278,8 @@ const handleRecalculateWeights = async () => {
 Könnte einen Endpoint geben, der alle Indices gleichzeitig aktualisiert:
 
 ```python
-@router.post("/recalculate-all-weights")
-def recalculate_all_weights(
-    method: str = "market_cap",
-    db: Session = Depends(get_db)
-):
+@router.post('/recalculate-all-weights')
+def recalculate_all_weights(method: str = 'market_cap', db: Session = Depends(get_db)):
     # Update alle Indices in einer Transaktion
     pass
 ```
@@ -293,6 +290,7 @@ def recalculate_all_weights(
 
 ```python
 from backend.app.services.index_constituent_service import IndexConstituentService
+
 service = IndexConstituentService(db)
 print(service.import_constituents_from_csv.__code__.co_varnames)
 # Output: ('self', 'index_id', 'csv_file_path', 'replace_existing', 'auto_calculate_weights', 'weight_method')

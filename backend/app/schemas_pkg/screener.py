@@ -3,8 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 class ScreenerResultItem(BaseModel):
     id: int
     ticker_symbol: str
@@ -25,7 +23,6 @@ class ScreenerResultItem(BaseModel):
     ti_stoch_k: Optional[float] = None
 
 
-
 class ScreenerRunResponse(BaseModel):
     total: int
     page: int
@@ -33,7 +30,6 @@ class ScreenerRunResponse(BaseModel):
     results: List[ScreenerResultItem]
     sort: str
     order: str
-
 
 
 class ScreenerFiltersResponse(BaseModel):

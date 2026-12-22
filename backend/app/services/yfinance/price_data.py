@@ -12,7 +12,11 @@ from typing import Any, Dict, List, Optional
 import pandas as pd
 
 from .price_fast_data import get_extended_stock_data, get_fast_stock_data
-from .price_indicators import apply_visible_cutoff, collect_chart_events, compute_chart_indicators
+from .price_indicators import (
+    apply_visible_cutoff,
+    collect_chart_events,
+    compute_chart_indicators,
+)
 from .price_loading import load_chart_history, load_history_frame
 from .price_periods import (
     estimate_required_warmup_bars as _estimate_required_warmup_bars,
@@ -23,12 +27,16 @@ from .price_periods import (
 from .price_periods import (
     period_to_days as _period_to_days,
 )
-from .price_serialization import build_chart_payload, build_chart_points, build_intraday_payload
+from .price_serialization import (
+    build_chart_payload,
+    build_chart_points,
+    build_intraday_payload,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def get_historical_prices(ticker_symbol: str, period: str = "1y") -> Optional[pd.DataFrame]:
+def get_historical_prices(ticker_symbol: str, period: str = '1y') -> Optional[pd.DataFrame]:
     """
     Get historical price data for a stock.
 
@@ -44,14 +52,14 @@ def get_historical_prices(ticker_symbol: str, period: str = "1y") -> Optional[pd
 
 def get_chart_data(
     ticker_symbol: str,
-    period: str = "1y",
-    interval: str = "1d",
+    period: str = '1y',
+    interval: str = '1d',
     indicators: List[str] = None,
     start: Optional[str] = None,
     end: Optional[str] = None,
     include_dividends: bool = False,
     include_volume: bool = True,
-    include_earnings: bool = False
+    include_earnings: bool = False,
 ) -> Optional[Dict[str, Any]]:
     """
     Get comprehensive chart data including price history and technical indicators.
@@ -82,7 +90,7 @@ def get_chart_data(
         )
 
         if hist is None or hist.empty:
-            logger.warning("No chart data found for %s", ticker_symbol)
+            logger.warning('No chart data found for %s', ticker_symbol)
             return None
 
         indicators_result = compute_chart_indicators(hist, indicators, include_volume)
@@ -112,7 +120,7 @@ def get_chart_data(
         )
 
     except Exception as e:
-        logger.error("Error fetching chart data for %s: %s", ticker_symbol, e)
+        logger.error('Error fetching chart data for %s: %s', ticker_symbol, e)
         return None
 
 
@@ -130,41 +138,41 @@ def get_intraday_chart_data(ticker_symbol: str, days: int = 1) -> Optional[Dict[
     try:
         hist = load_history_frame(
             ticker_symbol,
-            period=f"{days}d",
+            period=f'{days}d',
             interval=_intraday_interval_for_days(days),
         )
         if hist is None or hist.empty:
-            logger.warning("No intraday data found for %s", ticker_symbol)
+            logger.warning('No intraday data found for %s', ticker_symbol)
             return None
         return build_intraday_payload(ticker_symbol, days, hist)
     except Exception as e:
-        logger.error("Error fetching intraday chart data for %s: %s", ticker_symbol, e)
+        logger.error('Error fetching intraday chart data for %s: %s', ticker_symbol, e)
         return None
 
 
 def _intraday_interval_for_days(days: int) -> str:
     if days <= 1:
-        return "1m"
+        return '1m'
     if days <= 2:
-        return "2m"
+        return '2m'
     if days <= 5:
-        return "5m"
+        return '5m'
     if days <= 15:
-        return "15m"
+        return '15m'
     if days <= 30:
-        return "30m"
+        return '30m'
     if days <= 60:
-        return "60m"
-    return "90m"
+        return '60m'
+    return '90m'
 
 
 __all__ = [
-    "_estimate_required_warmup_bars",
-    "_period_to_days",
-    "_period_for_days",
-    "get_fast_stock_data",
-    "get_extended_stock_data",
-    "get_historical_prices",
-    "get_chart_data",
-    "get_intraday_chart_data",
+    '_estimate_required_warmup_bars',
+    '_period_to_days',
+    '_period_for_days',
+    'get_fast_stock_data',
+    'get_extended_stock_data',
+    'get_historical_prices',
+    'get_chart_data',
+    'get_intraday_chart_data',
 ]

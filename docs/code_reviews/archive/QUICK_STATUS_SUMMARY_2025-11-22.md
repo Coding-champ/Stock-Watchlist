@@ -156,7 +156,7 @@ Die folgenden Statusangaben geben den Stand vom 22. November 2025 wieder und sin
 
 1. **CORS Konfiguration** - KEINE VERBESSERUNG
    ```python
-   allow_origins=["*"]  # ⚠️ IMMER NOCH UNSICHER!
+   allow_origins = ['*']  # ⚠️ IMMER NOCH UNSICHER!
    ```
    - **CVSS Score:** 8.6 (HIGH)
    - **Aufwand:** 2 Stunden

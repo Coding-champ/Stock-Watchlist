@@ -17,7 +17,7 @@ class ProviderRegistry:
         try:
             return self._providers[asset_type]
         except KeyError as exc:
-            raise LookupError(f"No market data provider registered for {asset_type.value}") from exc
+            raise LookupError(f'No market data provider registered for {asset_type.value}') from exc
 
     def all(self) -> Iterable[MarketDataProvider]:
         return tuple(self._providers.values())

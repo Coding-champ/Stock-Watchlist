@@ -33,9 +33,10 @@ class ChartDataService:
         start: Optional[str],
         end: Optional[str],
         indicators: Optional[list] = None,
-        include_earnings: bool = False
+        include_earnings: bool = False,
     ) -> Dict[str, Any]:
         from backend.app.services.chart_core import get_chart_with_indicators
+
         stock = self._get_stock(stock_id)
         ticker = stock.ticker_symbol
         use_cache = not start and not end
@@ -44,10 +45,12 @@ class ChartDataService:
             try:
                 cached_data = get_cached_chart_data(ticker, period, interval, include_earnings)
                 if cached_data:
-                    self._logger.debug(f"Using cached chart data for {ticker} ({period}/{interval})")
+                    self._logger.debug(
+                        f'Using cached chart data for {ticker} ({period}/{interval})'
+                    )
                     return cached_data
             except Exception as exc:
-                self._logger.warning(f"Failed to retrieve cached chart data: {exc}")
+                self._logger.warning(f'Failed to retrieve cached chart data: {exc}')
 
         try:
             chart_data = get_chart_with_indicators(
@@ -58,17 +61,17 @@ class ChartDataService:
                 include_earnings=include_earnings,
                 start=start,
                 end=end,
-                indicators=indicators
+                indicators=indicators,
             )
         except Exception as exc:
-            self._logger.error(f"Error fetching chart data for {ticker}: {exc}")
-            raise ChartDataServiceError(500, f"Failed to fetch chart data: {exc}") from exc
+            self._logger.error(f'Error fetching chart data for {ticker}: {exc}')
+            raise ChartDataServiceError(500, f'Failed to fetch chart data: {exc}') from exc
 
         if not chart_data:
-            raise ChartDataServiceError(404, f"No chart data found for {ticker}")
+            raise ChartDataServiceError(404, f'No chart data found for {ticker}')
 
         if use_cache:
-            ttl = 1800 if interval in ["1m", "5m", "15m", "30m"] else 3600
+            ttl = 1800 if interval in ['1m', '5m', '15m', '30m'] else 3600
             try:
                 cache_chart_data(
                     ticker,
@@ -76,21 +79,21 @@ class ChartDataService:
                     interval,
                     chart_data,
                     ttl=ttl,
-                    include_earnings=include_earnings
+                    include_earnings=include_earnings,
                 )
             except Exception as exc:
-                self._logger.warning(f"Failed to cache chart data: {exc}")
+                self._logger.warning(f'Failed to cache chart data: {exc}')
 
         return chart_data
 
     def get_intraday_chart(self, stock_id: int, days: int) -> Dict[str, Any]:
         stock = self._get_stock(stock_id)
         period_map = {
-            1: ("1d", "5m"),
-            2: ("2d", "5m"),
-            5: ("5d", "5m"),
+            1: ('1d', '5m'),
+            2: ('2d', '5m'),
+            5: ('5d', '5m'),
         }
-        period, interval = period_map.get(days, ("1d", "5m"))
+        period, interval = period_map.get(days, ('1d', '5m'))
 
         try:
             chart_data = get_chart_data(
@@ -101,10 +104,10 @@ class ChartDataService:
                 include_volume=True,
             )
         except Exception as exc:
-            self._logger.error(f"Error fetching intraday data for {stock.ticker_symbol}: {exc}")
-            raise ChartDataServiceError(500, f"Failed to fetch intraday data: {exc}") from exc
+            self._logger.error(f'Error fetching intraday data for {stock.ticker_symbol}: {exc}')
+            raise ChartDataServiceError(500, f'Failed to fetch intraday data: {exc}') from exc
 
         if not chart_data:
-            raise ChartDataServiceError(404, f"No intraday data found for {stock.ticker_symbol}")
+            raise ChartDataServiceError(404, f'No intraday data found for {stock.ticker_symbol}')
 
         return chart_data

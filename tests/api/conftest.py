@@ -4,6 +4,7 @@ Every test runs inside a transaction that is rolled back afterwards, so service
 code may call ``commit()`` freely. Outbound network access (yfinance) is
 blocked; tests that need market data patch the service function they use.
 """
+
 import os
 import socket
 from datetime import datetime, timedelta
@@ -11,18 +12,16 @@ from urllib.parse import urlsplit
 
 import pytest
 
-TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+TEST_DATABASE_URL = os.environ.get('TEST_DATABASE_URL')
 if not TEST_DATABASE_URL:
-    raise RuntimeError(
-        "TEST_DATABASE_URL must point to a dedicated PostgreSQL test database."
-    )
-database_name = urlsplit(TEST_DATABASE_URL).path.rstrip("/").rsplit("/", 1)[-1]
-if not database_name.endswith("_test"):
+    raise RuntimeError('TEST_DATABASE_URL must point to a dedicated PostgreSQL test database.')
+database_name = urlsplit(TEST_DATABASE_URL).path.rstrip('/').rsplit('/', 1)[-1]
+if not database_name.endswith('_test'):
     raise RuntimeError("Refusing to run tests unless the database name ends with '_test'.")
 
 # Must be set before the app is imported: main.py creates tables on import.
-os.environ["DATABASE_URL"] = TEST_DATABASE_URL
-os.environ["ENABLE_SCHEDULER"] = "false"
+os.environ['DATABASE_URL'] = TEST_DATABASE_URL
+os.environ['ENABLE_SCHEDULER'] = 'false'
 
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
@@ -31,23 +30,23 @@ from backend.app.database import Base, engine, get_db  # noqa: E402
 from backend.app.main import app  # noqa: E402
 from backend.app import models  # noqa: E402
 
-_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+_LOCAL_HOSTS = {'localhost', '127.0.0.1', '::1'}
 _real_connect = socket.socket.connect
 
 
 def _guarded_connect(sock, address):
     host = address[0] if isinstance(address, tuple) else address
-    if isinstance(host, str) and host not in _LOCAL_HOSTS and not host.startswith("/"):
-        raise RuntimeError(f"Network access is disabled in tests (attempted: {address})")
+    if isinstance(host, str) and host not in _LOCAL_HOSTS and not host.startswith('/'):
+        raise RuntimeError(f'Network access is disabled in tests (attempted: {address})')
     return _real_connect(sock, address)
 
 
 @pytest.fixture(autouse=True)
 def _block_network(monkeypatch):
-    monkeypatch.setattr(socket.socket, "connect", _guarded_connect)
+    monkeypatch.setattr(socket.socket, 'connect', _guarded_connect)
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope='session', autouse=True)
 def _schema():
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
@@ -59,7 +58,7 @@ def _schema():
 def db_session():
     connection = engine.connect()
     transaction = connection.begin()
-    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    session = Session(bind=connection, join_transaction_mode='create_savepoint')
     try:
         yield session
     finally:
@@ -82,7 +81,7 @@ def client(db_session):
 
 @pytest.fixture
 def make_watchlist(db_session):
-    def _make(name="Test Watchlist", description=None):
+    def _make(name='Test Watchlist', description=None):
         watchlist = models.Watchlist(name=name, description=description)
         db_session.add(watchlist)
         db_session.flush()
@@ -93,17 +92,19 @@ def make_watchlist(db_session):
 
 @pytest.fixture
 def make_stock(db_session):
-    def _make(ticker="AAPL", name=None, watchlist=None, position=0, **fields):
-        stock = models.Stock(ticker_symbol=ticker, name=name or f"{ticker} Inc.", **fields)
+    def _make(ticker='AAPL', name=None, watchlist=None, position=0, **fields):
+        stock = models.Stock(ticker_symbol=ticker, name=name or f'{ticker} Inc.', **fields)
         db_session.add(stock)
         db_session.flush()
         if watchlist is not None:
-            db_session.add(models.StockInWatchlist(
-                watchlist_id=watchlist.id,
-                stock_id=stock.id,
-                position=position,
-                observation_reasons=[],
-            ))
+            db_session.add(
+                models.StockInWatchlist(
+                    watchlist_id=watchlist.id,
+                    stock_id=stock.id,
+                    position=position,
+                    observation_reasons=[],
+                )
+            )
             db_session.flush()
         return stock
 
@@ -123,11 +124,13 @@ def add_prices(db_session):
 @pytest.fixture
 def add_extended_cache(db_session):
     def _add(stock, extended_data):
-        db_session.add(models.ExtendedStockDataCache(
-            stock_id=stock.id,
-            extended_data=extended_data,
-            expires_at=datetime.utcnow() + timedelta(hours=12),
-        ))
+        db_session.add(
+            models.ExtendedStockDataCache(
+                stock_id=stock.id,
+                extended_data=extended_data,
+                expires_at=datetime.utcnow() + timedelta(hours=12),
+            )
+        )
         db_session.flush()
 
     return _add

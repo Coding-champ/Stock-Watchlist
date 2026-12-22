@@ -551,8 +551,8 @@ import requests
 
 # Get comprehensive metrics
 response = requests.get(
-    "http://localhost:8000/api/stock-data/1/calculated-metrics",
-    params={"period": "1y", "use_cache": True}
+    'http://localhost:8000/api/stock-data/1/calculated-metrics',
+    params={'period': '1y', 'use_cache': True},
 )
 
 metrics = response.json()
@@ -561,8 +561,8 @@ metrics = response.json()
 sharpe_ratio = metrics['advanced_analysis']['beta_adjusted_metrics']['sharpe_ratio']
 risk_score = metrics['advanced_analysis']['risk_adjusted_performance']['overall_score']
 
-print(f"Sharpe Ratio: {sharpe_ratio:.3f}")
-print(f"Risk-Adjusted Score: {risk_score:.1f}/100")
+print(f'Sharpe Ratio: {sharpe_ratio:.3f}')
+print(f'Risk-Adjusted Score: {risk_score:.1f}/100')
 ```
 
 ### Get Stock with Metrics (JavaScript)

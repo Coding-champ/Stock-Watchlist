@@ -15,7 +15,7 @@ from backend.app.services.yfinance_service import (
     get_stock_dividends_and_splits,
     get_stock_calendar_and_earnings,
     get_analyst_data,
-    get_institutional_holders
+    get_institutional_holders,
 )
 import logging
 
@@ -29,10 +29,14 @@ CACHE_DURATION_HOURS = {
     'holders_data': 12,
 }
 
+
 class StockDataCacheService:
     def __init__(self, db_session: Session):
         self.db = db_session
-    def get_cached_extended_data(self, stock_id: int, force_refresh: bool = False) -> Tuple[Optional[Dict[str, Any]], bool]:
+
+    def get_cached_extended_data(
+        self, stock_id: int, force_refresh: bool = False
+    ) -> Tuple[Optional[Dict[str, Any]], bool]:
         """
         Return a tuple (cached_record_dict, cache_hit)
 
@@ -47,14 +51,20 @@ class StockDataCacheService:
             # Resolve stock and existing cache entry
             stock = self.db.query(StockModel).filter(StockModel.id == stock_id).first()
             if not stock:
-                logger.debug(f"Stock not found (id={stock_id}) when fetching cached extended data")
+                logger.debug(f'Stock not found (id={stock_id}) when fetching cached extended data')
                 return None, False
         except Exception as e:
-            logger.exception(f"Unexpected error in get_cached_extended_data for stock {stock_id}: {e}")
+            logger.exception(
+                f'Unexpected error in get_cached_extended_data for stock {stock_id}: {e}'
+            )
             return None, False
 
         # After successfully resolving the stock, continue with cache lookup
-        cache_entry = self.db.query(ExtendedStockDataCache).filter(ExtendedStockDataCache.stock_id == stock_id).first()
+        cache_entry = (
+            self.db.query(ExtendedStockDataCache)
+            .filter(ExtendedStockDataCache.stock_id == stock_id)
+            .first()
+        )
 
         now = datetime.utcnow()
 
@@ -63,7 +73,7 @@ class StockDataCacheService:
             try:
                 expires_at = cache_entry.expires_at
                 if expires_at and expires_at > now:
-                    logger.debug(f"Cache hit for stock_id={stock_id}")
+                    logger.debug(f'Cache hit for stock_id={stock_id}')
                     # Return a plain dict
                     return {
                         'extended_data': cache_entry.extended_data,
@@ -79,15 +89,21 @@ class StockDataCacheService:
                     }, True
             except Exception:
                 # If any unexpected error reading the entry, fall through to refresh
-                logger.exception(f"Error while checking cache expiry for stock {stock_id}, will refresh")
+                logger.exception(
+                    f'Error while checking cache expiry for stock {stock_id}, will refresh'
+                )
 
         # Need to fetch fresh data (either no entry, expired, or force_refresh)
         try:
-            logger.debug(f"Fetching fresh extended data for stock {stock.ticker_symbol} (id={stock_id})")
+            logger.debug(
+                f'Fetching fresh extended data for stock {stock.ticker_symbol} (id={stock_id})'
+            )
             extended = get_extended_stock_data(stock.ticker_symbol)
 
             # Build new/updated cache record
-            expires_at = datetime.utcnow() + timedelta(hours=CACHE_DURATION_HOURS.get('extended_data', 12))
+            expires_at = datetime.utcnow() + timedelta(
+                hours=CACHE_DURATION_HOURS.get('extended_data', 12)
+            )
 
             if cache_entry:
                 cache_entry.extended_data = extended
@@ -108,7 +124,7 @@ class StockDataCacheService:
                     last_updated=datetime.utcnow(),
                     expires_at=expires_at,
                     fetch_success=True if extended else False,
-                    error_message=None if extended else 'No data returned'
+                    error_message=None if extended else 'No data returned',
                 )
                 self.db.add(cache_entry)
 
@@ -117,7 +133,7 @@ class StockDataCacheService:
                 self.db.commit()
             except Exception:
                 self.db.rollback()
-                logger.exception(f"Failed to commit cache entry for stock {stock_id}")
+                logger.exception(f'Failed to commit cache entry for stock {stock_id}')
 
             result = {
                 'extended_data': cache_entry.extended_data,
@@ -135,7 +151,7 @@ class StockDataCacheService:
             return result, False
 
         except Exception as e:
-            logger.exception(f"Failed to fetch or store extended data for stock {stock_id}: {e}")
+            logger.exception(f'Failed to fetch or store extended data for stock {stock_id}: {e}')
             # If there is an existing cache entry (even expired), return it as a fallback
             if cache_entry:
                 return {
@@ -151,4 +167,3 @@ class StockDataCacheService:
                     'error_message': cache_entry.error_message,
                 }, True
             return None, False
-

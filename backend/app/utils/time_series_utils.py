@@ -11,11 +11,11 @@ from typing import List, Dict, Any, Optional
 def calculate_period_cutoff_date(end_date: pd.Timestamp, period: str) -> Optional[pd.Timestamp]:
     """
     Calculate the cutoff date for filtering data to the requested period.
-    
+
     Args:
         end_date: The end date of the data
         period: The requested period (e.g., '1y', '3y', '5y')
-        
+
     Returns:
         The cutoff date (start of the requested period), or None if period is 'max' or unknown
     """
@@ -32,60 +32,55 @@ def calculate_period_cutoff_date(end_date: pd.Timestamp, period: str) -> Optiona
         '5y': timedelta(days=1825),
         '10y': timedelta(days=3650),
     }
-    
+
     delta = period_map.get(period)
     if delta:
         cutoff = end_date - delta
         return cutoff
-    
+
     # For 'ytd', calculate from start of current year
     if period == 'ytd':
         return pd.Timestamp(datetime(end_date.year, 1, 1))
-    
+
     # For 'max' or unknown periods, return None (no filtering)
     return None
 
 
 def filter_indicators_by_dates(
-    indicators_result: Dict[str, Any], 
-    target_dates: List[str]
+    indicators_result: Dict[str, Any], target_dates: List[str]
 ) -> Dict[str, Any]:
     """
     Filter indicator data to match the target date range.
-    
+
     Args:
         indicators_result: Dictionary with 'dates' and 'indicators' keys
         target_dates: List of target dates to filter to (ISO format strings)
-        
+
     Returns:
         Filtered indicators dictionary
     """
     if not indicators_result or not indicators_result.get('dates'):
         return {}
-    
+
     source_dates = indicators_result['dates']
     indicators = indicators_result.get('indicators', {})
-    
+
     # Convert target dates to set for faster lookup
     target_dates_set = set(target_dates)
-    
+
     # Find matching indices
-    matching_indices = [
-        i for i, date in enumerate(source_dates)
-        if date in target_dates_set
-    ]
-    
+    matching_indices = [i for i, date in enumerate(source_dates) if date in target_dates_set]
+
     if not matching_indices:
         return indicators  # Return all if no matches (safety fallback)
-    
+
     # Filter each indicator
     filtered_indicators = {}
     for indicator_name, indicator_data in indicators.items():
         if isinstance(indicator_data, list):
             # Simple list indicator (e.g., sma_50, sma_200, rsi)
             filtered_indicators[indicator_name] = [
-                indicator_data[i] if i < len(indicator_data) else None
-                for i in matching_indices
+                indicator_data[i] if i < len(indicator_data) else None for i in matching_indices
             ]
         elif isinstance(indicator_data, dict):
             # Complex indicator with multiple series (e.g., macd, bollinger_bands)
@@ -93,8 +88,7 @@ def filter_indicators_by_dates(
             for sub_key, sub_values in indicator_data.items():
                 if isinstance(sub_values, list):
                     filtered_sub_indicator[sub_key] = [
-                        sub_values[i] if i < len(sub_values) else None
-                        for i in matching_indices
+                        sub_values[i] if i < len(sub_values) else None for i in matching_indices
                     ]
                 else:
                     # Non-list value, keep as-is
@@ -103,17 +97,17 @@ def filter_indicators_by_dates(
         else:
             # Scalar or other type, keep as-is
             filtered_indicators[indicator_name] = indicator_data
-    
+
     return filtered_indicators
 
 
 def format_period_string(period_date) -> str:
     """
     Format period date to string like "FY2025Q3"
-    
+
     Args:
         period_date: Pandas Timestamp or datetime
-    
+
     Returns:
         Formatted period string (e.g., "FY2025Q3")
     """
@@ -122,7 +116,7 @@ def format_period_string(period_date) -> str:
             year = period_date.year
             month = period_date.month
             quarter = (month - 1) // 3 + 1
-            return f"FY{year}Q{quarter}"
+            return f'FY{year}Q{quarter}'
         return str(period_date)
     except:
         return str(period_date)
@@ -131,16 +125,16 @@ def format_period_string(period_date) -> str:
 def estimate_required_warmup_bars(indicators: Optional[List[str]]) -> Optional[int]:
     """
     Estimate the number of additional bars needed for accurate indicator calculation
-    
+
     Args:
         indicators: List of indicator names to calculate
-        
+
     Returns:
         Number of warmup bars needed, or None if no indicators specified
     """
     if not indicators:
         return None
-    
+
     # Mapping of indicators to their warmup requirements
     warmup_requirements = {
         'sma_50': 50,
@@ -156,7 +150,7 @@ def estimate_required_warmup_bars(indicators: Optional[List[str]]) -> Optional[i
         'vwap': 20,  # Typical period for VWAP calculation
         'obv': 0,  # OBV doesn't need warmup
     }
-    
+
     # Find maximum warmup needed
     max_warmup = 0
     for indicator in indicators:
@@ -165,9 +159,9 @@ def estimate_required_warmup_bars(indicators: Optional[List[str]]) -> Optional[i
             if indicator.startswith(key.split('_')[0]):
                 max_warmup = max(max_warmup, warmup)
                 break
-    
+
     # Add some buffer (20%) to ensure clean calculations
     if max_warmup > 0:
         return int(max_warmup * 1.2)
-    
+
     return None

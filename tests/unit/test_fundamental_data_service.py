@@ -8,10 +8,10 @@ from backend.app.services.fundamental_data_service import FundamentalDataService
 
 
 def test_extracts_current_yfinance_revenue_and_ebitda_labels():
-    period = pd.Timestamp("2026-09-30")
+    period = pd.Timestamp('2026-09-30')
     income = pd.DataFrame(
         {period: [1000.0, 250.0, 120.0, 200.0]},
-        index=["Operating Revenue", "Normalized EBITDA", "Net Income", "Gross Profit"],
+        index=['Operating Revenue', 'Normalized EBITDA', 'Net Income', 'Gross Profit'],
     )
     service = FundamentalDataService(None)
 
@@ -22,8 +22,8 @@ def test_extracts_current_yfinance_revenue_and_ebitda_labels():
         pd.DataFrame(),
     )
 
-    assert values["revenue"] == 1000.0
-    assert values["ebitda"] == 250.0
+    assert values['revenue'] == 1000.0
+    assert values['ebitda'] == 250.0
 
 
 def test_updating_fundamental_record_preserves_values_missing_from_provider():
@@ -37,7 +37,7 @@ def test_updating_fundamental_record_preserves_values_missing_from_provider():
 
     service._update_fundamental_record(
         record,
-        {"revenue": None, "ebitda": None},
+        {'revenue': None, 'ebitda': None},
         date(2026, 9, 30),
     )
 

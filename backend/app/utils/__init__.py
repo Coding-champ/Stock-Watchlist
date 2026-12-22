@@ -9,7 +9,7 @@ from .time_series_utils import (
     calculate_period_cutoff_date,
     filter_indicators_by_dates,
     format_period_string,
-    estimate_required_warmup_bars
+    estimate_required_warmup_bars,
 )
 
 __all__ = [

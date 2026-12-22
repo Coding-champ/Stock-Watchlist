@@ -4,7 +4,9 @@ import re
 from typing import List, Optional
 
 from .client import _get_extended_period
-from backend.app.utils.time_series_utils import estimate_required_warmup_bars as util_warmup_bars
+from backend.app.utils.time_series_utils import (
+    estimate_required_warmup_bars as util_warmup_bars,
+)
 
 _FIXED_WARMUP_BARS = {
     'rsi': 14,
@@ -35,7 +37,7 @@ def estimate_required_warmup_bars(indicators: Optional[List[str]]) -> int:
         if name in _FIXED_WARMUP_BARS:
             bars = _FIXED_WARMUP_BARS[name]
         elif name.startswith(('sma', 'ema')):
-            match = re.search(r"(\d+)", name)
+            match = re.search(r'(\d+)', name)
             bars = int(match.group(1)) if match else 50
         elif 'bollinger' in name:
             bars = 20
@@ -62,7 +64,7 @@ def period_to_days(period: str) -> int:
         '5y': 1825,
         '10y': 3650,
         'ytd': 365,
-        'max': 3650
+        'max': 3650,
     }
     return map_days.get(period, 365)
 

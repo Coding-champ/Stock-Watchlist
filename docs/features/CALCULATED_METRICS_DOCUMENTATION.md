@@ -222,7 +222,7 @@ Kombiniere Quality und Value Scores:
 ```python
 # Hochwertige Aktie mit fairer Bewertung:
 quality_metrics['quality_score'] >= 70  # Good/Excellent
-value_metrics['value_score'] >= 40      # Fair/Undervalued
+value_metrics['value_score'] >= 40  # Fair/Undervalued
 ```
 
 ### Beispiel 3: Dividenden-Aristokraten finden
@@ -266,19 +266,19 @@ abs(drawdown['current_drawdown']) < 5
 ### 1. **Caching nutzen**
 Die Berechnungen sind ressourcenintensiv. Nutze den Cache:
 ```python
-use_cache=True  # Standard-Einstellung
+use_cache = True  # Standard-Einstellung
 ```
 Cache-Laufzeit: 1 Stunde
 
 ### 2. **Zeiträume anpassen**
 Für kurzfristige Analyse:
 ```python
-period="3mo"  # 3 Monate für aktuelle Trends
+period = '3mo'  # 3 Monate für aktuelle Trends
 ```
 
 Für langfristige Analyse:
 ```python
-period="2y"   # 2 Jahre für stabilere Indikatoren
+period = '2y'  # 2 Jahre für stabilere Indikatoren
 ```
 
 ### 3. **Null-Werte behandeln**

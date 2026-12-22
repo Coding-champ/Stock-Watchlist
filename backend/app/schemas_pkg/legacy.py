@@ -3,8 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 class LegacyPriceHistoryPoint(BaseModel):
     date: str
     open: Optional[float] = None
@@ -16,14 +14,12 @@ class LegacyPriceHistoryPoint(BaseModel):
     stock_splits: Optional[float] = None
 
 
-
 class LegacyPriceHistoryResponse(BaseModel):
     stock_id: int
     ticker_symbol: str
     count: int
     date_range: Dict[str, Optional[str]]
     data: List[LegacyPriceHistoryPoint]
-
 
 
 class LegacyFundamentalQuarter(BaseModel):
@@ -50,13 +46,11 @@ class LegacyFundamentalQuarter(BaseModel):
     quick_ratio: Optional[float] = None
 
 
-
 class LegacyFundamentalsResponse(BaseModel):
     stock_id: int
     ticker_symbol: str
     count: int
     quarters: List[LegacyFundamentalQuarter]
-
 
 
 class RefreshResultResponse(BaseModel):
@@ -71,13 +65,11 @@ class RefreshResultResponse(BaseModel):
     message: Optional[str] = None
 
 
-
 class VolumeProfilePeriod(BaseModel):
     start: Optional[str] = None
     end: Optional[str] = None
     days: Optional[int] = None
     actual_days: Optional[int] = None
-
 
 
 class VolumeProfileValueArea(BaseModel):
@@ -87,12 +79,10 @@ class VolumeProfileValueArea(BaseModel):
     volume_percent: Optional[float] = None
 
 
-
 class VolumeProfilePriceRange(BaseModel):
     min: float
     max: float
     range: float
-
 
 
 class VolumeProfileResponse(BaseModel):
@@ -110,7 +100,6 @@ class VolumeProfileResponse(BaseModel):
     num_bins: Optional[int] = None
     bin_size: Optional[float] = None
     period: Optional[VolumeProfilePeriod] = None
-
 
 
 class VolumeProfileSummaryResponse(BaseModel):

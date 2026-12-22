@@ -70,7 +70,7 @@ Zeitreihen und Datum-Verarbeitung.
 from backend.app.utils.time_series_utils import (
     calculate_period_cutoff_date,
     format_period_string,
-    estimate_required_warmup_bars
+    estimate_required_warmup_bars,
 )
 import pandas as pd
 from datetime import datetime
@@ -78,7 +78,7 @@ from datetime import datetime
 # Period Cutoff berechnen
 end = pd.Timestamp(datetime.now())
 cutoff = calculate_period_cutoff_date(end, '1y')
-print(f"Start: {cutoff}, End: {end}")
+print(f'Start: {cutoff}, End: {end}')
 
 # Period String formatieren
 period = pd.Timestamp('2025-09-30')
@@ -98,10 +98,12 @@ Alle bestehenden Funktionen in Services sind **DEPRECATED** aber funktionieren w
 ```python
 # ❌ Alt (funktioniert, aber deprecated)
 from backend.app.services.technical_indicators_service import _interpret_rsi
+
 signal = _interpret_rsi(70.0)
 
 # ✅ Neu (empfohlen)
 from backend.app.utils.signal_interpretation import interpret_rsi
+
 signal = interpret_rsi(70.0)
 ```
 
@@ -137,13 +139,14 @@ from backend.app.utils import (
     interpret_rsi,
     interpret_macd,
     clean_for_json,
-    clean_json_floats
+    clean_json_floats,
 )
 ```
 
 ### Modul importieren
 ```python
 from backend.app.utils import signal_interpretation
+
 signal = signal_interpretation.interpret_rsi(75.0)
 ```
 
@@ -183,6 +186,7 @@ def interpret_bollinger(position: str, squeeze: bool) -> str:
     if squeeze:
         return 'squeeze'
     return 'overbought' if position == 'above_upper' else 'oversold'
+
 
 # In backend/app/utils/__init__.py
 from .signal_interpretation import interpret_rsi, interpret_macd, interpret_bollinger

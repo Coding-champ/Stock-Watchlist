@@ -3,13 +3,11 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
 # Phase 1: Basic Indicators
 class Week52Metrics(BaseModel):
     distance_from_52w_high: Optional[float] = None
     distance_from_52w_low: Optional[float] = None
     position_in_52w_range: Optional[float] = None
-
 
 
 class SMAMetrics(BaseModel):
@@ -22,12 +20,10 @@ class SMAMetrics(BaseModel):
     price_above_sma200: Optional[bool] = None
 
 
-
 class VolumeMetrics(BaseModel):
     relative_volume: Optional[float] = None
     volume_ratio: Optional[float] = None
     volume_category: Optional[Literal['very_low', 'low', 'normal', 'high', 'very_high']] = None
-
 
 
 class CrossoverEvent(BaseModel):
@@ -36,7 +32,6 @@ class CrossoverEvent(BaseModel):
     price: float
     sma_short: float
     sma_long: float
-
 
 
 class SMACrossovers(BaseModel):
@@ -49,14 +44,12 @@ class SMACrossovers(BaseModel):
     all_crossovers: list[CrossoverEvent] = []
 
 
-
 class FibonacciLevels(BaseModel):
     swing_high: float
     swing_low: float
     range: float
     retracement: Dict[str, float]  # "0.0", "23.6", "38.2", "50.0", "61.8", "78.6", "100.0"
-    extension: Dict[str, float]    # "0.0", "100.0", "127.2", "161.8", "200.0", "261.8"
-
+    extension: Dict[str, float]  # "0.0", "100.0", "127.2", "161.8", "200.0", "261.8"
 
 
 class SupportResistanceLevel(BaseModel):
@@ -67,12 +60,10 @@ class SupportResistanceLevel(BaseModel):
     score: float  # Gesamtscore
 
 
-
 class SupportResistance(BaseModel):
     support: list[SupportResistanceLevel] = []
     resistance: list[SupportResistanceLevel] = []
     current_price: float
-
 
 
 class Phase1BasicIndicators(BaseModel):
@@ -85,7 +76,6 @@ class Phase1BasicIndicators(BaseModel):
     support_resistance: Optional[SupportResistance] = None
 
 
-
 # Phase 2: Valuation Scores
 class ValueMetrics(BaseModel):
     value_score: Optional[float] = None
@@ -93,7 +83,6 @@ class ValueMetrics(BaseModel):
     pb_score: Optional[float] = None
     ps_score: Optional[float] = None
     value_category: Optional[Literal['undervalued', 'fair', 'overvalued']] = None
-
 
 
 class QualityMetrics(BaseModel):
@@ -105,14 +94,14 @@ class QualityMetrics(BaseModel):
     quality_category: Optional[Literal['excellent', 'good', 'average', 'poor']] = None
 
 
-
 class DividendMetrics(BaseModel):
     dividend_safety_score: Optional[float] = None
     payout_sustainability: Optional[float] = None
     yield_sustainability: Optional[float] = None
     dividend_growth_potential: Optional[float] = None
-    safety_category: Optional[Literal['very_safe', 'safe', 'moderate', 'risky', 'very_risky']] = None
-
+    safety_category: Optional[Literal['very_safe', 'safe', 'moderate', 'risky', 'very_risky']] = (
+        None
+    )
 
 
 class Phase2ValuationScores(BaseModel):
@@ -120,7 +109,6 @@ class Phase2ValuationScores(BaseModel):
     value_metrics: ValueMetrics
     quality_metrics: QualityMetrics
     dividend_metrics: DividendMetrics
-
 
 
 # Phase 3: Advanced Analysis
@@ -131,7 +119,6 @@ class MACDMetrics(BaseModel):
     trend: Optional[Literal['bullish', 'bearish', 'neutral']] = None
 
 
-
 class StochasticMetrics(BaseModel):
     k_percent: Optional[float] = None
     d_percent: Optional[float] = None
@@ -140,20 +127,19 @@ class StochasticMetrics(BaseModel):
     is_oversold: bool = False
 
 
-
 class VolatilityMetrics(BaseModel):
     volatility_30d: Optional[float] = None
     volatility_90d: Optional[float] = None
     volatility_1y: Optional[float] = None
-    volatility_category: Optional[Literal['very_low', 'low', 'moderate', 'high', 'very_high']] = None
-
+    volatility_category: Optional[Literal['very_low', 'low', 'moderate', 'high', 'very_high']] = (
+        None
+    )
 
 
 class DrawdownMetrics(BaseModel):
     max_drawdown: Optional[float] = None
     max_drawdown_duration: Optional[int] = None
     current_drawdown: Optional[float] = None
-
 
 
 class AnalystMetrics(BaseModel):
@@ -164,7 +150,6 @@ class AnalystMetrics(BaseModel):
     consensus_strength: Optional[Literal['strong', 'moderate', 'weak']] = None
     recommendation_score: Optional[float] = None
     number_of_analysts: Optional[int] = None
-
 
 
 class BetaAdjustedMetrics(BaseModel):
@@ -180,7 +165,6 @@ class BetaAdjustedMetrics(BaseModel):
     risk_rating: Optional[Literal['low', 'moderate', 'high', 'very_high']] = None
 
 
-
 class RiskAdjustedPerformance(BaseModel):
     overall_score: Optional[float] = None
     rating: Optional[Literal['excellent', 'good', 'average', 'poor']] = None
@@ -188,7 +172,6 @@ class RiskAdjustedPerformance(BaseModel):
     alpha_contribution: Optional[float] = None
     sortino_contribution: Optional[float] = None
     information_contribution: Optional[float] = None
-
 
 
 class Phase3AdvancedAnalysis(BaseModel):
@@ -199,7 +182,6 @@ class Phase3AdvancedAnalysis(BaseModel):
     beta_adjusted_metrics: Optional[BetaAdjustedMetrics] = None
     risk_adjusted_performance: Optional[RiskAdjustedPerformance] = None
     analyst_metrics: AnalystMetrics
-
 
 
 # Complete Calculated Metrics

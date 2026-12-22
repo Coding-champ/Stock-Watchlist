@@ -7,7 +7,9 @@ import pandas as pd
 
 from backend.app.models import AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
-from backend.app.utils.time_series_utils import calculate_period_cutoff_date as util_calc_cutoff
+from backend.app.utils.time_series_utils import (
+    calculate_period_cutoff_date as util_calc_cutoff,
+)
 from .price_periods import extended_period_for_chart
 
 logger = logging.getLogger(__name__)
@@ -17,8 +19,8 @@ _market_data = get_market_data_orchestrator()
 
 def load_history_frame(
     ticker_symbol: str,
-    period: str = "1y",
-    interval: str = "1d",
+    period: str = '1y',
+    interval: str = '1d',
     start: Optional[str] = None,
     end: Optional[str] = None,
 ) -> Optional[pd.DataFrame]:
@@ -33,11 +35,11 @@ def load_history_frame(
             end=end,
         ).frame
         if hist.empty:
-            logger.warning("No historical data found for %s", ticker_symbol)
+            logger.warning('No historical data found for %s', ticker_symbol)
             return None
         return hist
     except Exception as e:
-        logger.error("Error fetching historical prices for %s: %s", ticker_symbol, e)
+        logger.error('Error fetching historical prices for %s: %s', ticker_symbol, e)
         return None
 
 
@@ -59,7 +61,7 @@ def load_chart_history(
         hist = _market_data.get_history(
             ticker_symbol,
             asset_type=AssetType.STOCK,
-            period="max",
+            period='max',
             interval=interval,
             start=start,
             end=end,
@@ -73,7 +75,12 @@ def load_chart_history(
         period=extended_period,
         interval=interval,
     ).frame
-    logger.debug("extended_period=%s, interval=%s, indicators=%s", extended_period, interval, indicators)
+    logger.debug(
+        'extended_period=%s, interval=%s, indicators=%s',
+        extended_period,
+        interval,
+        indicators,
+    )
 
     if not hist.empty and extended_period != period:
         cutoff_date = util_calc_cutoff(hist.index[-1], period)

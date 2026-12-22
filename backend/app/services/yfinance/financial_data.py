@@ -18,10 +18,10 @@ logger = logging.getLogger(__name__)
 def get_stock_dividends_and_splits(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get dividend and split history for a stock.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with dividend and split data or None
     """
@@ -30,55 +30,49 @@ def get_stock_dividends_and_splits(ticker_symbol: str) -> Optional[Dict[str, Any
             ticker_symbol,
             asset_type=AssetType.STOCK,
         )
-        dividends = corporate_actions["dividends"]
-        splits = corporate_actions["splits"]
-        
+        dividends = corporate_actions['dividends']
+        splits = corporate_actions['splits']
+
         # Convert to lists
         dividend_data = []
         if not dividends.empty:
             for date, amount in dividends.items():
-                dividend_data.append({
-                    'date': date.isoformat(),
-                    'amount': float(amount)
-                })
-        
+                dividend_data.append({'date': date.isoformat(), 'amount': float(amount)})
+
         split_data = []
         if not splits.empty:
             for date, ratio in splits.items():
-                split_data.append({
-                    'date': date.isoformat(),
-                    'ratio': float(ratio)
-                })
-        
+                split_data.append({'date': date.isoformat(), 'ratio': float(ratio)})
+
         return {
             'ticker': ticker_symbol,
             'dividends': dividend_data,
             'splits': split_data,
             'total_dividends': len(dividend_data),
-            'total_splits': len(split_data)
+            'total_splits': len(split_data),
         }
-        
+
     except Exception as e:
-        logger.error(f"Error fetching dividends and splits for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching dividends and splits for {ticker_symbol}: {str(e)}')
         return None
 
 
 def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get earnings calendar and upcoming events for a stock.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with calendar and earnings data or None
     """
     try:
         info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         if not info:
             return None
-        
+
         # Extract earnings-related data
         # Determine next_earnings_date from multiple possible yfinance sources
         def _extract_next_earnings_date(info_dict):
@@ -151,6 +145,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
                 # If pandas Timestamp
                 try:
                     import pandas as pd
+
                     if isinstance(c, pd.Timestamp):
                         return int(c.to_datetime64().astype('int64') // 10**9)
                 except Exception:
@@ -159,6 +154,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
                 # If datetime
                 try:
                     from datetime import datetime, date
+
                     if isinstance(c, datetime):
                         return int(c.timestamp())
                     if isinstance(c, date):
@@ -180,6 +176,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
                 # If string parseable
                 try:
                     from dateutil import parser as _p
+
                     dt = _p.parse(str(c))
                     return int(dt.timestamp())
                 except Exception:
@@ -191,6 +188,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
 
         # Plausibility checks for the extracted next_earnings_date
         from datetime import datetime, timedelta
+
         now_ts = int(datetime.utcnow().timestamp())
         last_earnings_date = None
         # If the extracted date equals the ex-dividend date, prefer calendar earnings when available
@@ -233,12 +231,14 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
                             if isinstance(ed, (list, tuple)) and len(ed) > 0:
                                 # convert date to epoch
                                 import pandas as pd
+
                                 v = ed[0]
                                 if isinstance(v, pd.Timestamp):
                                     next_ed = int(v.to_datetime64().astype('int64') // 10**9)
                                 else:
                                     try:
                                         from dateutil import parser as _p
+
                                         next_ed = int(_p.parse(str(v)).timestamp())
                                     except Exception:
                                         pass
@@ -282,32 +282,32 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
             'float_shares': info.get('floatShares'),
             'held_percent_insiders': info.get('heldPercentInsiders'),
             'held_percent_institutions': info.get('heldPercentInstitutions'),
-            'last_updated': info.get('lastUpdated')
+            'last_updated': info.get('lastUpdated'),
         }
-        
+
         return _clean_for_json(earnings_data)
-    
+
     except Exception as e:
-        logger.error(f"Error fetching calendar and earnings for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching calendar and earnings for {ticker_symbol}: {str(e)}')
         return None
 
 
 def get_analyst_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get analyst recommendations and price targets for a stock.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with analyst data or None
     """
     try:
         info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         if not info:
             return None
-        
+
         # Extract analyst-related data
         analyst_data = {
             'ticker': ticker_symbol,
@@ -322,32 +322,32 @@ def get_analyst_data(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             'hold': info.get('hold'),
             'sell': info.get('sell'),
             'strong_sell': info.get('strongSell'),
-            'last_updated': info.get('lastUpdated')
+            'last_updated': info.get('lastUpdated'),
         }
-        
+
         return _clean_for_json(analyst_data)
-        
+
     except Exception as e:
-        logger.error(f"Error fetching analyst data for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching analyst data for {ticker_symbol}: {str(e)}')
         return None
 
 
 def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
     """
     Get institutional holders information for a stock.
-    
+
     Args:
         ticker_symbol: Stock ticker symbol
-        
+
     Returns:
         Dictionary with institutional holders data or None
     """
     try:
         info = _market_data.get_info(ticker_symbol, asset_type=AssetType.STOCK)
-        
+
         if not info:
             return None
-        
+
         # Extract institutional holder data
         holders_data = {
             'ticker': ticker_symbol,
@@ -356,9 +356,9 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             'shares_outstanding': info.get('sharesOutstanding'),
             'float_shares': info.get('floatShares'),
             'implied_shares_outstanding': info.get('impliedSharesOutstanding'),
-            'last_updated': info.get('lastUpdated')
+            'last_updated': info.get('lastUpdated'),
         }
-        
+
         # Try to get detailed institutional holders if available
         try:
             institutional_holders = _market_data.get_institutional_holders(
@@ -368,17 +368,27 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             if not institutional_holders.empty:
                 holders_list = []
                 for _, holder in institutional_holders.iterrows():
-                    holders_list.append({
-                        'holder': holder.get('Holder', ''),
-                        'shares': int(holder.get('Shares', 0)) if pd.notna(holder.get('Shares')) else 0,
-                        'date_reported': holder.get('Date Reported', ''),
-                        'percent_out': float(holder.get('% Out', 0)) if pd.notna(holder.get('% Out')) else 0,
-                        'value': float(holder.get('Value', 0)) if pd.notna(holder.get('Value')) else 0
-                    })
+                    holders_list.append(
+                        {
+                            'holder': holder.get('Holder', ''),
+                            'shares': int(holder.get('Shares', 0))
+                            if pd.notna(holder.get('Shares'))
+                            else 0,
+                            'date_reported': holder.get('Date Reported', ''),
+                            'percent_out': float(holder.get('% Out', 0))
+                            if pd.notna(holder.get('% Out'))
+                            else 0,
+                            'value': float(holder.get('Value', 0))
+                            if pd.notna(holder.get('Value'))
+                            else 0,
+                        }
+                    )
                 holders_data['institutional_holders'] = holders_list
         except Exception as e:
-            logger.warning(f"Could not fetch detailed institutional holders for {ticker_symbol}: {str(e)}")
-        
+            logger.warning(
+                f'Could not fetch detailed institutional holders for {ticker_symbol}: {str(e)}'
+            )
+
         # Try to get major holders if available
         try:
             major_holders = _market_data.get_major_holders(
@@ -388,19 +398,27 @@ def get_institutional_holders(ticker_symbol: str) -> Optional[Dict[str, Any]]:
             if not major_holders.empty:
                 major_holders_list = []
                 for _, holder in major_holders.iterrows():
-                    major_holders_list.append({
-                        'holder': holder.get('Holder', ''),
-                        'shares': int(holder.get('Shares', 0)) if pd.notna(holder.get('Shares')) else 0,
-                        'date_reported': holder.get('Date Reported', ''),
-                        'percent_out': float(holder.get('% Out', 0)) if pd.notna(holder.get('% Out')) else 0,
-                        'value': float(holder.get('Value', 0)) if pd.notna(holder.get('Value')) else 0
-                    })
+                    major_holders_list.append(
+                        {
+                            'holder': holder.get('Holder', ''),
+                            'shares': int(holder.get('Shares', 0))
+                            if pd.notna(holder.get('Shares'))
+                            else 0,
+                            'date_reported': holder.get('Date Reported', ''),
+                            'percent_out': float(holder.get('% Out', 0))
+                            if pd.notna(holder.get('% Out'))
+                            else 0,
+                            'value': float(holder.get('Value', 0))
+                            if pd.notna(holder.get('Value'))
+                            else 0,
+                        }
+                    )
                 holders_data['major_holders'] = major_holders_list
         except Exception as e:
-            logger.warning(f"Could not fetch major holders for {ticker_symbol}: {str(e)}")
-        
+            logger.warning(f'Could not fetch major holders for {ticker_symbol}: {str(e)}')
+
         return _clean_for_json(holders_data)
-        
+
     except Exception as e:
-        logger.error(f"Error fetching institutional holders for {ticker_symbol}: {str(e)}")
+        logger.error(f'Error fetching institutional holders for {ticker_symbol}: {str(e)}')
         return None

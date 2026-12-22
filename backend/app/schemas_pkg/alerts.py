@@ -3,19 +3,18 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 # Alert schemas
 class AlertBase(BaseModel):
     alert_type: str  # 'price', 'pe_ratio', 'rsi', 'volatility', 'price_change_percent', 'ma_cross', 'volume_spike', 'earnings', 'composite'
     condition: str  # 'above', 'below', 'equals', 'cross_above', 'cross_below', 'before'
     threshold_value: Optional[float] = None
     timeframe_days: Optional[int] = None  # For percentage changes, earnings days before
-    composite_conditions: Optional[Union[Dict[str, Any], List[Dict[str, Any]]]] = None  # For composite alerts or options
+    composite_conditions: Optional[Union[Dict[str, Any], List[Dict[str, Any]]]] = (
+        None  # For composite alerts or options
+    )
     is_active: bool = True
     expiry_date: Optional[datetime] = None
     notes: Optional[str] = None
-
 
 
 class AlertCreate(BaseModel):
@@ -32,7 +31,6 @@ class AlertCreate(BaseModel):
     notes: Optional[str] = None
 
 
-
 class AlertUpdate(BaseModel):
     alert_type: Optional[str] = None
     condition: Optional[str] = None
@@ -42,7 +40,6 @@ class AlertUpdate(BaseModel):
     is_active: Optional[bool] = None
     expiry_date: Optional[datetime] = None
     notes: Optional[str] = None
-
 
 
 class Alert(AlertBase):

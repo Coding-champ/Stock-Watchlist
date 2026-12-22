@@ -281,13 +281,13 @@ Basierend auf der Sharpe Ratio wird ein Gesamt-Risiko-Rating vergeben:
 
 ```python
 if sharpe > 1.5:
-    risk_rating = 'low'          # Sehr gutes Risk-Return
+    risk_rating = 'low'  # Sehr gutes Risk-Return
 elif sharpe > 1.0:
-    risk_rating = 'moderate'     # Gutes Risk-Return
+    risk_rating = 'moderate'  # Gutes Risk-Return
 elif sharpe > 0.5:
-    risk_rating = 'high'         # Akzeptables Risk-Return
+    risk_rating = 'high'  # Akzeptables Risk-Return
 else:
-    risk_rating = 'very_high'    # Schlechtes Risk-Return
+    risk_rating = 'very_high'  # Schlechtes Risk-Return
 ```
 
 **Apple (AAPL) Beispiel:**

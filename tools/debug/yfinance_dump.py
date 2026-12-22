@@ -5,6 +5,7 @@ Usage:
 
 It prints a JSON object with keys: ticker, fast_info, info (selected), history_last_index, history_tail (last few rows as list), and raw attributes where available.
 """
+
 import sys
 import json
 import yfinance as yf
@@ -12,14 +13,35 @@ import yfinance as yf
 from datetime import datetime
 
 KEYS_INFO = [
-    'symbol', 'shortName', 'longName', 'currency', 'exchange', 'marketState',
-    'regularMarketPrice', 'currentPrice', 'previousClose', 'open', 'dayHigh', 'dayLow',
-    'volume', 'averageVolume', 'marketCap', 'fiftyTwoWeekHigh', 'fiftyTwoWeekLow',
-    'fiftyDayAverage', 'twoHundredDayAverage', 'trailingPE', 'forwardPE', 'lastUpdated',
-    'regularMarketTime', 'preMarketTime', 'postMarketTime'
+    'symbol',
+    'shortName',
+    'longName',
+    'currency',
+    'exchange',
+    'marketState',
+    'regularMarketPrice',
+    'currentPrice',
+    'previousClose',
+    'open',
+    'dayHigh',
+    'dayLow',
+    'volume',
+    'averageVolume',
+    'marketCap',
+    'fiftyTwoWeekHigh',
+    'fiftyTwoWeekLow',
+    'fiftyDayAverage',
+    'twoHundredDayAverage',
+    'trailingPE',
+    'forwardPE',
+    'lastUpdated',
+    'regularMarketTime',
+    'preMarketTime',
+    'postMarketTime',
 ]
 
 HISTORY_PERIODS = ['1d', '5d', '1mo']
+
 
 def to_serializable(obj):
     try:
@@ -41,7 +63,11 @@ def dump_ticker(ticker_symbol: str, history_period: str = '1d') -> dict:
         if fi is not None:
             # fast_info can be a simple object with attributes
             try:
-                fast_dict = {k: to_serializable(getattr(fi, k)) for k in dir(fi) if not k.startswith('_') and not callable(getattr(fi, k))}
+                fast_dict = {
+                    k: to_serializable(getattr(fi, k))
+                    for k in dir(fi)
+                    if not k.startswith('_') and not callable(getattr(fi, k))
+                }
             except Exception:
                 # fallback: try converting to dict
                 fast_dict = dict(fi.__dict__) if hasattr(fi, '__dict__') else {}
@@ -57,14 +83,20 @@ def dump_ticker(ticker_symbol: str, history_period: str = '1d') -> dict:
         info_sel = {k: to_serializable(info.get(k)) for k in KEYS_INFO if k in info}
         out['info_selected'] = info_sel
         # Also include lastUpdated/raw if present
-        out['info_raw_lastUpdated'] = to_serializable(info.get('lastUpdated')) if info.get('lastUpdated') else None
-        out['info_raw_regularMarketTime'] = info.get('regularMarketTime') if info.get('regularMarketTime') else None
+        out['info_raw_lastUpdated'] = (
+            to_serializable(info.get('lastUpdated')) if info.get('lastUpdated') else None
+        )
+        out['info_raw_regularMarketTime'] = (
+            info.get('regularMarketTime') if info.get('regularMarketTime') else None
+        )
     except Exception as e:
         out['info_error'] = str(e)
 
     # full info (large) - include for debugging
     try:
-        out['info_full'] = {k: to_serializable(v) for k, v in (getattr(t, 'info', {}) or {}).items()}
+        out['info_full'] = {
+            k: to_serializable(v) for k, v in (getattr(t, 'info', {}) or {}).items()
+        }
     except Exception as e:
         out['info_full_error'] = str(e)
 
@@ -94,7 +126,10 @@ def dump_ticker(ticker_symbol: str, history_period: str = '1d') -> dict:
                         rowd = {c: to_serializable(row[c]) for c in hist.columns}
                         rowd['index'] = to_serializable(idx)
                         tail.append(rowd)
-                    out['history'][p] = {'last_index': to_serializable(last_idx), 'tail': tail}
+                    out['history'][p] = {
+                        'last_index': to_serializable(last_idx),
+                        'tail': tail,
+                    }
                 else:
                     out['history'][p] = {'last_index': None, 'tail': []}
             except Exception as e:

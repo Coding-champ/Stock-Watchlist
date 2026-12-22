@@ -3,6 +3,7 @@ alert_core.py
 Centralized alert condition and indicator logic for Stock-Watchlist.
 All reusable alert evaluation logic should be placed here.
 """
+
 from typing import Any, Dict, Optional
 import logging
 
@@ -21,6 +22,7 @@ _CONDITION_ALIASES = {
     'lte': 'lte',
 }
 
+
 def evaluate_condition(value: float, condition: str, threshold: float) -> bool:
     normalized_condition = _CONDITION_ALIASES.get(condition.strip().lower())
     if normalized_condition == 'gt':
@@ -34,11 +36,14 @@ def evaluate_condition(value: float, condition: str, threshold: float) -> bool:
     elif normalized_condition == 'lte':
         return value <= threshold
     else:
-        logger.warning(f"Unknown condition: {condition}")
+        logger.warning(f'Unknown condition: {condition}')
         return False
 
+
 # Example: Centralized indicator-based alert check (to be expanded)
-def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, options: Dict[str, Any]) -> bool:
+def check_indicator_alert(
+    indicator_data: Dict[str, Any], alert_type: str, options: Dict[str, Any]
+) -> bool:
     if alert_type == 'ma_cross':
         ma_short = indicator_data.get('ma_short')
         ma_long = indicator_data.get('ma_long')
@@ -47,7 +52,7 @@ def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, optio
         if ma_short is None or ma_long is None or condition is None or threshold is None:
             return False
         # Example: threshold could be 0 for cross
-        cross = (ma_short - ma_long)
+        cross = ma_short - ma_long
         return evaluate_condition(cross, condition, threshold)
     if alert_type == 'percent_from_sma':
         percent = indicator_data.get('percent')
@@ -105,5 +110,6 @@ def check_indicator_alert(indicator_data: Dict[str, Any], alert_type: str, optio
         return evaluate_condition(volatility, condition, threshold)
     # Add more indicator types here (MACD, etc.)
     return False
+
 
 # Add more reusable alert logic as needed

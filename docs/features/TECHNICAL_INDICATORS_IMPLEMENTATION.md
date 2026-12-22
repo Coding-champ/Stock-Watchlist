@@ -185,21 +185,23 @@ Dieses Dokument beschreibt die Implementierung der technischen Indikatoren für 
 
 #### Backend - calculated_metrics_service.py
 ```python
-def calculate_vwap_rolling(close_prices: pd.Series,
-                          high_prices: pd.Series,
-                          low_prices: pd.Series,
-                          volume: pd.Series,
-                          period: int = 20) -> Dict[str, Any]:
+def calculate_vwap_rolling(
+    close_prices: pd.Series,
+    high_prices: pd.Series,
+    low_prices: pd.Series,
+    volume: pd.Series,
+    period: int = 20,
+) -> Dict[str, Any]:
     """
     Berechnet Rolling VWAP (nicht Intraday)
-    
+
     Args:
         close_prices: Close prices
         high_prices: High prices
         low_prices: Low prices
         volume: Volume
         period: Rolling window (default: 20)
-        
+
     Returns:
         Dict mit:
         - vwap_current: Aktueller VWAP
@@ -213,25 +215,27 @@ def calculate_vwap_rolling(close_prices: pd.Series,
         'vwap_series': None,
         'price_vs_vwap': None,
         'distance_from_vwap': None,
-        'signal': None
+        'signal': None,
     }
-    
+
     if len(close_prices) < period:
         return result
-    
+
     try:
         # Typical Price = (High + Low + Close) / 3
         typical_price = (high_prices + low_prices + close_prices) / 3
-        
+
         # VWAP = Rolling Sum(Typical Price * Volume) / Rolling Sum(Volume)
-        vwap = (typical_price * volume).rolling(window=period).sum() / volume.rolling(window=period).sum()
-        
+        vwap = (typical_price * volume).rolling(window=period).sum() / volume.rolling(
+            window=period
+        ).sum()
+
         result['vwap_current'] = float(vwap.iloc[-1])
         result['vwap_series'] = vwap.tolist()
-        
+
         current_price = close_prices.iloc[-1]
         current_vwap = result['vwap_current']
-        
+
         # Price vs VWAP
         if current_price > current_vwap:
             result['price_vs_vwap'] = 'above'
@@ -242,13 +246,13 @@ def calculate_vwap_rolling(close_prices: pd.Series,
         else:
             result['price_vs_vwap'] = 'at'
             result['signal'] = 'neutral'
-        
+
         # Distance from VWAP
         result['distance_from_vwap'] = ((current_price - current_vwap) / current_vwap) * 100
-        
+
     except Exception as e:
-        logger.error(f"Error calculating VWAP: {e}")
-    
+        logger.error(f'Error calculating VWAP: {e}')
+
     return result
 ```
 

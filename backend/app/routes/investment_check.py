@@ -11,11 +11,11 @@ from backend.app.services.investment_check_service import InvestmentCheckService
 logger = logging.getLogger(__name__)
 
 
-router = APIRouter(prefix="/investment-check", tags=["investment-check"])
+router = APIRouter(prefix='/investment-check', tags=['investment-check'])
 
 
-@router.post("", response_model=Dict[str, Any])
-@router.post("/", response_model=Dict[str, Any], include_in_schema=False)
+@router.post('', response_model=Dict[str, Any])
+@router.post('/', response_model=Dict[str, Any], include_in_schema=False)
 def run_investment_check(
     payload: schemas.InvestmentCheckRequest,
     db: Session = Depends(get_db),
@@ -23,7 +23,7 @@ def run_investment_check(
     try:
         return InvestmentCheckService(db).run(payload.identifier, payload.quantity)
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail="Ungültige Eingabe für den Investitions-Check")
+        raise HTTPException(status_code=400, detail='Ungültige Eingabe für den Investitions-Check')
     except Exception as exc:
-        logger.exception("Investitions-Check fehlgeschlagen")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler") from exc
+        logger.exception('Investitions-Check fehlgeschlagen')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler') from exc

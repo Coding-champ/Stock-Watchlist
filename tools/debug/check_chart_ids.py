@@ -1,6 +1,7 @@
 """
 Try multiple stock IDs against the chart endpoint and report which ones return chart data.
 """
+
 import json
 import sys
 from urllib.request import urlopen, Request
@@ -36,7 +37,7 @@ def check_id(stock_id, period='1y', interval='1d'):
                 else:
                     out[name] = {
                         'length': len(arr),
-                        'first_non_null_index': first_non_null_index(arr)
+                        'first_non_null_index': first_non_null_index(arr),
                     }
             return out
     except HTTPError as e:
@@ -64,15 +65,18 @@ def main():
             print(' OK')
             s50 = r.get('sma_50')
             s200 = r.get('sma_200')
-            print(f"  sma_50 first_non_null={s50.get('first_non_null_index') if s50 else 'missing'}, sma_200 first_non_null={s200.get('first_non_null_index') if s200 else 'missing'}")
+            print(
+                f'  sma_50 first_non_null={s50.get("first_non_null_index") if s50 else "missing"}, sma_200 first_non_null={s200.get("first_non_null_index") if s200 else "missing"}'
+            )
         else:
-            print(f" FAIL ({r.get('status') or r.get('error')})")
+            print(f' FAIL ({r.get("status") or r.get("error")})')
     # Print summary
     print('\nSummary:')
     for r in results:
         if r.get('ok'):
-            print(f"id={r['id']} -> ok, sma_50={r.get('sma_50')}, sma_200={r.get('sma_200')}")
+            print(f'id={r["id"]} -> ok, sma_50={r.get("sma_50")}, sma_200={r.get("sma_200")}')
     sys.exit(0)
+
 
 if __name__ == '__main__':
     main()

@@ -20,32 +20,32 @@ logger = logging.getLogger(__name__)
 def _get_extended_period(period: str) -> str:
     """
     Get an extended period to load more historical data for indicator calculations.
-    This ensures indicators like SMA200 (needs ~200 days warmup) have enough 
+    This ensures indicators like SMA200 (needs ~200 days warmup) have enough
     historical data to be calculated accurately from the beginning of the chart.
-    
+
     The extension is moderate to avoid loading too much unnecessary data.
-    
+
     Args:
         period: The requested display period
-        
+
     Returns:
         Extended period string for data loading
     """
     period_extensions = {
-        '1d': '5d',      # Load 5 days for 1 day display (enough for short-term indicators)
-        '5d': '1mo',     # Load 1 month for 5 days display (20 trading days buffer)
-        '1mo': '2mo',    # Load 2 months for 1 month display (1 month buffer)
-        '3mo': '1y',     # Load 1 year for 3 months display (SMA200 needs ~200 days)
-        '6mo': '2y',     # Load 2 years for 6 months display (1.5 year buffer for SMA200)
-        '1y': '3y',      # Load 3 years for 1 year display (2 year buffer for SMA200)
-        '2y': '4y',      # Load 4 years for 2 years display (2 year buffer)
-        '3y': '7y',      # Load 7 years for 3 years display (4 year buffer for SMA200 on weekly)
-        '5y': '8y',      # Load 8 years for 5 years display (3 year buffer)
-        '10y': 'max',    # Load max for 10 years display
-        'ytd': '2y',     # Load 2 years for YTD display (enough for SMA200)
-        'max': 'max',    # Already max
+        '1d': '5d',  # Load 5 days for 1 day display (enough for short-term indicators)
+        '5d': '1mo',  # Load 1 month for 5 days display (20 trading days buffer)
+        '1mo': '2mo',  # Load 2 months for 1 month display (1 month buffer)
+        '3mo': '1y',  # Load 1 year for 3 months display (SMA200 needs ~200 days)
+        '6mo': '2y',  # Load 2 years for 6 months display (1.5 year buffer for SMA200)
+        '1y': '3y',  # Load 3 years for 1 year display (2 year buffer for SMA200)
+        '2y': '4y',  # Load 4 years for 2 years display (2 year buffer)
+        '3y': '7y',  # Load 7 years for 3 years display (4 year buffer for SMA200 on weekly)
+        '5y': '8y',  # Load 8 years for 5 years display (3 year buffer)
+        '10y': 'max',  # Load max for 10 years display
+        'ytd': '2y',  # Load 2 years for YTD display (enough for SMA200)
+        'max': 'max',  # Already max
     }
-    
+
     return period_extensions.get(period, period)  # Default: use original period if not in map
 
 
@@ -66,12 +66,13 @@ def get_ticker_from_isin(isin: str) -> Optional[str]:
         if ticker:
             return ticker
     except Exception as exc:
-        logger.error(f"Error resolving ISIN {isin} to ticker: {exc}")
+        logger.error(f'Error resolving ISIN {isin} to ticker: {exc}')
     return None
 
 
 class StockInfo:
     """Class to hold stock information from yfinance"""
+
     def __init__(self, ticker: str, data: Dict[str, Any]):
         self.ticker = ticker
         self.name = data.get('longName', data.get('shortName', ticker))
@@ -126,13 +127,13 @@ class StockInfo:
         self.payout_ratio = data.get('payoutRatio')
         self.five_year_avg_dividend_yield = data.get('fiveYearAvgDividendYield')
         self.business_summary = data.get('longBusinessSummary', '')
-        
+
         # Additional calculated fields
         self.isin = data.get('isin')
         self.cusip = data.get('cusip')
         self.sedol = data.get('sedol')
         self.lei = data.get('lei')
-        
+
         # Market data
         self.market_state = data.get('marketState')
         self.quote_type = data.get('quoteType')
@@ -141,32 +142,32 @@ class StockInfo:
         self.long_name = data.get('longName')
         self.timezone = data.get('timezone')
         self.timezone_name = data.get('timezoneName')
-        
+
         # Financial ratios
         self.peg_ratio = data.get('pegRatio')
         self.price_to_sales_trailing_12_months = data.get('priceToSalesTrailing12Months')
         self.price_to_book = data.get('priceToBook')
         self.enterprise_to_revenue = data.get('enterpriseToRevenue')
         self.enterprise_to_ebitda = data.get('enterpriseToEbitda')
-        
+
         # Growth metrics
         self.earnings_quarterly_growth = data.get('earningsQuarterlyGrowth')
         self.revenue_quarterly_growth = data.get('revenueQuarterlyGrowth')
-        
+
         # Risk metrics
         self.beta = data.get('beta')
         self.volatility_30d = None  # Will be calculated separately
         self.volatility_90d = None  # Will be calculated separately
-        
+
         # Technical indicators (will be calculated separately)
         self.rsi = None
         self.macd = None
         self.bollinger_bands = None
-        
+
         # Additional metadata
         self.last_updated = data.get('lastUpdated')
         self.data_source = 'yfinance'
-        
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert StockInfo to dictionary"""
         return {
@@ -246,7 +247,7 @@ class StockInfo:
             'macd': self.macd,
             'bollinger_bands': self.bollinger_bands,
             'last_updated': self.last_updated,
-            'data_source': self.data_source
+            'data_source': self.data_source,
         }
 
 

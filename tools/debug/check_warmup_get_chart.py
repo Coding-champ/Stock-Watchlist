@@ -16,7 +16,9 @@ def run_check():
     interval = '1d'
     indicators = ['sma_50', 'sma_200', 'rsi', 'macd']
 
-    print(f"Requesting chart data for {ticker}, period={period}, interval={interval}, indicators={indicators}")
+    print(
+        f'Requesting chart data for {ticker}, period={period}, interval={interval}, indicators={indicators}'
+    )
     try:
         result = get_chart_data(ticker, period=period, interval=interval, indicators=indicators)
     except Exception as e:
@@ -58,7 +60,13 @@ def run_check():
             i_m, v_m = first_non_none(macd_series)
             i_s, v_s = first_non_none(signal_series)
             i_h, v_h = first_non_none(hist_series)
-            checks.append((ind, (i_m == 0 and i_s == 0 and i_h == 0), f'first_idxs macd={i_m},{i_s},{i_h}'))
+            checks.append(
+                (
+                    ind,
+                    (i_m == 0 and i_s == 0 and i_h == 0),
+                    f'first_idxs macd={i_m},{i_s},{i_h}',
+                )
+            )
         else:
             series = indicators_res.get(ind)
             if series is None:
@@ -81,7 +89,7 @@ def run_check():
                 row['macd'] = {
                     'macd': _safe_get(macd.get('macd', []), i),
                     'signal': _safe_get(macd.get('signal', []), i),
-                    'hist': _safe_get(macd.get('hist', []), i)
+                    'hist': _safe_get(macd.get('hist', []), i),
                 }
             else:
                 row[ind] = _safe_get(indicators_res.get(ind, []), i)

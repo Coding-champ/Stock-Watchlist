@@ -205,10 +205,10 @@ backend/app/services/
 # backend/app/main.py (lines 54-59)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # ⚠️ STILL A SECURITY RISK
+    allow_origins=['*'],  # ⚠️ STILL A SECURITY RISK
     allow_credentials=True,  # ⚠️ STILL DANGEROUS
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
 ```
 

@@ -3,8 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 # Watchlist schemas
 class WatchlistBase(BaseModel):
     name: str
@@ -13,16 +11,13 @@ class WatchlistBase(BaseModel):
     expiry_date: Optional[datetime] = None
 
 
-
 class WatchlistCreate(WatchlistBase):
     pass
-
 
 
 class WatchlistUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-
 
 
 class Watchlist(WatchlistBase):

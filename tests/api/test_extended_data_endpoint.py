@@ -14,12 +14,12 @@ from backend.app.database import Base
 from backend.app.database import get_db
 from backend.app.models import Watchlist as WatchlistModel, Stock as StockModel
 
-SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test_extended_data_endpoint.db"
-test_engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={"check_same_thread": False})
+SQLALCHEMY_TEST_DATABASE_URL = 'sqlite:///./test_extended_data_endpoint.db'
+test_engine = create_engine(SQLALCHEMY_TEST_DATABASE_URL, connect_args={'check_same_thread': False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope='module')
 def test_db():
     Base.metadata.create_all(bind=test_engine)
     yield
@@ -52,14 +52,14 @@ def client(db_session):
 
 @pytest.fixture
 def sample_stock(db_session):
-    wl = WatchlistModel(name="Ext Endpoint WL", description="test")
+    wl = WatchlistModel(name='Ext Endpoint WL', description='test')
     db_session.add(wl)
     db_session.commit()
 
     stock = StockModel(
-        ticker_symbol="AAPL",
-        name="Apple Inc.",
-        isin="US0378331005",
+        ticker_symbol='AAPL',
+        name='Apple Inc.',
+        isin='US0378331005',
     )
     db_session.add(stock)
     db_session.commit()
@@ -68,26 +68,26 @@ def sample_stock(db_session):
 
 def test_extended_fields_exposed_in_extended_data_endpoint(client, sample_stock):
     extended = {
-        "extended_data": {
-            "business_summary": "Test",
-            "enterprise_value": 987654321,
-            "financial_ratios": {
-                "gross_margins": 0.5,
-                "ebitda_margins": 0.35,
-                "earnings_quarterly_growth": 0.07
+        'extended_data': {
+            'business_summary': 'Test',
+            'enterprise_value': 987654321,
+            'financial_ratios': {
+                'gross_margins': 0.5,
+                'ebitda_margins': 0.35,
+                'earnings_quarterly_growth': 0.07,
             },
-            "dividend_info": {
-                "last_dividend_value": 0.5,
-                "last_dividend_date": 1700001234
-            }
+            'dividend_info': {
+                'last_dividend_value': 0.5,
+                'last_dividend_date': 1700001234,
+            },
         }
     }
 
     patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
-        resp = client.get(f"/api/stocks/{sample_stock.id}/extended-data")
+        resp = client.get(f'/api/stocks/{sample_stock.id}/extended-data')
         if resp.status_code == 404:
-            resp = client.get(f"/stocks/{sample_stock.id}/extended-data")
+            resp = client.get(f'/stocks/{sample_stock.id}/extended-data')
 
         assert resp.status_code == 200
         data = resp.json()

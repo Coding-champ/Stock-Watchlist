@@ -34,30 +34,39 @@ class MarketBreadthService:
         return [c.stock_id for c in self.constituent_service.get_active_constituents(index_id)]
 
     def _get_recent_closes(self, stock_id: int, limit: int) -> List[StockPriceData]:
-        return self.db.query(StockPriceData).filter(
-            StockPriceData.stock_id == stock_id
-        ).order_by(desc(StockPriceData.date)).limit(limit).all()
+        return (
+            self.db.query(StockPriceData)
+            .filter(StockPriceData.stock_id == stock_id)
+            .order_by(desc(StockPriceData.date))
+            .limit(limit)
+            .all()
+        )
 
-    def _get_recent_closes_upto(self, stock_id: int, end_date: date, limit: int) -> List[StockPriceData]:
-        return self.db.query(StockPriceData).filter(
-            and_(
-                StockPriceData.stock_id == stock_id,
-                StockPriceData.date <= end_date
-            )
-        ).order_by(desc(StockPriceData.date)).limit(limit).all()
+    def _get_recent_closes_upto(
+        self, stock_id: int, end_date: date, limit: int
+    ) -> List[StockPriceData]:
+        return (
+            self.db.query(StockPriceData)
+            .filter(and_(StockPriceData.stock_id == stock_id, StockPriceData.date <= end_date))
+            .order_by(desc(StockPriceData.date))
+            .limit(limit)
+            .all()
+        )
 
     # -------------------- Point-in-time breadth --------------------
-    def calculate_advance_decline(self, index_id: int, target_date: Optional[date] = None, mode: str = "sma200") -> Dict[str, Any]:
+    def calculate_advance_decline(
+        self, index_id: int, target_date: Optional[date] = None, mode: str = 'sma200'
+    ) -> Dict[str, Any]:
         if target_date is None:
             target_date = date.today()
-        mode = (mode or "sma200").lower().strip()
-        if mode not in {"sma200", "classic"}:
-            raise ValueError("Invalid mode")
+        mode = (mode or 'sma200').lower().strip()
+        if mode not in {'sma200', 'classic'}:
+            raise ValueError('Invalid mode')
         stock_ids = self._get_active_stock_ids(index_id)
         advancing = declining = unchanged = 0
         details = []
         for sid in stock_ids:
-            if mode == "classic":
+            if mode == 'classic':
                 rows = self._get_recent_closes_upto(sid, target_date, limit=2)
                 if len(rows) < 2:
                     continue
@@ -71,30 +80,43 @@ class MarketBreadthService:
                 else:
                     unchanged += 1
                     state = 'unchanged'
-                details.append({
-                    'stock_id': sid,
-                    'date': latest.date.isoformat(),
-                    'close': latest.close,
-                    'prev_date': prev.date.isoformat(),
-                    'prev_close': prev.close,
-                    'state': state
-                })
+                details.append(
+                    {
+                        'stock_id': sid,
+                        'date': latest.date.isoformat(),
+                        'close': latest.close,
+                        'prev_date': prev.date.isoformat(),
+                        'prev_close': prev.close,
+                        'state': state,
+                    }
+                )
             else:
                 # SMA200 breadth: compare latest close to SMA200 (using available closes up to latest date)
-                latest = self.db.query(StockPriceData).filter(
-                    and_(
-                        StockPriceData.stock_id == sid,
-                        StockPriceData.date <= target_date
+                latest = (
+                    self.db.query(StockPriceData)
+                    .filter(
+                        and_(
+                            StockPriceData.stock_id == sid,
+                            StockPriceData.date <= target_date,
+                        )
                     )
-                ).order_by(desc(StockPriceData.date)).first()
+                    .order_by(desc(StockPriceData.date))
+                    .first()
+                )
                 if not latest:
                     continue
-                closes = self.db.query(StockPriceData).filter(
-                    and_(
-                        StockPriceData.stock_id == sid,
-                        StockPriceData.date <= latest.date
+                closes = (
+                    self.db.query(StockPriceData)
+                    .filter(
+                        and_(
+                            StockPriceData.stock_id == sid,
+                            StockPriceData.date <= latest.date,
+                        )
                     )
-                ).order_by(desc(StockPriceData.date)).limit(200).all()
+                    .order_by(desc(StockPriceData.date))
+                    .limit(200)
+                    .all()
+                )
                 if len(closes) < 5:
                     continue
                 sma200 = sum(p.close for p in closes) / len(closes)
@@ -107,13 +129,15 @@ class MarketBreadthService:
                 else:
                     unchanged += 1
                     state = 'unchanged'
-                details.append({
-                    'stock_id': sid,
-                    'date': latest.date.isoformat(),
-                    'close': latest.close,
-                    'sma200': round(sma200, 4),
-                    'state': state
-                })
+                details.append(
+                    {
+                        'stock_id': sid,
+                        'date': latest.date.isoformat(),
+                        'close': latest.close,
+                        'sma200': round(sma200, 4),
+                        'state': state,
+                    }
+                )
         total = advancing + declining + unchanged
         pct_adv = (advancing / total * 100.0) if total else 0.0
         return {
@@ -125,31 +149,44 @@ class MarketBreadthService:
             'percentage_advancing': round(pct_adv, 2),
             'total_count': total,
             'method': 'close_to_close' if mode == 'classic' else 'close_vs_sma200',
-            'details_sample': details[:25]  # sample to keep payload bounded
+            'details_sample': details[:25],  # sample to keep payload bounded
         }
 
-    def get_new_highs_lows(self, index_id: int, target_date: Optional[date] = None) -> Dict[str, Any]:
+    def get_new_highs_lows(
+        self, index_id: int, target_date: Optional[date] = None
+    ) -> Dict[str, Any]:
         if target_date is None:
             target_date = date.today()
         stock_ids = self._get_active_stock_ids(index_id)
         new_highs = new_lows = 0
         considered = 0
         for sid in stock_ids:
-            latest = self.db.query(StockPriceData).filter(
-                and_(
-                    StockPriceData.stock_id == sid,
-                    StockPriceData.date <= target_date
+            latest = (
+                self.db.query(StockPriceData)
+                .filter(
+                    and_(
+                        StockPriceData.stock_id == sid,
+                        StockPriceData.date <= target_date,
+                    )
                 )
-            ).order_by(desc(StockPriceData.date)).first()
+                .order_by(desc(StockPriceData.date))
+                .first()
+            )
             if not latest:
                 continue
             # Last ~252 trading days for 52w range
-            window = self.db.query(StockPriceData).filter(
-                and_(
-                    StockPriceData.stock_id == sid,
-                    StockPriceData.date <= latest.date
+            window = (
+                self.db.query(StockPriceData)
+                .filter(
+                    and_(
+                        StockPriceData.stock_id == sid,
+                        StockPriceData.date <= latest.date,
+                    )
                 )
-            ).order_by(desc(StockPriceData.date)).limit(252).all()
+                .order_by(desc(StockPriceData.date))
+                .limit(252)
+                .all()
+            )
             if len(window) < 30:  # need minimum data
                 continue
             closes = [p.close for p in window]
@@ -166,16 +203,20 @@ class MarketBreadthService:
             'new_highs': new_highs,
             'new_lows': new_lows,
             'considered': considered,
-            'percentage_new_highs': round((new_highs / considered * 100.0) if considered else 0.0, 2),
-            'percentage_new_lows': round((new_lows / considered * 100.0) if considered else 0.0, 2)
+            'percentage_new_highs': round(
+                (new_highs / considered * 100.0) if considered else 0.0, 2
+            ),
+            'percentage_new_lows': round((new_lows / considered * 100.0) if considered else 0.0, 2),
         }
 
     # -------------------- Historical breadth --------------------
-    def calculate_advance_decline_history(self, index_id: int, days: int = 30, mode: str = "sma200") -> Dict[str, Any]:
+    def calculate_advance_decline_history(
+        self, index_id: int, days: int = 30, mode: str = 'sma200'
+    ) -> Dict[str, Any]:
         days = max(1, min(days, 90))  # clamp
-        mode = (mode or "sma200").lower().strip()
-        if mode not in {"sma200", "classic"}:
-            raise ValueError("Invalid mode")
+        mode = (mode or 'sma200').lower().strip()
+        if mode not in {'sma200', 'classic'}:
+            raise ValueError('Invalid mode')
         method = 'close_to_close' if mode == 'classic' else 'close_vs_sma200'
         stock_ids = self._get_active_stock_ids(index_id)
         if not stock_ids:
@@ -187,18 +228,25 @@ class MarketBreadthService:
                 'data_status': 'no_constituents',
             }
         end_date = date.today()
-        start_date = end_date - timedelta(days=days + 260)  # fetch sufficient backfill (SMA200 + ~52w hi/lo)
+        start_date = end_date - timedelta(
+            days=days + 260
+        )  # fetch sufficient backfill (SMA200 + ~52w hi/lo)
         # Build per-stock DataFrame of closes
         series_map: Dict[int, pd.DataFrame] = {}
         for sid in stock_ids:
-            rows = self.db.query(StockPriceData).filter(
-                and_(
-                    StockPriceData.stock_id == sid,
-                    StockPriceData.date >= start_date,
-                    StockPriceData.date <= end_date
+            rows = (
+                self.db.query(StockPriceData)
+                .filter(
+                    and_(
+                        StockPriceData.stock_id == sid,
+                        StockPriceData.date >= start_date,
+                        StockPriceData.date <= end_date,
+                    )
                 )
-            ).order_by(StockPriceData.date).all()
-            if mode == "classic":
+                .order_by(StockPriceData.date)
+                .all()
+            )
+            if mode == 'classic':
                 if len(rows) < 2:
                     continue
             else:
@@ -207,7 +255,7 @@ class MarketBreadthService:
             df = pd.DataFrame({'date': [r.date for r in rows], 'close': [r.close for r in rows]})
             df['date'] = pd.to_datetime(df['date'])
             df.set_index('date', inplace=True)
-            if mode == "sma200":
+            if mode == 'sma200':
                 # Rolling SMA 200
                 df['sma200'] = df['close'].rolling(window=200, min_periods=50).mean()
             else:
@@ -236,7 +284,7 @@ class MarketBreadthService:
                 if d not in df.index:
                     continue
                 row = df.loc[d]
-                if mode == "sma200":
+                if mode == 'sma200':
                     if pd.isna(row.get('sma200')):
                         continue
                     if row['close'] > row['sma200']:
@@ -264,16 +312,18 @@ class MarketBreadthService:
                     new_lows += 1
             total = adv + dec + unch
             pct_adv = (adv / total * 100.0) if total else 0.0
-            records.append({
-                'date': d.date().isoformat(),
-                'advancing': adv,
-                'declining': dec,
-                'unchanged': unch,
-                'percentage_advancing': round(pct_adv, 2),
-                'total_count': total,
-                'new_highs': new_highs,
-                'new_lows': new_lows
-            })
+            records.append(
+                {
+                    'date': d.date().isoformat(),
+                    'advancing': adv,
+                    'declining': dec,
+                    'unchanged': unch,
+                    'percentage_advancing': round(pct_adv, 2),
+                    'total_count': total,
+                    'new_highs': new_highs,
+                    'new_lows': new_lows,
+                }
+            )
         records = [record for record in records if record['total_count'] > 0]
         if not records:
             return {
@@ -291,11 +341,13 @@ class MarketBreadthService:
             'data_status': 'available',
         }
 
-    def calculate_mcclellan_oscillator(self, index_id: int, days: int = 90, mode: str = "classic") -> Dict[str, Any]:
+    def calculate_mcclellan_oscillator(
+        self, index_id: int, days: int = 90, mode: str = 'classic'
+    ) -> Dict[str, Any]:
         # Build history first
-        mode = (mode or "classic").lower().strip()
-        if mode not in {"sma200", "classic"}:
-            raise ValueError("Invalid mode")
+        mode = (mode or 'classic').lower().strip()
+        if mode not in {'sma200', 'classic'}:
+            raise ValueError('Invalid mode')
         hist = self.calculate_advance_decline_history(index_id, days=days, mode=mode)
         if 'records' not in hist:
             return {'error': hist.get('error', 'No history')}
@@ -313,12 +365,8 @@ class MarketBreadthService:
                 'adv_dec_diff': int(r['adv_dec_diff']),
                 'ema19': round(float(r['ema19']), 3),
                 'ema39': round(float(r['ema39']), 3),
-                'oscillator': round(float(r['oscillator']), 3)
+                'oscillator': round(float(r['oscillator']), 3),
             }
             for r in df.to_dict(orient='records')
         ]
-        return {
-            'index_id': index_id,
-            'days': days,
-            'mcclellan': payload
-        }
+        return {'index_id': index_id, 'days': days, 'mcclellan': payload}

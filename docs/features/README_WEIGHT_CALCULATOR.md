@@ -137,7 +137,7 @@ Der Service kann auch über API-Endpoint aufgerufen werden. Beispiel Route hinzu
 
 ```python
 # In backend/app/routes/indices.py
-@router.post("/{ticker_symbol}/recalculate-weights")
+@router.post('/{ticker_symbol}/recalculate-weights')
 def recalculate_weights(ticker_symbol: str, db: Session = Depends(get_db)):
     calculator = IndexWeightCalculator(db)
     index = index_service.get_index_by_symbol(ticker_symbol)

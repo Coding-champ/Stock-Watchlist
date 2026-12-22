@@ -27,16 +27,19 @@ from backend.app import schemas
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/indices", tags=["indices"])
+router = APIRouter(prefix='/indices', tags=['indices'])
 
 
 # ==================== Index Management ====================
 
-@router.get("", response_model=List[schemas.IndexSummary])
+
+@router.get('', response_model=List[schemas.IndexSummary])
 def get_all_indices(
-    region: Optional[str] = Query(None, description="Filter by region (e.g., US, Germany)"),
-    index_type: Optional[str] = Query(None, description="Filter by type (e.g., broad_market, sector)"),
-    db: Session = Depends(get_db)
+    region: Optional[str] = Query(None, description='Filter by region (e.g., US, Germany)'),
+    index_type: Optional[str] = Query(
+        None, description='Filter by type (e.g., broad_market, sector)'
+    ),
+    db: Session = Depends(get_db),
 ):
     """
     Get all market indices with optional filtering
@@ -44,30 +47,32 @@ def get_all_indices(
     try:
         service = IndexService(db)
         indices = service.get_all_indices(region=region, index_type=index_type)
-        
+
         # Get latest prices for each index
         result = []
         for index in indices:
             latest_price = service.get_index_latest_price(index.ticker_symbol)
-            result.append({
-                "id": index.id,
-                "ticker_symbol": index.ticker_symbol,
-                "name": index.name,
-                "region": index.region,
-                "index_type": index.index_type,
-                "calculation_method": index.calculation_method,
-                "benchmark_index": index.benchmark_index,
-                "description": index.description,
-                "latest_price": latest_price
-            })
-        
+            result.append(
+                {
+                    'id': index.id,
+                    'ticker_symbol': index.ticker_symbol,
+                    'name': index.name,
+                    'region': index.region,
+                    'index_type': index.index_type,
+                    'calculation_method': index.calculation_method,
+                    'benchmark_index': index.benchmark_index,
+                    'description': index.description,
+                    'latest_price': latest_price,
+                }
+            )
+
         return result
     except Exception as e:
-        logger.exception("Error fetching indices")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Error fetching indices')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.post("", status_code=201)
+@router.post('', status_code=201)
 def create_index(
     ticker_symbol: str,
     name: str,
@@ -76,7 +81,7 @@ def create_index(
     calculation_method: Optional[str] = None,
     benchmark_index: Optional[str] = None,
     description: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Create a new market index
@@ -90,31 +95,35 @@ def create_index(
             index_type=index_type,
             calculation_method=calculation_method,
             benchmark_index=benchmark_index,
-            description=description
+            description=description,
         )
-        
+
         return {
-            "id": index.id,
-            "ticker_symbol": index.ticker_symbol,
-            "name": index.name,
-            "region": index.region,
-            "index_type": index.index_type,
-            "calculation_method": index.calculation_method,
-            "benchmark_index": index.benchmark_index,
-            "description": index.description
+            'id': index.id,
+            'ticker_symbol': index.ticker_symbol,
+            'name': index.name,
+            'region': index.region,
+            'index_type': index.index_type,
+            'calculation_method': index.calculation_method,
+            'benchmark_index': index.benchmark_index,
+            'description': index.description,
         }
     except Exception as e:
-        logger.exception("Error creating index")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Error creating index')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Correlation Matrix ====================
 
-@router.get("/correlation-matrix")
+
+@router.get('/correlation-matrix')
 def get_index_correlation_matrix(
-    symbols: str = Query(..., description="Comma-separated index ticker symbols (e.g. ^GSPC,^IXIC,^GDAXI)"),
-    period: str = Query("1y", description="Period window (1mo,3mo,6mo,1y,2y,5y)"),
-    db: Session = Depends(get_db)
+    symbols: str = Query(
+        ...,
+        description='Comma-separated index ticker symbols (e.g. ^GSPC,^IXIC,^GDAXI)',
+    ),
+    period: str = Query('1y', description='Period window (1mo,3mo,6mo,1y,2y,5y)'),
+    db: Session = Depends(get_db),
 ):
     """Return correlation matrix for provided indices.
 
@@ -124,58 +133,55 @@ def get_index_correlation_matrix(
         symbol_list = [s.strip() for s in symbols.split(',') if s.strip()]
         service = ComparisonService(db)
         result = service.get_correlation_matrix(symbol_list, period=period)
-        if result.get("error"):
-            raise HTTPException(status_code=400, detail=result["error"])
+        if result.get('error'):
+            raise HTTPException(status_code=400, detail=result['error'])
         return result
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Error generating correlation matrix")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Error generating correlation matrix')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.get("/{ticker_symbol}", response_model=schemas.IndexSummary)
-def get_index_details(
-    ticker_symbol: str,
-    db: Session = Depends(get_db)
-):
+@router.get('/{ticker_symbol}', response_model=schemas.IndexSummary)
+def get_index_details(ticker_symbol: str, db: Session = Depends(get_db)):
     """
     Get detailed information about a specific index
     """
     try:
         service = IndexService(db)
         index = service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         # Get latest price
         latest_price = service.get_index_latest_price(ticker_symbol)
-        
+
         # Get active constituents count
         constituent_service = IndexConstituentService(db)
         constituents = constituent_service.get_active_constituents(index.id)
-        
+
         return {
-            "id": index.id,
-            "ticker_symbol": index.ticker_symbol,
-            "name": index.name,
-            "region": index.region,
-            "index_type": index.index_type,
-            "calculation_method": index.calculation_method,
-            "benchmark_index": index.benchmark_index,
-            "description": index.description,
-            "latest_price": latest_price,
-            "constituent_count": len(constituents)
+            'id': index.id,
+            'ticker_symbol': index.ticker_symbol,
+            'name': index.name,
+            'region': index.region,
+            'index_type': index.index_type,
+            'calculation_method': index.calculation_method,
+            'benchmark_index': index.benchmark_index,
+            'description': index.description,
+            'latest_price': latest_price,
+            'constituent_count': len(constituents),
         }
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Error fetching index %s", ticker_symbol)
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Error fetching index %s', ticker_symbol)
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.put("/{ticker_symbol}")
+@router.put('/{ticker_symbol}')
 def update_index(
     ticker_symbol: str,
     name: Optional[str] = None,
@@ -184,14 +190,14 @@ def update_index(
     calculation_method: Optional[str] = None,
     benchmark_index: Optional[str] = None,
     description: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Update index metadata
     """
     try:
         service = IndexService(db)
-        
+
         # Build update dict
         updates = {}
         if name is not None:
@@ -206,63 +212,64 @@ def update_index(
             updates['benchmark_index'] = benchmark_index
         if description is not None:
             updates['description'] = description
-        
+
         index = service.update_index(ticker_symbol, **updates)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         return {
-            "id": index.id,
-            "ticker_symbol": index.ticker_symbol,
-            "name": index.name,
-            "region": index.region,
-            "index_type": index.index_type,
-            "calculation_method": index.calculation_method,
-            "benchmark_index": index.benchmark_index,
-            "description": index.description
+            'id': index.id,
+            'ticker_symbol': index.ticker_symbol,
+            'name': index.name,
+            'region': index.region,
+            'index_type': index.index_type,
+            'calculation_method': index.calculation_method,
+            'benchmark_index': index.benchmark_index,
+            'description': index.description,
         }
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.delete("/{ticker_symbol}")
-def delete_index(
-    ticker_symbol: str,
-    db: Session = Depends(get_db)
-):
+@router.delete('/{ticker_symbol}')
+def delete_index(ticker_symbol: str, db: Session = Depends(get_db)):
     """
     Delete an index (cascades to constituents and price data)
     """
     try:
         service = IndexService(db)
         success = service.delete_index(ticker_symbol)
-        
+
         if not success:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
-        return {"success": True, "message": f"Index {ticker_symbol} deleted"}
+            raise HTTPException(status_code=404, detail='Index not found')
+
+        return {'success': True, 'message': f'Index {ticker_symbol} deleted'}
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Price Data ====================
 
-@router.post("/{ticker_symbol}/load-prices")
+
+@router.post('/{ticker_symbol}/load-prices')
 @limiter.limit(settings.rate_limit_market_data)
 def load_index_prices(
     request: Request,
     ticker_symbol: str,
-    period: str = Query("max", description="Time period (1mo, 3mo, 6mo, 1y, 2y, 5y, max)"),
-    interval: str = Query("1d", description="Data interval (1d, 1wk, 1mo)"),
-    force_refresh: bool = Query(False, description="Re-fetch the full period window instead of only missing bars"),
-    db: Session = Depends(get_db)
+    period: str = Query('max', description='Time period (1mo, 3mo, 6mo, 1y, 2y, 5y, max)'),
+    interval: str = Query('1d', description='Data interval (1d, 1wk, 1mo)'),
+    force_refresh: bool = Query(
+        False,
+        description='Re-fetch the full period window instead of only missing bars',
+    ),
+    db: Session = Depends(get_db),
 ):
     """
     Load historical price data for an index from yfinance.
@@ -280,33 +287,35 @@ def load_index_prices(
             ticker_symbol=ticker_symbol,
             period=period,
             interval=interval,
-            force_refresh=force_refresh
+            force_refresh=force_refresh,
         )
-        
-        if not result["success"]:
-            raise HTTPException(status_code=400, detail=result.get("error", "Failed to load prices"))
-        
+
+        if not result['success']:
+            raise HTTPException(
+                status_code=400, detail=result.get('error', 'Failed to load prices')
+            )
+
         return result
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.get("/{ticker_symbol}/chart")
+@router.get('/{ticker_symbol}/chart')
 def get_index_chart(
     ticker_symbol: str,
-    period: str = Query("1y", description="Time period (e.g. 1mo,3mo,6mo,1y,3y,5y,max)"),
-    interval: str = Query("1d", description="Data interval (1d,1wk,1mo)"),
+    period: str = Query('1y', description='Time period (e.g. 1mo,3mo,6mo,1y,3y,5y,max)'),
+    interval: str = Query('1d', description='Data interval (1d,1wk,1mo)'),
     indicators: Optional[str] = Query(
         None,
         description=(
-            "Comma-separated indicators. Supported canonical keys: "
-            "sma_50,sma_200,rsi,macd,bollinger. Synonyms: sma50,sma200,bb -> bollinger."
-        )
+            'Comma-separated indicators. Supported canonical keys: '
+            'sma_50,sma_200,rsi,macd,bollinger. Synonyms: sma50,sma200,bb -> bollinger.'
+        ),
     ),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """Return chart OHLCV arrays plus optional technical indicators for an index.
 
@@ -324,12 +333,12 @@ def get_index_chart(
             raw = [ind.strip().lower() for ind in indicators.split(',') if ind.strip()]
             canonical: List[str] = []
             for ind in raw:
-                if ind in ("sma50", "sma_50"):
-                    mapped = "sma_50"
-                elif ind in ("sma200", "sma_200"):
-                    mapped = "sma_200"
-                elif ind in ("bb", "bollinger"):
-                    mapped = "bollinger"
+                if ind in ('sma50', 'sma_50'):
+                    mapped = 'sma_50'
+                elif ind in ('sma200', 'sma_200'):
+                    mapped = 'sma_200'
+                elif ind in ('bb', 'bollinger'):
+                    mapped = 'bollinger'
                 else:
                     mapped = ind  # pass through unknown; chart_core may ignore
                 if mapped not in canonical:
@@ -341,27 +350,27 @@ def get_index_chart(
             ticker_symbol=ticker_symbol,
             period=period,
             interval=interval,
-            indicators=indicator_list or None
+            indicators=indicator_list or None,
         )
-        
+
         if not chart_data:
-            raise HTTPException(status_code=404, detail="Chart data not available")
-        
+            raise HTTPException(status_code=404, detail='Chart data not available')
+
         return chart_data
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.get("/{ticker_symbol}/price-history")
+@router.get('/{ticker_symbol}/price-history')
 def get_index_price_history(
     ticker_symbol: str,
-    start_date: Optional[date] = Query(None, description="Start date (YYYY-MM-DD)"),
-    end_date: Optional[date] = Query(None, description="End date (YYYY-MM-DD)"),
-    limit: Optional[int] = Query(None, ge=1, description="Max records to return"),
-    db: Session = Depends(get_db)
+    start_date: Optional[date] = Query(None, description='Start date (YYYY-MM-DD)'),
+    end_date: Optional[date] = Query(None, description='End date (YYYY-MM-DD)'),
+    limit: Optional[int] = Query(None, ge=1, description='Max records to return'),
+    db: Session = Depends(get_db),
 ):
     """
     Get historical price data for an index
@@ -372,26 +381,27 @@ def get_index_price_history(
             ticker_symbol=ticker_symbol,
             start_date=start_date,
             end_date=end_date,
-            limit=limit
+            limit=limit,
         )
-        
+
         return {
-            "ticker_symbol": ticker_symbol,
-            "count": len(price_history),
-            "data": price_history
+            'ticker_symbol': ticker_symbol,
+            'count': len(price_history),
+            'data': price_history,
         }
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Constituents Management ====================
 
-@router.get("/{ticker_symbol}/constituents", response_model=schemas.IndexConstituentsResponse)
+
+@router.get('/{ticker_symbol}/constituents', response_model=schemas.IndexConstituentsResponse)
 def get_index_constituents(
     ticker_symbol: str,
-    include_removed: bool = Query(False, description="Include removed constituents"),
-    db: Session = Depends(get_db)
+    include_removed: bool = Query(False, description='Include removed constituents'),
+    db: Session = Depends(get_db),
 ):
     """
     Get all constituents of an index
@@ -399,48 +409,52 @@ def get_index_constituents(
     try:
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         constituent_service = IndexConstituentService(db)
         constituents = constituent_service.get_all_constituents(index.id, include_removed)
-        
+
         result = []
         for constituent in constituents:
-            result.append({
-                "stock_id": constituent.stock_id,
-                "ticker_symbol": constituent.stock.ticker_symbol,
-                "name": constituent.stock.name,
-                "sector": constituent.stock.sector,
-                "weight": constituent.weight,
-                "status": constituent.status,
-                "date_added": constituent.date_added.isoformat(),
-                "date_removed": constituent.date_removed.isoformat() if constituent.date_removed else None
-            })
-        
-        return {
-            "index": ticker_symbol,
-            "count": len(result),
-            "constituents": result
-        }
+            result.append(
+                {
+                    'stock_id': constituent.stock_id,
+                    'ticker_symbol': constituent.stock.ticker_symbol,
+                    'name': constituent.stock.name,
+                    'sector': constituent.stock.sector,
+                    'weight': constituent.weight,
+                    'status': constituent.status,
+                    'date_added': constituent.date_added.isoformat(),
+                    'date_removed': constituent.date_removed.isoformat()
+                    if constituent.date_removed
+                    else None,
+                }
+            )
+
+        return {'index': ticker_symbol, 'count': len(result), 'constituents': result}
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.post("/{ticker_symbol}/constituents/import")
+@router.post('/{ticker_symbol}/constituents/import')
 @limiter.limit(settings.rate_limit_market_data)
 async def import_constituents_from_csv(
     request: Request,
     ticker_symbol: str,
     file: UploadFile = File(...),
-    replace_existing: bool = Query(False, description="Replace all existing constituents"),
-    auto_calculate_weights: bool = Query(True, description="Automatically calculate weights after import"),
-    weight_method: str = Query("market_cap", description="Weight calculation method: market_cap or equal"),
-    db: Session = Depends(get_db)
+    replace_existing: bool = Query(False, description='Replace all existing constituents'),
+    auto_calculate_weights: bool = Query(
+        True, description='Automatically calculate weights after import'
+    ),
+    weight_method: str = Query(
+        'market_cap', description='Weight calculation method: market_cap or equal'
+    ),
+    db: Session = Depends(get_db),
 ):
     """
     Import constituents from CSV file
@@ -450,10 +464,10 @@ async def import_constituents_from_csv(
         # Get index
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         # CSV-Upload vor dem vollständigen Einlesen auf maximale Größe prüfen
         max_bytes = settings.max_csv_upload_bytes
         chunks = []
@@ -466,16 +480,16 @@ async def import_constituents_from_csv(
             if total_bytes > max_bytes:
                 raise HTTPException(
                     status_code=413,
-                    detail=f"CSV-Datei zu groß. Maximale Größe: {max_bytes // (1024 * 1024)} MiB",
+                    detail=f'CSV-Datei zu groß. Maximale Größe: {max_bytes // (1024 * 1024)} MiB',
                 )
             chunks.append(chunk)
-        content = b"".join(chunks)
-        
+        content = b''.join(chunks)
+
         # Save uploaded file temporarily
         with tempfile.NamedTemporaryFile(mode='wb', delete=False, suffix='.csv') as tmp_file:
             tmp_file.write(content)
             tmp_file_path = tmp_file.name
-        
+
         try:
             # Import constituents
             constituent_service = IndexConstituentService(db)
@@ -484,90 +498,93 @@ async def import_constituents_from_csv(
                 csv_file_path=tmp_file_path,
                 replace_existing=replace_existing,
                 auto_calculate_weights=auto_calculate_weights,
-                weight_method=weight_method
+                weight_method=weight_method,
             )
-            
-            if not result["success"]:
-                raise HTTPException(status_code=400, detail=result.get("error", "Import failed"))
-            
+
+            if not result['success']:
+                raise HTTPException(status_code=400, detail=result.get('error', 'Import failed'))
+
             return result
         finally:
             # Clean up temp file
             if os.path.exists(tmp_file_path):
                 os.remove(tmp_file_path)
-    
+
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.post("/{ticker_symbol}/constituents/recalculate-weights")
+@router.post('/{ticker_symbol}/constituents/recalculate-weights')
 @limiter.limit(settings.rate_limit_market_data)
 def recalculate_weights(
     request: Request,
     ticker_symbol: str,
-    method: str = Query("market_cap", description="Weight calculation method: market_cap or equal"),
-    refresh_market_caps: bool = Query(True, description="Refresh market cap data from yfinance"),
-    db: Session = Depends(get_db)
+    method: str = Query('market_cap', description='Weight calculation method: market_cap or equal'),
+    refresh_market_caps: bool = Query(True, description='Refresh market cap data from yfinance'),
+    db: Session = Depends(get_db),
 ):
     """
     Recalculate constituent weights for an index
-    
+
     Methods:
     - market_cap: Weight based on market capitalization (default)
     - equal: Equal weight for all constituents
     """
     try:
         from backend.app.services.index_weight_calculator import IndexWeightCalculator
-        
+
         # Get index
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         # Calculate weights
         calculator = IndexWeightCalculator(db)
-        
-        if method == "market_cap":
+
+        if method == 'market_cap':
             result = calculator.calculate_market_cap_weights(
-                index_id=index.id,
-                refresh_market_caps=refresh_market_caps
+                index_id=index.id, refresh_market_caps=refresh_market_caps
             )
-        elif method == "equal":
+        elif method == 'equal':
             result = calculator.calculate_equal_weights(index_id=index.id)
         else:
-            raise HTTPException(status_code=400, detail="Invalid method. Use 'market_cap' or 'equal'")
-        
-        if not result.get("success", False):
-            raise HTTPException(status_code=400, detail=result.get("error", "Weight calculation failed"))
-        
+            raise HTTPException(
+                status_code=400, detail="Invalid method. Use 'market_cap' or 'equal'"
+            )
+
+        if not result.get('success', False):
+            raise HTTPException(
+                status_code=400, detail=result.get('error', 'Weight calculation failed')
+            )
+
         return {
-            "success": True,
-            "index": index.name,
-            "method": method,
-            "updated_count": result.get("updated_count", 0),
-            "total_market_cap": result.get("total_market_cap"),
-            "weights": result.get("weights", [])
+            'success': True,
+            'index': index.name,
+            'method': method,
+            'updated_count': result.get('updated_count', 0),
+            'total_market_cap': result.get('total_market_cap'),
+            'weights': result.get('weights', []),
         }
-    
+
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.post("/{ticker_symbol}/constituents/add")
+@router.post('/{ticker_symbol}/constituents/add')
 def add_constituent(
     ticker_symbol: str,
     stock_id: int,
     weight: Optional[float] = None,
     date_added: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Add a stock to an index
@@ -576,41 +593,38 @@ def add_constituent(
         # Get index
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         # Add constituent
         constituent_service = IndexConstituentService(db)
         constituent = constituent_service.add_constituent(
-            index_id=index.id,
-            stock_id=stock_id,
-            weight=weight,
-            date_added=date_added
+            index_id=index.id, stock_id=stock_id, weight=weight, date_added=date_added
         )
-        
+
         return {
-            "success": True,
-            "constituent": {
-                "stock_id": constituent.stock_id,
-                "ticker_symbol": constituent.stock.ticker_symbol,
-                "weight": constituent.weight,
-                "date_added": constituent.date_added.isoformat()
-            }
+            'success': True,
+            'constituent': {
+                'stock_id': constituent.stock_id,
+                'ticker_symbol': constituent.stock.ticker_symbol,
+                'weight': constituent.weight,
+                'date_added': constituent.date_added.isoformat(),
+            },
         }
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
-@router.delete("/{ticker_symbol}/constituents/{stock_id}")
+@router.delete('/{ticker_symbol}/constituents/{stock_id}')
 def remove_constituent(
     ticker_symbol: str,
     stock_id: int,
     date_removed: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     """
     Remove a stock from an index
@@ -619,36 +633,37 @@ def remove_constituent(
         # Get index
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
-        
+
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        
+            raise HTTPException(status_code=404, detail='Index not found')
+
         # Remove constituent
         constituent_service = IndexConstituentService(db)
         success = constituent_service.remove_constituent(
-            index_id=index.id,
-            stock_id=stock_id,
-            date_removed=date_removed
+            index_id=index.id, stock_id=stock_id, date_removed=date_removed
         )
-        
+
         if not success:
-            raise HTTPException(status_code=404, detail="Constituent not found")
-        
-        return {"success": True, "message": "Constituent removed"}
+            raise HTTPException(status_code=404, detail='Constituent not found')
+
+        return {'success': True, 'message': 'Constituent removed'}
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Index Statistics ====================
 
-@router.get("/{ticker_symbol}/statistics")
+
+@router.get('/{ticker_symbol}/statistics')
 def get_index_statistics(
     ticker_symbol: str,
-    risk_free_rate: float = Query(0.04, ge=0, le=1, description="Annual risk-free rate (default 4%)"),
-    db: Session = Depends(get_db)
+    risk_free_rate: float = Query(
+        0.04, ge=0, le=1, description='Annual risk-free rate (default 4%)'
+    ),
+    db: Session = Depends(get_db),
 ):
     """
     Get comprehensive statistics for an index including:
@@ -664,34 +679,38 @@ def get_index_statistics(
         service = IndexService(db)
         index = service.get_index_by_symbol(ticker_symbol)
         if not index:
-            raise HTTPException(status_code=404, detail=f"Index {ticker_symbol} not found")
-        
+            raise HTTPException(status_code=404, detail=f'Index {ticker_symbol} not found')
+
         # Calculate statistics
         stats_service = StatisticsService(db)
         stats = stats_service.calculate_index_statistics(
-            ticker_symbol=ticker_symbol,
-            risk_free_rate=risk_free_rate
+            ticker_symbol=ticker_symbol, risk_free_rate=risk_free_rate
         )
-        
-        if "error" in stats:
-            raise HTTPException(status_code=400, detail=stats["error"])
-        
+
+        if 'error' in stats:
+            raise HTTPException(status_code=400, detail=stats['error'])
+
         return stats
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
-
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Top/Flops ====================
 
-@router.get("/{ticker_symbol}/top-flops")
+
+@router.get('/{ticker_symbol}/top-flops')
 def get_index_top_flops(
     ticker_symbol: str,
-    limit: Optional[int] = Query(None, ge=1, le=1000, description="Number of items for top/flops each (omit to return all)"),
-    db: Session = Depends(get_db)
+    limit: Optional[int] = Query(
+        None,
+        ge=1,
+        le=1000,
+        description='Number of items for top/flops each (omit to return all)',
+    ),
+    db: Session = Depends(get_db),
 ):
     """Return top and flop movers for the given index using daily percent change.
 
@@ -700,21 +719,18 @@ def get_index_top_flops(
     try:
         index_service = IndexService(db)
         result = index_service.get_index_top_flops(ticker_symbol, limit=limit)
-        if result.get("error"):
-            raise HTTPException(status_code=404, detail=result["error"])
+        if result.get('error'):
+            raise HTTPException(status_code=404, detail=result['error'])
         return result
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error computing top/flops for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail="Internal error computing top/flops")
+        logger.error(f'Error computing top/flops for {ticker_symbol}: {e}')
+        raise HTTPException(status_code=500, detail='Internal error computing top/flops')
 
 
-@router.get("/{ticker_symbol}/sector-breakdown")
-def get_index_sector_breakdown(
-    ticker_symbol: str,
-    db: Session = Depends(get_db)
-):
+@router.get('/{ticker_symbol}/sector-breakdown')
+def get_index_sector_breakdown(ticker_symbol: str, db: Session = Depends(get_db)):
     """
     Get sector breakdown for an index showing:
     - Number of stocks per sector
@@ -726,97 +742,115 @@ def get_index_sector_breakdown(
         try:
             return service.get_sector_breakdown(ticker_symbol)
         except LookupError:
-            raise HTTPException(status_code=404, detail=f"Index {ticker_symbol} not found")
+            raise HTTPException(status_code=404, detail=f'Index {ticker_symbol} not found')
     except HTTPException:
         raise
     except Exception as e:
-        logger.exception("Internal error")
-        raise HTTPException(status_code=500, detail="Interner Serverfehler")
+        logger.exception('Internal error')
+        raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
 
 # ==================== Market Breadth ====================
 
-@router.get("/{ticker_symbol}/breadth")
+
+@router.get('/{ticker_symbol}/breadth')
 def get_index_breadth(
     ticker_symbol: str,
-    date_param: Optional[str] = Query(None, description="Date (YYYY-MM-DD) for point-in-time breadth; defaults to today"),
-    mode: str = Query("sma200", description="Breadth mode: sma200 (close vs SMA200), classic (close-to-close), mcclellan (classic A/D for snapshot; oscillator via history)"),
-    db: Session = Depends(get_db)
+    date_param: Optional[str] = Query(
+        None,
+        description='Date (YYYY-MM-DD) for point-in-time breadth; defaults to today',
+    ),
+    mode: str = Query(
+        'sma200',
+        description='Breadth mode: sma200 (close vs SMA200), classic (close-to-close), mcclellan (classic A/D for snapshot; oscillator via history)',
+    ),
+    db: Session = Depends(get_db),
 ):
     """Return advance/decline and new highs/lows snapshot for an index."""
     try:
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
+            raise HTTPException(status_code=404, detail='Index not found')
         target_date = None
         if date_param:
             from datetime import datetime as _dt
+
             try:
-                target_date = _dt.strptime(date_param, "%Y-%m-%d").date()
+                target_date = _dt.strptime(date_param, '%Y-%m-%d').date()
             except ValueError:
-                raise HTTPException(status_code=400, detail="Invalid date format; expected YYYY-MM-DD")
-        mode = (mode or "sma200").lower().strip()
-        if mode not in {"sma200", "classic", "mcclellan"}:
-            raise HTTPException(status_code=400, detail="Invalid mode; expected one of: sma200, classic, mcclellan")
+                raise HTTPException(
+                    status_code=400, detail='Invalid date format; expected YYYY-MM-DD'
+                )
+        mode = (mode or 'sma200').lower().strip()
+        if mode not in {'sma200', 'classic', 'mcclellan'}:
+            raise HTTPException(
+                status_code=400,
+                detail='Invalid mode; expected one of: sma200, classic, mcclellan',
+            )
         service = MarketBreadthService(db)
-        base_mode = "classic" if mode == "mcclellan" else mode
+        base_mode = 'classic' if mode == 'mcclellan' else mode
         adv_dec = service.calculate_advance_decline(index.id, target_date, mode=base_mode)
         highs_lows = service.get_new_highs_lows(index.id, target_date)
         return {
-            "index": ticker_symbol,
-            "mode": mode,
-            "advance_decline": adv_dec,
-            "new_highs_lows": highs_lows
+            'index': ticker_symbol,
+            'mode': mode,
+            'advance_decline': adv_dec,
+            'new_highs_lows': highs_lows,
         }
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error calculating breadth for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail="Internal error calculating breadth")
+        logger.error(f'Error calculating breadth for {ticker_symbol}: {e}')
+        raise HTTPException(status_code=500, detail='Internal error calculating breadth')
 
 
-@router.get("/{ticker_symbol}/breadth/history")
+@router.get('/{ticker_symbol}/breadth/history')
 def get_index_breadth_history(
     ticker_symbol: str,
-    days: int = Query(30, description="Number of days for breadth history (max 90)"),
-    include_mcclellan: bool = Query(False, description="Include McClellan oscillator data"),
-    mode: str = Query("sma200", description="Breadth mode: sma200 (close vs SMA200), classic (close-to-close), mcclellan (classic A/D + oscillator)"),
-    db: Session = Depends(get_db)
+    days: int = Query(30, description='Number of days for breadth history (max 90)'),
+    include_mcclellan: bool = Query(False, description='Include McClellan oscillator data'),
+    mode: str = Query(
+        'sma200',
+        description='Breadth mode: sma200 (close vs SMA200), classic (close-to-close), mcclellan (classic A/D + oscillator)',
+    ),
+    db: Session = Depends(get_db),
 ):
     """Return historical breadth (advancing vs declining) counts for the index."""
     try:
         index_service = IndexService(db)
         index = index_service.get_index_by_symbol(ticker_symbol)
         if not index:
-            raise HTTPException(status_code=404, detail="Index not found")
-        mode = (mode or "sma200").lower().strip()
-        if mode not in {"sma200", "classic", "mcclellan"}:
-            raise HTTPException(status_code=400, detail="Invalid mode; expected one of: sma200, classic, mcclellan")
+            raise HTTPException(status_code=404, detail='Index not found')
+        mode = (mode or 'sma200').lower().strip()
+        if mode not in {'sma200', 'classic', 'mcclellan'}:
+            raise HTTPException(
+                status_code=400,
+                detail='Invalid mode; expected one of: sma200, classic, mcclellan',
+            )
         service = MarketBreadthService(db)
-        base_mode = "classic" if mode == "mcclellan" else mode
-        if mode == "mcclellan":
+        base_mode = 'classic' if mode == 'mcclellan' else mode
+        if mode == 'mcclellan':
             include_mcclellan = True
         history = service.calculate_advance_decline_history(index.id, days=days, mode=base_mode)
-        history["mode"] = mode
-        if history.get("data_status") != "available":
+        history['mode'] = mode
+        if history.get('data_status') != 'available':
             logger.warning(
-                "Breadth history unavailable for %s: %s",
+                'Breadth history unavailable for %s: %s',
                 ticker_symbol,
-                history.get("data_status"),
+                history.get('data_status'),
             )
         if include_mcclellan:
-            osc = service.calculate_mcclellan_oscillator(index.id, days=min(days, 90), mode=base_mode)
-            if "mcclellan" in osc:
-                history["mcclellan_oscillator"] = osc["mcclellan"]
-            elif "error" in osc:
-                history["mcclellan_warning"] = osc["error"]
+            osc = service.calculate_mcclellan_oscillator(
+                index.id, days=min(days, 90), mode=base_mode
+            )
+            if 'mcclellan' in osc:
+                history['mcclellan_oscillator'] = osc['mcclellan']
+            elif 'error' in osc:
+                history['mcclellan_warning'] = osc['error']
         return history
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error calculating breadth history for {ticker_symbol}: {e}")
-        raise HTTPException(status_code=500, detail="Internal error calculating breadth history")
-
-
-
+        logger.error(f'Error calculating breadth history for {ticker_symbol}: {e}')
+        raise HTTPException(status_code=500, detail='Internal error calculating breadth history')

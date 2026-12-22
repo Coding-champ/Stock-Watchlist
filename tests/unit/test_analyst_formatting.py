@@ -39,7 +39,12 @@ def test_score_recommendations():
     scored2 = score_recommendations(strong_buy)
     assert scored2['recommendation_score'] == 1.5
 
-    sell_dom = [{'to_grade': 'Sell'}, {'to_grade': 'Strong Sell'}, {'to_grade': 'Sell'}, {'to_grade': 'Buy'}]
+    sell_dom = [
+        {'to_grade': 'Sell'},
+        {'to_grade': 'Strong Sell'},
+        {'to_grade': 'Sell'},
+        {'to_grade': 'Buy'},
+    ]
     scored3 = score_recommendations(sell_dom)
     assert scored3['recommendation_score'] == 4.0 or scored3['recommendation_score'] == 4.5
 
@@ -49,8 +54,13 @@ def test_aggregate_analyst_metrics_structure():
     recs = [{'to_grade': 'Buy'}, {'to_grade': 'Sell'}, {'to_grade': 'Hold'}]
     agg = aggregate_analyst_metrics(price_targets, 100, recs)
     expected_keys = {
-        'upside_potential', 'target_mean', 'target_high', 'target_low',
-        'consensus_strength', 'recommendation_score', 'number_of_analysts'
+        'upside_potential',
+        'target_mean',
+        'target_high',
+        'target_low',
+        'consensus_strength',
+        'recommendation_score',
+        'number_of_analysts',
     }
     assert expected_keys.issubset(agg.keys())
     assert agg['upside_potential'] is not None

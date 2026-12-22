@@ -18,8 +18,8 @@ from backend.app.services.yfinance_service import get_stock_info_by_identifier
 
 
 MIXED_CURRENCY_WARNING = (
-    "Die Gesamtsumme addiert Börsenwährungen ohne Umrechnung und ist bei "
-    "mehreren Währungen nicht vergleichbar."
+    'Die Gesamtsumme addiert Börsenwährungen ohne Umrechnung und ist bei '
+    'mehreren Währungen nicht vergleichbar.'
 )
 
 
@@ -35,7 +35,7 @@ class PortfolioService:
     def _resolve_stock(self, identifier: str) -> Stock:
         normalized = identifier.strip().upper()
         if not normalized:
-            raise ValueError("Identifier darf nicht leer sein.")
+            raise ValueError('Identifier darf nicht leer sein.')
         stock = (
             self.db.query(Stock)
             .filter(or_(Stock.ticker_symbol == normalized, Stock.isin == normalized))
@@ -81,19 +81,21 @@ class PortfolioService:
         )
         invested = holding.purchase_price * holding.quantity
         return {
-            "id": holding.id,
-            "stock_id": holding.stock_id,
-            "ticker_symbol": holding.stock.ticker_symbol,
-            "isin": holding.stock.isin,
-            "name": holding.stock.name,
-            "quantity": holding.quantity,
-            "purchase_price": holding.purchase_price,
-            "purchase_date": holding.purchase_date,
-            "current_price": current_price,
-            "currency": currency,
-            "market_value": market_value,
-            "profit_loss": profit_loss,
-            "profit_loss_percent": profit_loss / invested * 100 if profit_loss is not None and invested else None,
+            'id': holding.id,
+            'stock_id': holding.stock_id,
+            'ticker_symbol': holding.stock.ticker_symbol,
+            'isin': holding.stock.isin,
+            'name': holding.stock.name,
+            'quantity': holding.quantity,
+            'purchase_price': holding.purchase_price,
+            'purchase_date': holding.purchase_date,
+            'current_price': current_price,
+            'currency': currency,
+            'market_value': market_value,
+            'profit_loss': profit_loss,
+            'profit_loss_percent': profit_loss / invested * 100
+            if profit_loss is not None and invested
+            else None,
         }
 
     def get_portfolio(self) -> Dict:
@@ -106,16 +108,16 @@ class PortfolioService:
             .all()
         )
         items = [self._holding_dict(holding) for holding in holdings]
-        currencies = {item["currency"] for item in items if item["currency"]}
+        currencies = {item['currency'] for item in items if item['currency']}
         # v1 deliberately performs no FX conversion; values in mixed currencies
         # are naively added and explicitly marked as not comparable.
         return {
-            "id": portfolio.id,
-            "name": portfolio.name,
-            "holdings": items,
-            "total_value": sum(item["market_value"] or 0 for item in items),
-            "has_mixed_currencies": len(currencies) > 1,
-            "currency_warning": MIXED_CURRENCY_WARNING if len(currencies) > 1 else None,
+            'id': portfolio.id,
+            'name': portfolio.name,
+            'holdings': items,
+            'total_value': sum(item['market_value'] or 0 for item in items),
+            'has_mixed_currencies': len(currencies) > 1,
+            'currency_warning': MIXED_CURRENCY_WARNING if len(currencies) > 1 else None,
         }
 
     def add_holding(
@@ -163,7 +165,7 @@ class PortfolioService:
             .first()
         )
         if not holding:
-            raise LookupError("Holding nicht gefunden.")
+            raise LookupError('Holding nicht gefunden.')
 
         # Nachkauf uses a quantity-weighted average; it is not FIFO or an
         # unweighted average, and the first purchase date remains unchanged.
@@ -184,6 +186,6 @@ class PortfolioService:
             .first()
         )
         if not holding:
-            raise LookupError("Holding nicht gefunden.")
+            raise LookupError('Holding nicht gefunden.')
         self.db.delete(holding)
         self.db.commit()

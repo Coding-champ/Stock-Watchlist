@@ -3,7 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
 class PerformanceSignalRSI(BaseModel):
     value: Optional[float] = None
     signal: Optional[str] = None  # e.g. 'neutral', 'overbought', 'oversold'

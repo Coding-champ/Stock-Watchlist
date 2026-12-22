@@ -185,7 +185,7 @@ SMA200 valid: 100% ✅
 # backend/app/main.py
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # ⚠️ SECURITY RISK
+    allow_origins=['*'],  # ⚠️ SECURITY RISK
     allow_credentials=True,  # ⚠️ DANGEROUS
 )
 ```

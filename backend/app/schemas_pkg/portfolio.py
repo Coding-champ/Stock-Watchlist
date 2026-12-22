@@ -3,8 +3,6 @@ from typing import Optional, List, Dict, Any, Literal, Union
 from datetime import datetime, date
 
 
-
-
 # Portfolio schemas
 class PortfolioHoldingCreate(BaseModel):
     # Holdings are corrected by deleting and recreating them; average fields
@@ -15,12 +13,10 @@ class PortfolioHoldingCreate(BaseModel):
     purchase_date: date
 
 
-
 class PortfolioHoldingBuy(BaseModel):
     quantity: float = Field(..., gt=0)
     purchase_price: float = Field(..., gt=0)
     purchase_date: Optional[date] = None
-
 
 
 class PortfolioHoldingResponse(BaseModel):
@@ -39,7 +35,6 @@ class PortfolioHoldingResponse(BaseModel):
     profit_loss_percent: Optional[float] = None
 
 
-
 class PortfolioResponse(BaseModel):
     id: int
     name: str
@@ -47,7 +42,6 @@ class PortfolioResponse(BaseModel):
     total_value: float
     has_mixed_currencies: bool
     currency_warning: Optional[str] = None
-
 
 
 class InvestmentCheckRequest(BaseModel):
