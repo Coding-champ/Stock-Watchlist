@@ -26,7 +26,7 @@ const CURRENCY_MAP = {
   'US': '$',
   'Kanada': 'C$',
   'Canada': 'C$',
-  
+
   // Europa (Euro)
   'Deutschland': '€',
   'Germany': '€',
@@ -49,7 +49,7 @@ const CURRENCY_MAP = {
   'Ireland': '€',
   'Finnland': '€',
   'Finland': '€',
-  
+
   // Andere Europa
   'Schweiz': 'CHF',
   'Switzerland': 'CHF',
@@ -63,7 +63,7 @@ const CURRENCY_MAP = {
   'Sweden': 'kr',
   'Dänemark': 'kr',
   'Denmark': 'kr',
-  
+
   // Asien
   'Japan': '¥',
   'China': '¥',
@@ -71,7 +71,7 @@ const CURRENCY_MAP = {
   'India': '₹',
   'Südkorea': '₩',
   'South Korea': '₩',
-  
+
   // Ozeanien
   'Australien': 'A$',
   'Australia': 'A$',
@@ -153,16 +153,16 @@ const EXCHANGE_SUFFIX_SYMBOL_MAP = {
  */
 export function getCurrencyForStock(stock) {
   if (!stock) return '$'; // Fallback zu USD
-  
+
   // 1. Prüfe nach Land
   if (stock.country && CURRENCY_MAP[stock.country]) {
     return CURRENCY_MAP[stock.country];
   }
-  
+
   // 2. Prüfe nach Ticker-Symbol Suffix (Börsen-Kürzel)
   if (stock.ticker_symbol) {
     const ticker = stock.ticker_symbol.toUpperCase();
-    
+
     // Suche nach bekannten Börsen-Suffixen
     for (const suffix of Object.keys(EXCHANGE_SUFFIX_MAP)) {
         if (ticker.endsWith(suffix)) {
@@ -171,7 +171,7 @@ export function getCurrencyForStock(stock) {
         }
       }
   }
-  
+
   // 3. Fallback zu USD (Standard für US-Aktien und unbekannte)
   return '$';
 }

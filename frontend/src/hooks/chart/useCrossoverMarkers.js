@@ -17,28 +17,28 @@ export const useCrossoverMarkers = ({ showCrossovers, crossoverData, chartData, 
     if (!showCrossovers || !crossoverData || !crossoverData.all_crossovers || !chartData) {
       return null;
     }
-    
+
     return crossoverData.all_crossovers.map((crossover, index) => {
       // Find the matching date in chartData
-      const crossoverDate = new Date(crossover.date).toLocaleDateString('de-DE', { 
-        month: 'short', 
+      const crossoverDate = new Date(crossover.date).toLocaleDateString('de-DE', {
+        month: 'short',
         day: 'numeric',
         ...(period === 'max' || period === '1y' ? { year: '2-digit' } : {})
       });
-      
+
       const dataIndex = chartData.findIndex(d => d.date === crossoverDate);
       if (dataIndex === -1) return null; // Date not in visible range
-      
+
       // Dynamic positioning: if crossover is in the right half of chart, position label on left
       const positionPercent = (dataIndex / chartData.length) * 100;
       const isRightSide = positionPercent > 50;
-      
+
       const isGolden = crossover.type === 'golden_cross';
       const color = isGolden ? '#4caf50' : '#f44336';
       const price = crossover.price ? formatPrice(crossover.price, stock) : '';
       const emoji = isGolden ? '🌟' : '💀';
       const label = isGolden ? 'Golden Cross' : 'Death Cross';
-      
+
       return (
         <ReferenceLine
           key={`crossover-${index}`}

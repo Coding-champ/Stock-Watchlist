@@ -28,22 +28,22 @@ export const AtrChart = ({ data, stock }) => {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-          <XAxis 
-            dataKey="date" 
+          <XAxis
+            dataKey="date"
             tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
             height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
             minTickGap={40}
           />
-          <YAxis 
+          <YAxis
             tick={{ fontSize: 10 }}
             tickFormatter={(value) => formatPrice(value, stock)}
             domain={atrDomain}
           />
-          <Tooltip 
+          <Tooltip
             formatter={(value, name) => [formatPrice(value, stock), name]}
-            contentStyle={{ 
-              backgroundColor: 'rgba(255, 255, 255, 0.98)', 
+            contentStyle={{
+              backgroundColor: 'rgba(255, 255, 255, 0.98)',
               border: '1px solid #ddd',
               borderRadius: '6px',
               padding: '10px'
@@ -55,9 +55,9 @@ export const AtrChart = ({ data, stock }) => {
           <Line type="monotone" dataKey="atr" stroke="#f39c12" strokeWidth={3} dot={false} name="ATR (14)" isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
-      <div className="atr-info" style={{ 
-        padding: '10px', 
-        fontSize: '12px', 
+      <div className="atr-info" style={{
+        padding: '10px',
+        fontSize: '12px',
         color: '#666',
         backgroundColor: '#f8f9fa',
         borderRadius: '4px',

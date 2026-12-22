@@ -29,8 +29,8 @@ export const MacdChart = ({ data, ticks }) => {
       <ResponsiveContainer width="100%" height={SUBCHART_HEIGHT}>
         <ComposedChart data={data} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-          <XAxis 
-            dataKey="date" 
+          <XAxis
+            dataKey="date"
             tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
             height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
@@ -38,9 +38,9 @@ export const MacdChart = ({ data, ticks }) => {
             ticks={ticks}
           />
           <YAxis tick={{ fontSize: 10 }} />
-          <Tooltip 
-            contentStyle={{ 
-              backgroundColor: 'rgba(255, 255, 255, 0.98)', 
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'rgba(255, 255, 255, 0.98)',
               border: '1px solid #ddd',
               borderRadius: '6px',
               padding: '10px'

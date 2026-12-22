@@ -7,24 +7,24 @@ import { formatPrice } from '../utils/currencyUtils';
 
 /**
  * Volume Profile Overlay Component
- * 
+ *
  * Displays volume profile as an overlay on the right side of the price chart
  * Shows POC, VAH, VAL lines through the chart
- * 
+ *
  * IMPORTANT: For correct alignment, chartHeight and chartMargin MUST match
  * the Recharts ResponsiveContainer and ComposedChart settings exactly!
- * 
+ *
  * CALIBRATION: If bars still don't align perfectly, use heightAdjustment prop
  */
-function VolumeProfileOverlay({ 
-  stockId, 
-  period = 30, 
-  numBins = 50, 
+function VolumeProfileOverlay({
+  stockId,
+  period = 30,
+  numBins = 50,
   chartHeight = 400,
   chartMargin = { top: 10, right: 30, left: 0, bottom: 0 }, // Must match Recharts margin exactly
   heightAdjustment = 0, // Fine-tune vertical alignment (negative = compress, positive = stretch)
   priceRange = null, // { min, max } to match chart scale
-  onProfileLoad = null 
+  onProfileLoad = null
 }) {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -75,7 +75,7 @@ function VolumeProfileOverlay({
   const minPrice = priceRange?.min || profileData.price_range.min;
   const maxPrice = priceRange?.max || profileData.price_range.max;
   const priceRangeValue = maxPrice - minPrice;
-  
+
   // CRITICAL: Match Recharts' internal plotting area calculation
   // After extensive testing, Recharts with ResponsiveContainer effectively uses:
   // - The full container height MINUS the margins
@@ -84,7 +84,7 @@ function VolumeProfileOverlay({
   //
   // The key insight: Recharts' YAxis domain maps to the ENTIRE ResponsiveContainer
   // minus only the explicit margins, NOT minus the XAxis height
-  // 
+  //
   // Base calculation: effectiveHeight = chartHeight - chartMargin.top - chartMargin.bottom
   // Fine-tuning: Apply heightAdjustment for perfect alignment
   const baseHeight = chartHeight - chartMargin.top - chartMargin.bottom;
@@ -93,22 +93,22 @@ function VolumeProfileOverlay({
 
   // Normalize volumes for display
   const maxVolume = Math.max(...profileData.volumes);
-  
+
   // Create bars for display - using PIXEL values for precise alignment
   const bars = profileData.price_levels
     .map((price, index) => {
       const volume = profileData.volumes[index];
-      
+
       // price_levels contains BIN CENTERS, not edges
       // So we need to calculate the top and bottom of each bin
       let binTop = price + (profileData.bin_size / 2);
       let binBottom = price - (profileData.bin_size / 2);
-      
+
       // Skip bars completely outside the visible price range
       if (binBottom > maxPrice || binTop < minPrice) {
         return null;
       }
-      
+
       // CLIP bin edges to visible price range (critical fix!)
       // If binTop is above maxPrice, clip it to maxPrice
       if (binTop > maxPrice) {
@@ -118,7 +118,7 @@ function VolumeProfileOverlay({
       if (binBottom < minPrice) {
         binBottom = minPrice;
       }
-      
+
       // Calculate position in pixels relative to the effective height
       // Y position is from top of chart, so we need to calculate from maxPrice down
       const barTopPx = ((maxPrice - binTop) / priceRangeValue) * effectiveHeight; // pixels from top
@@ -130,16 +130,16 @@ function VolumeProfileOverlay({
       if (barHeightPx <= 0 || barTopPx < 0 || barBottomPx > effectiveHeight) {
         return null;
       }
-      
+
       const isPOC = Math.abs(price - profileData.poc) < 0.01;
       const isInValueArea = price >= profileData.value_area.low && price <= profileData.value_area.high;
       const isHVN = profileData.hvn_levels.some(hvn => Math.abs(price - hvn) < 0.01);
-      
+
       let className = 'vp-bar';
       if (isPOC) className += ' poc';
       else if (isHVN) className += ' hvn';
       else if (isInValueArea) className += ' value-area';
-      
+
       return {
         price,
         yPositionPx: barTopPx,
@@ -152,16 +152,16 @@ function VolumeProfileOverlay({
     .filter(bar => bar !== null); // Remove null bars
 
   return (
-    <div 
-      className="volume-profile-overlay" 
-      style={{ 
+    <div
+      className="volume-profile-overlay"
+      style={{
         height: `${chartHeight}px`
       }}
     >
       {/* Bars Container */}
-      <div 
-        className="vp-bars-container" 
-        style={{ 
+      <div
+        className="vp-bars-container"
+        style={{
           height: `${effectiveHeight}px`,
           top: `${topOffset}px`
         }}
@@ -181,26 +181,26 @@ function VolumeProfileOverlay({
       </div>
 
       {/* Key Level Labels */}
-      <div 
+      <div
         className="vp-level-labels"
         style={{
           height: `${effectiveHeight}px`,
           top: `${topOffset}px`
         }}
       >
-        <div 
+        <div
           className="vp-label poc"
           style={{ top: `${((maxPrice - profileData.poc) / priceRangeValue) * effectiveHeight}px` }}
         >
           <span className="label-text">POC {formatPrice(profileData.poc, profileData && profileData.ticker ? { ticker_symbol: profileData.ticker } : null)}</span>
         </div>
-        <div 
+        <div
           className="vp-label vah"
           style={{ top: `${((maxPrice - profileData.value_area.high) / priceRangeValue) * effectiveHeight}px` }}
         >
           <span className="label-text">VAH {formatPrice(profileData.value_area.high, profileData && profileData.ticker ? { ticker_symbol: profileData.ticker } : null)}</span>
         </div>
-        <div 
+        <div
           className="vp-label val"
           style={{ top: `${((maxPrice - profileData.value_area.low) / priceRangeValue) * effectiveHeight}px` }}
         >

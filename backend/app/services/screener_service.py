@@ -82,7 +82,7 @@ def run_screener(
 
     data_sql = f"""
         {cte_sql}
-        SELECT 
+        SELECT
           {', '.join(select_fields)}
         {base_from}
         {where_with_joins}

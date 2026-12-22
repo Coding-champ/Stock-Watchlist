@@ -1,7 +1,7 @@
 # 📊 Technical Indicators Service - Divergence Detection
 
-**Datum:** 08.10.2025  
-**Version:** 2.0  
+**Datum:** 08.10.2025
+**Version:** 2.0
 **Status:** ✅ Implementiert und getestet
 
 ---
@@ -96,7 +96,7 @@ def _calculate_rsi(close_prices: pd.Series, period: int = 14) -> Optional[float]
 **Bullish Divergence (Kaufsignal):**
 ```
 Preis:     \  /    (macht tiefere Tiefs)
-RSI:        \/     (macht höhere Tiefs) 
+RSI:        \/     (macht höhere Tiefs)
            ↗↗↗     = Momentum kehrt um!
 ```
 
@@ -318,7 +318,7 @@ MACD: 6.8040 (bearish trend)
 scipy>=1.11.0
 ```
 
-**Verwendung:** 
+**Verwendung:**
 - `scipy.signal.argrelextrema` für Peak-Detection
 - Findet lokale Maxima und Minima in Zeitserien
 
@@ -431,6 +431,6 @@ min_peak_distance = 5  # Min. Abstand zwischen Peaks
 
 ---
 
-**Stand:** 08.10.2025  
-**Implementiert von:** GitHub Copilot + User Collaboration  
+**Stand:** 08.10.2025
+**Implementiert von:** GitHub Copilot + User Collaboration
 **Status:** ✅ Ready for Frontend Integration

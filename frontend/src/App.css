@@ -1085,26 +1085,26 @@ h1 {
     padding: 24px 28px;
     max-height: 94vh;
   }
-  
+
   .modal-content.expanded,
   .modal-content.chart-modal {
     padding: 28px 32px;
     max-height: 95vh;
   }
-  
+
   .modal-content h2 {
     font-size: 1.4rem;
     margin-bottom: 6px;
   }
-  
+
   .modal-subtitle {
     margin-bottom: 16px;
   }
-  
+
   .modal-content .form-group {
     margin-bottom: 14px;
   }
-  
+
   .modal-content .info-hint {
     margin-top: 12px;
     padding: 8px 10px;
@@ -1117,22 +1117,22 @@ h1 {
     padding: 20px 24px;
     max-height: 96vh;
   }
-  
+
   .modal-content.expanded,
   .modal-content.chart-modal {
     padding: 24px 28px;
     max-height: 97vh;
   }
-  
+
   .modal-content .form-group {
     margin-bottom: 12px;
   }
-  
+
   .form-actions {
     margin-top: 16px;
     padding-top: 16px;
   }
-  
+
   .close {
     top: 12px;
     right: 12px;
@@ -1373,11 +1373,11 @@ h1 {
     gap: 12px;
     align-items: stretch;
   }
-  
+
   .stock-selection-toolbar__actions {
     justify-content: center;
   }
-  
+
   .stock-card--selectable {
     padding-left: 50px;
   }

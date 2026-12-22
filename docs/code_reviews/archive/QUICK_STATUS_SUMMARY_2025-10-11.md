@@ -1,7 +1,7 @@
 # 📊 Quick Status Summary - October 11, 2025
 
-> **⚠️ VERALTET - Dieses Dokument ist archiviert**  
-> **Aktuellster Status:** Siehe [QUICK_STATUS_SUMMARY_2025-11-22.md](./QUICK_STATUS_SUMMARY_2025-11-22.md)  
+> **⚠️ VERALTET - Dieses Dokument ist archiviert**
+> **Aktuellster Status:** Siehe [QUICK_STATUS_SUMMARY_2025-11-22.md](./QUICK_STATUS_SUMMARY_2025-11-22.md)
 > **Letzte Aktualisierung:** 22. November 2025
 
 ## ✅ Was wurde bereits erledigt?
@@ -16,14 +16,14 @@
   - `indicators.py` - Technische Indikatoren
 - **Status:** ✅ Vollständig implementiert, backward compatibility erhalten
 
-### 2. ChartDataService Extraktion ✅ KOMPLETT  
+### 2. ChartDataService Extraktion ✅ KOMPLETT
 - **Problem:** Routes enthielten zu viel Business Logic
 - **Lösung:** Dedicated `ChartDataService` erstellt
 - **Status:** ✅ Implementiert und verwendet
 
 ### 3. Chart-Periode Bugfix ✅ HEUTE BEHOBEN
 - **Problem:** 3-Jahres-Chart zeigte 10 Jahre Daten, Indikatoren passten nicht
-- **Lösung:** 
+- **Lösung:**
   - `_get_extended_period()` optimiert (3y → 7y statt 10y)
   - Filterung auf angeforderte Periode nach Indikator-Berechnung
   - Indikatoren werden auf sichtbaren Bereich gefiltert
@@ -68,7 +68,7 @@
 - **Priorität:** 🔴 HOCH (falls Multi-User geplant)
 
 ### 9. Frontend Component Splitting 🟡 MITTEL
-- **Problem:** 
+- **Problem:**
   - `StockChart.js` = 2003 Zeilen (!!)
   - `StockTable.js` = 985 Zeilen
 - **Aufwand:** 16-24 Stunden
@@ -147,5 +147,5 @@ Für vollständige Details siehe:
 
 ---
 
-**Stand:** 11. Oktober 2025  
+**Stand:** 11. Oktober 2025
 **Nächstes Update:** Nach Security-Fixes (CORS + Auth)

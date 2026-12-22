@@ -4,7 +4,7 @@
 
 ### Volume Profile Overlay - Phase 4
 
-**Status:** ✅ Implemented (needs fine-tuning)  
+**Status:** ✅ Implemented (needs fine-tuning)
 **Completion Date:** October 9, 2025
 
 **Implemented Features:**
@@ -178,8 +178,8 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 
 ### 6.1 Reversal Patterns
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Patterns zu erkennen:**
@@ -203,8 +203,8 @@ Für eine Aktie können Nutzer in der Aktienansicht einen Zeitraum auswählen un
 
 ### 6.2 Continuation Patterns
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟢 Niedrig
 
 **Patterns:**
@@ -246,8 +246,8 @@ Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares 
 
 ### 7.1 Multi-Condition Alerts
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🔴 Hoch
 
 **Features:**
@@ -272,8 +272,8 @@ Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares 
 
 ### 7.2 Pattern-Based Alerts
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Alert Types:**
@@ -292,8 +292,8 @@ Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares 
 
 ### 7.3 Alert-Historie & Management
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -312,8 +312,8 @@ Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares 
 
 ### 7.4 Historical Divergence Tracking
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -345,8 +345,8 @@ Die Alert- und Benachrichtigungslogik wird in ein zentrales, wiederverwendbares 
 
 ### 7.5 Divergence Success Rate Tracking
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -404,8 +404,8 @@ if divergence_type == 'bullish':
 
 ### 7.6 Trailing- und Follow-Alerts
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🔴 Hoch
 
 **Features:**
@@ -424,8 +424,8 @@ if divergence_type == 'bullish':
 
 ### 7.7 Velocity-/Rate-of-Change-Alerts
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -444,8 +444,8 @@ if divergence_type == 'bullish':
 
 ### 7.8 Time-Window & Session-Alerts
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -486,7 +486,7 @@ if divergence_type == 'bullish':
 
 ### 7.10 Fundamentale Daten-Alerts
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
 **Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟡 Mittel-Hoch
 
@@ -509,7 +509,7 @@ if divergence_type == 'bullish':
 
 ### 7.11 Automatische Deaktivierung und dynamische Anpassung
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
 **Nutzen:** ⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig-Mittel
 
@@ -534,8 +534,8 @@ if divergence_type == 'bullish':
 
 ### 8.1 Performance Analytics
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟡 Mittel
 
 **Metrics:**
@@ -559,8 +559,8 @@ if divergence_type == 'bullish':
 
 ### 8.2 Portfolio Dashboard
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟡 Mittel
 
 **Visualizations:**
@@ -578,8 +578,8 @@ if divergence_type == 'bullish':
 
 ### 9.1 Filter System
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟡 Mittel
 
 **Filter Categories:**
@@ -615,8 +615,8 @@ if divergence_type == 'bullish':
 
 ### 9.2 Pre-built Screens
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Screen Templates:**
@@ -658,8 +658,8 @@ if divergence_type == 'bullish':
 
 ## 10. Anomalie-Erkennung
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -680,8 +680,8 @@ if divergence_type == 'bullish':
 
 ### 11.1 News Feed
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -709,8 +709,8 @@ if divergence_type == 'bullish':
 
 ### 11.2 Sentiment Analysis
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -737,8 +737,8 @@ if divergence_type == 'bullish':
 
 ### 12.1 Stock Comparison
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -760,8 +760,8 @@ if divergence_type == 'bullish':
 
 ### 12.2 Correlation Matrix
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -781,8 +781,8 @@ if divergence_type == 'bullish':
 
 ### 12.3 Sector Analysis
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐ Mittel  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐ Mittel
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -803,8 +803,8 @@ if divergence_type == 'bullish':
 
 ### 13.1 Custom Layouts
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -826,8 +826,8 @@ if divergence_type == 'bullish':
 
 ### 13.2 Export Funktionen
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -837,12 +837,12 @@ if divergence_type == 'bullish':
   - Key Metrics Table
   - Technical Analysis Summary
   - Portfolio Performance Report
-  
+
 - **Excel/csv Export:**
   - Historical Price Data
   - All Calculated Metrics
   - Transaction History
-  
+
 - **Chart als Bild:**
   - PNG/SVG Download
   - Include/Exclude Indicators
@@ -857,8 +857,8 @@ if divergence_type == 'bullish':
 
 ### 13.4 Notizen & Tags pro Stock
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -878,8 +878,8 @@ if divergence_type == 'bullish':
 
 ### 14.1 Caching & Performance
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟢 Niedrig
 
 **Optimierungen:**
@@ -888,18 +888,18 @@ if divergence_type == 'bullish':
   - Cache API Responses (15 Min TTL)
   - Cache Calculated Metrics (1 Hour TTL)
   - Session Storage
-  
+
 - **Websockets:**
   - Real-time Price Updates
   - Live Alert Notifications
   - Collaborative Features
-  
+
 - **Background Jobs:**
   - Celery + Redis
   - Daily Data Updates (nachts um 2 Uhr)
   - Alert Checking (alle 15 Min)
   - ML Model Retraining (wöchentlich)
-  
+
 - **Database Optimization:**
   - Indices auf häufig genutzte Spalten
   - Materialized Views für komplexe Queries
@@ -916,8 +916,8 @@ if divergence_type == 'bullish':
 
 ### 14.2 User Authentication
 
-**Schwierigkeit:** ⭐⭐⭐⭐ Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐⭐ Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -926,18 +926,18 @@ if divergence_type == 'bullish':
   - Email + Password
   - OAuth (Google, GitHub)
   - 2FA (Two-Factor Authentication)
-  
+
 - **User Management:**
   - Profile Settings
   - Password Reset
   - Email Verification
-  
+
 - **Persönliche Daten:**
   - Private Watchlists pro User
   - Private Portfolios
   - Private Alerts
   - Saved Screens
-  
+
 - **Cloud-Sync:**
   - Data Sync zwischen Geräten
   - Backup & Restore
@@ -954,8 +954,8 @@ if divergence_type == 'bullish':
 
 ### 14.3 API Rate Limiting & Security
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -979,8 +979,8 @@ if divergence_type == 'bullish':
 
 ### 14.4 Feature Flags & Rollouts
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -995,8 +995,8 @@ if divergence_type == 'bullish':
 
 ### 14.5 Monitoring & Telemetry
 
-**Schwierigkeit:** ⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -1012,8 +1012,8 @@ if divergence_type == 'bullish':
 
 ## Phase 15 - Smart-Watchlists (regelbasiert)
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐⭐ Sehr hoch
 **Priorität:** 🔴 Hoch
 
 **Features:**
@@ -1033,8 +1033,8 @@ if divergence_type == 'bullish':
 
 ## Phase 16 - Earnings/Dividends/Splits Kalender
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟡 Mittel
 
 **Features:**
@@ -1053,8 +1053,8 @@ if divergence_type == 'bullish':
 
 ## Phase 17 - Options-Volatilität (IV/IVR, Light)
 
-**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer  
-**Nutzen:** ⭐⭐⭐⭐ Hoch  
+**Schwierigkeit:** ⭐⭐⭐ Mittel-Schwer
+**Nutzen:** ⭐⭐⭐⭐ Hoch
 **Priorität:** 🟢 Niedrig
 
 **Features:**
@@ -1146,7 +1146,7 @@ Bei der Auswahl des nächsten Features berücksichtigen:
 
 ---
 
-**Stand:** 21.11.2025 (Analyse & Status konsolidiert)  
-**Version:** 2.3  
-**Letztes Update:** Implementierungsstatus, Prioritäts-Matrix & Roadmap erneuert  
+**Stand:** 21.11.2025 (Analyse & Status konsolidiert)
+**Version:** 2.3
+**Letztes Update:** Implementierungsstatus, Prioritäts-Matrix & Roadmap erneuert
 **Nächstes Review:** Anfang November 2026

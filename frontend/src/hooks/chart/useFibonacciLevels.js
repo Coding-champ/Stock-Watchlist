@@ -13,20 +13,20 @@ import { formatPrice } from '../../utils/currencyUtils';
  * @param {Object} params.stock - Stock object for price formatting
  * @returns {Array|null} Array of ReferenceLine components or null
  */
-export const useFibonacciLevels = ({ 
-  showFibonacci, 
-  fibonacciData, 
-  fibonacciType, 
-  selectedFibLevels, 
+export const useFibonacciLevels = ({
+  showFibonacci,
+  fibonacciData,
+  fibonacciType,
+  selectedFibLevels,
   selectedExtensionLevels,
-  stock 
+  stock
 }) => {
   return useMemo(() => {
     if (!showFibonacci || !fibonacciData) return null;
-    
+
     const levels = fibonacciType === 'retracement' ? fibonacciData.retracement : fibonacciData.extension;
     if (!levels) return null;
-    
+
     // Farben für Fibonacci Levels (Blautöne)
     const fibColors = {
       '0.0': '#1e88e5',
@@ -41,7 +41,7 @@ export const useFibonacciLevels = ({
       '200.0': '#0d47a1',
       '261.8': '#01579b'
     };
-    
+
     return Object.entries(levels).map(([level, price]) => {
       // Check if this level should be displayed
       if (fibonacciType === 'retracement') {
@@ -55,12 +55,12 @@ export const useFibonacciLevels = ({
           return null;
         }
       }
-      
+
       const color = fibColors[level] || '#2196f3';
       const labelText = fibonacciType === 'retracement'
         ? `Fib ${level}% - ${price != null ? formatPrice(price, stock) : 'N/A'}`
         : `Fib Ext ${level}% - ${price != null ? formatPrice(price, stock) : 'N/A'}`;
-      
+
       return (
         <ReferenceLine
           key={`fib-${fibonacciType}-${level}`}

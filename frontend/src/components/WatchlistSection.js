@@ -40,7 +40,7 @@ function WatchlistSection({ watchlists, currentWatchlist, onWatchlistSelect, onW
           showToast(`Erstellung fehlgeschlagen · ${err.message || 'Fehler'}`, 'error');
         }
       });
-      
+
       setShowModal(false);
       setFormData({ name: '', description: '', expiry_enabled: false, expiry_date: '' });
       onWatchlistsChange();

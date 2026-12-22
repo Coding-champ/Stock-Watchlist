@@ -6,12 +6,12 @@ import React from 'react';
  */
 export const CandlestickBar = (props) => {
   const { x, y, width, height, chartData, index } = props;
-  
+
   // Get the data item for this bar
   if (!chartData || !chartData[index]) return null;
-  
+
   const item = chartData[index];
-  
+
   if (!item.open || !item.high || !item.low || !item.close) return null;
 
   // Determine color based on price movement
@@ -22,22 +22,22 @@ export const CandlestickBar = (props) => {
   // - y: pixel position for 'high' value
   // - height: pixel height from 'high' to 0
   // We need to calculate positions for open, close, and low
-  
+
   // The key insight: if high is at 'y' and 0 is at 'y + height',
   // then the scale is: pixels_per_dollar = height / high
   const pixelsPerDollar = height / item.high;
-  
+
   // Calculate Y positions for each price point
   // For a price P: its Y position = y + (high - P) * pixelsPerDollar
   const highY = y;
   const lowY = y + (item.high - item.low) * pixelsPerDollar;
   const openY = y + (item.high - item.open) * pixelsPerDollar;
   const closeY = y + (item.high - item.close) * pixelsPerDollar;
-  
+
   // Body dimensions
   const bodyTop = Math.min(openY, closeY);
   const bodyHeight = Math.abs(closeY - openY) || 1; // Minimum 1px for doji
-  
+
   // Candlestick width
   const candleWidth = Math.min(width * 0.8, 10);
   const wickX = x + width / 2;

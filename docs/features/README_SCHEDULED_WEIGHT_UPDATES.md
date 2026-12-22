@@ -191,7 +191,7 @@ const handleRecalculateWeights = async () => {
       { method: 'POST' }
     );
     const result = await response.json();
-    
+
     if (result.success) {
       toast.success(`Gewichtungen aktualisiert: ${result.updated_count} Constituents`);
       refetchConstituents();
@@ -221,10 +221,10 @@ const handleRecalculateWeights = async () => {
 
 ### Vorteile der Automatisierung
 
-✅ **Keine manuelle Wartung** - Gewichtungen bleiben immer aktuell  
-✅ **Echtzeitdaten** - Basiert auf aktuellen Market Caps von yfinance  
-✅ **Konsistenz** - Keine veralteten CSV-Daten  
-✅ **Flexibilität** - Verschiedene Methoden (Market Cap, Equal Weight)  
+✅ **Keine manuelle Wartung** - Gewichtungen bleiben immer aktuell
+✅ **Echtzeitdaten** - Basiert auf aktuellen Market Caps von yfinance
+✅ **Konsistenz** - Keine veralteten CSV-Daten
+✅ **Flexibilität** - Verschiedene Methoden (Market Cap, Equal Weight)
 ✅ **Audit Trail** - Logs zeigen Änderungen und Zeitpunkte
 
 ## Monitoring
@@ -243,7 +243,7 @@ python scripts/calculate_index_weights.py --index "^GSPC" --dry-run
 
 ```sql
 -- SQL Query für letzte Änderungen
-SELECT 
+SELECT
     ic.updated_at,
     mi.name,
     s.ticker_symbol,
@@ -278,4 +278,3 @@ Get-ScheduledTask -TaskName "Stock-Watchlist Weight Update" | Get-ScheduledTaskI
 ```powershell
 .\scripts\update_index_weights.ps1 -VenvPath "C:\eigener\pfad\.venv"
 ```
-

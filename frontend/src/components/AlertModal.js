@@ -71,7 +71,7 @@ const EARNINGS_TIMEFRAME_OPTIONS = [
 function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
   const isEditMode = !!existingAlert;
   const { createAlert, updateAlert } = useAlerts(stock.id);
-  
+
   const [formData, setFormData] = useState({
     alert_type: existingAlert?.alert_type || 'price',
     condition: existingAlert?.condition || 'above',
@@ -102,14 +102,14 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
   const isComposite = currentAlertType?.isComposite || false;
   const isDivergenceAlert = currentAlertType?.noDivergenceThreshold || false;
   const isRsiFallsBelowAlert = formData.alert_type === 'rsi_falls_below';
-  
+
   // Bestimme verfügbare Bedingungen
   let availableConditions = CONDITIONS;
   if (hasSpecialConditions) availableConditions = MA_CROSS_CONDITIONS;
   if (isEarningsAlert) availableConditions = EARNINGS_CONDITIONS;
   if (isDivergenceAlert) availableConditions = DIVERGENCE_CONDITIONS;
   if (isRsiFallsBelowAlert) availableConditions = RSI_FALLS_BELOW_CONDITIONS;
-  
+
   // Bestimme Timeframe-Optionen
   const timeframeOptions = isEarningsAlert ? EARNINGS_TIMEFRAME_OPTIONS : TIMEFRAME_OPTIONS;
 
@@ -120,13 +120,13 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
     const needsEarningsCondition = newAlertType?.earningsAlert || false;
     const isDivergence = newAlertType?.noDivergenceThreshold || false;
     const isRsiFalls = newType === 'rsi_falls_below';
-    
+
     let defaultCondition = 'above';
     if (needsSpecialConditions) defaultCondition = 'cross_above';
     if (needsEarningsCondition) defaultCondition = 'before';
     if (isDivergence) defaultCondition = 'detected';
     if (isRsiFalls) defaultCondition = 'falls_below';
-    
+
     setFormData({
       ...formData,
       alert_type: newType,
@@ -139,7 +139,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
-    
+
     // Validierung - Schwellenwert nur für bestimmte Alarm-Typen
     if (!hasSpecialConditions && !isEarningsAlert && !isComposite && !isDivergenceAlert) {
       if (!formData.threshold_value || isNaN(formData.threshold_value)) {
@@ -175,11 +175,11 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
       if (!savedAlert) {
         throw new Error('Fehler beim Speichern des Alarms');
       }
-      
+
       if (onAlertSaved) {
         onAlertSaved(savedAlert);
       }
-      
+
       onClose();
     } catch (err) {
       console.error('Error saving alert:', err);
@@ -208,7 +208,7 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
       <div className="modal" onClick={onClose}>
         <div className="modal-content alert-modal" onClick={(e) => e.stopPropagation()}>
         <span className="close" onClick={onClose}>&times;</span>
-        
+
         <h2>
           {isEditMode ? '✏️ Alarm bearbeiten' : '🔔 Neuer Alarm'}
         </h2>
@@ -388,16 +388,16 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
 
           {/* Buttons */}
           <div className="form-actions">
-            <button 
-              type="button" 
-              className="btn btn-secondary" 
+            <button
+              type="button"
+              className="btn btn-secondary"
               onClick={onClose}
               disabled={loading}
             >
               Abbrechen
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="btn btn-primary"
               disabled={loading}
             >

@@ -1,7 +1,7 @@
 # Plan: Portfolio (v1) und Investitions-Check
 
-Stand: 2026-11-07  
-Status: **Implementierung läuft** (Schritt 1 erledigt)  
+Stand: 2026-11-07
+Status: **Implementierung läuft** (Schritt 1 erledigt)
 Reihenfolge: **zuerst Portfolio, danach Investitions-Check** (der Check startet ohne Bestand nicht).
 
 Dieses Dokument hält die im Planungsgespräch getroffenen Entscheidungen fest. UI-Referenz für den Check: mehrstufiger Stepper (Screenshot „Investitions-Check“), Texte und Farben an diese App anpassen — **nicht** das Mint/Bankgrün der Vorlage kopieren.
@@ -138,15 +138,15 @@ Unbekannte Ticker/ISIN: wie `StockModal` auflösen, Stammdaten und Kurse **bei B
 
 Variante **C**, alles **im selben Stepper** (9 Stationen):
 
-1. Eingabe  
-2. Chart / Muster  
-3. Finanzkennzahlen  
-4. Aktienkennzahlen  
-5. Peer / Markt  
-6. Saisonalität  
-7. Abhängige Kapitalmarkt-Assets  
-8. Risiko-Allocation  
-9. Ergebnis  
+1. Eingabe
+2. Chart / Muster
+3. Finanzkennzahlen
+4. Aktienkennzahlen
+5. Peer / Markt
+6. Saisonalität
+7. Abhängige Kapitalmarkt-Assets
+8. Risiko-Allocation
+9. Ergebnis
 
 **Abgekürzte Darstellung:** nur **vorheriger, aktueller und nächster** Schritt groß (Kreis + Label). Alle anderen nur als Punkte. Zurück = voriger Schritt. Fortschritt analog `n/m` im Screenshot, Texte an die App angepasst.
 
@@ -170,38 +170,38 @@ Keine neuen Farbtokens, außer sie fehlen wirklich.
 
 ### 3.4 Schritte im Detail
 
-**1 — Eingabe**  
+**1 — Eingabe**
 Aktiensymbol oder ISIN + Anzahl zu kaufender Aktien. Auflösung/Anlage von Stammdaten wie oben.
 
-**2 — Chart / Muster**  
+**2 — Chart / Muster**
 Nur vorhandene Technik (SMA, RSI, MACD, Bollinger, … über `StockChart.js` / `technical_indicators_service.py`). **Kein** Pattern-Recognition in v1 (`FUTURE_FEATURES.md`: Candlestick Recognition fehlt). Schwellen TODO.
 
-**3 — Finanzkennzahlen**  
+**3 — Finanzkennzahlen**
 Unternehmenszahlen: Umsatz, Gewinn, Margen, ROE, Verschuldung, … (`fundamental_data_service`). Schwellen TODO.
 
-**4 — Aktienkennzahlen**  
+**4 — Aktienkennzahlen**
 Bewertung/Markt: KGV, Marktkapitalisierung, 52-Wochen, Beta, Volumen, Scores (`calculated_metrics_service`). Schwellen TODO.
 
-**5 — Peer / Markt**  
+**5 — Peer / Markt**
 **Beides** auf einer Karte: Benchmark-Index (wie Detailseite / `useBenchmarkComparison` / `comparison_service`) **und** Sektor-/Branche-Peers (`SectorComparisonTab`). Schwellen (z. B. Outperformance, Rang vs. Peers) TODO.
 
-**6 — Saisonalität**  
+**6 — Saisonalität**
 Volle Monatsübersicht als Kontext (`seasonality_service`, `SeasonalityTab.js`). Die **Regel** bezieht sich nur auf den **aktuellen Kalendermonat** vs. historisches Mittel. Schwelle TODO.
 
-**7 — Abhängige Kapitalmarkt-Assets**  
+**7 — Abhängige Kapitalmarkt-Assets**
 Korrelation **nur gegen Indizes in v1**, Defaults der Heatmap:
 
 `^GSPC`, `^IXIC`, `^GDAXI`, `^FTSE`, `^N225`
 
 Nicht gegen Portfolio-Titel. Die Implementierung darf **nicht** hart an „Index“ koppeln, sondern an eine **konfigurierbare Referenzliste** (`symbol` + `asset_type`). Später Rohstoffe und Anleihen in dieselbe Liste (`AssetType` kennt bereits `index`, `etf`, `bond`, `crypto`; **kein** `commodity` — bei Rohstoffen Enum/Preise nachziehen). Schwelle (z. B. max. Korrelation) TODO.
 
-**8 — Risiko-Allocation**  
-Geplanten Kauf **hypothetisch** zum Portfolio addieren (Stück aus dem Formular, Kurs = aktueller Marktpreis), **nicht persistieren**. Gewichte **vorher vs. nachher** als Tabelle.  
-Sitzt die Aktie schon im Depot: im Speicher dieselbe **Nachkauf-Regel** (stückgewichtet, Erstkaufdatum unverändert).  
-Währung wie Portfolio: Börsenwährung, naive Summe + Disclaimer.  
+**8 — Risiko-Allocation**
+Geplanten Kauf **hypothetisch** zum Portfolio addieren (Stück aus dem Formular, Kurs = aktueller Marktpreis), **nicht persistieren**. Gewichte **vorher vs. nachher** als Tabelle.
+Sitzt die Aktie schon im Depot: im Speicher dieselbe **Nachkauf-Regel** (stückgewichtet, Erstkaufdatum unverändert).
+Währung wie Portfolio: Börsenwährung, naive Summe + Disclaimer.
 In v1 **keine** Pass/Fail-Kriterien (kein max. Einzelgewicht etc.). Status **„nicht bewertet“**, bis Schwellen und Kriteriumsnamen nachgezogen werden.
 
-**9 — Ergebnis**  
+**9 — Ergebnis**
 Liste der Schritt-Status. Keine Gesamtampel, solange Pflicht-Schwellen fehlen.
 
 ### 3.5 Session

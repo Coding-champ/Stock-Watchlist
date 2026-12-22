@@ -29,7 +29,7 @@ export function useIndexConstituents(tickerSymbol, includeRemoved = false) {
   const url = tickerSymbol
     ? `/indices/${tickerSymbol}/constituents?include_removed=${includeRemoved}`
     : null;
-  
+
   return useApiQuery(url, {
     enabled: !!tickerSymbol
   });
@@ -40,7 +40,7 @@ export function useIndexConstituents(tickerSymbol, includeRemoved = false) {
  */
 export function useIndexPriceHistory(tickerSymbol, startDate = null, endDate = null, limit = null) {
   let url = tickerSymbol ? `/indices/${tickerSymbol}/price-history` : null;
-  
+
   if (tickerSymbol) {
     const params = [];
     if (startDate) params.push(`start_date=${startDate}`);

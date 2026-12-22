@@ -10,7 +10,7 @@ Signal-Interpretation für technische Indikatoren.
 **Funktionen:**
 - `interpret_rsi(rsi: float) -> str` - Interpretiert RSI Werte (0-100)
   - Returns: `'overbought'`, `'oversold'`, `'bullish'`, `'bearish'`, `'neutral'`
-  
+
 - `interpret_macd(histogram: float) -> str` - Interpretiert MACD Histogramm
   - Returns: `'bullish'`, `'bearish'`, `'neutral'`
 
@@ -55,13 +55,13 @@ Zeitreihen und Datum-Verarbeitung.
 **Funktionen:**
 - `calculate_period_cutoff_date(end_date: pd.Timestamp, period: str) -> Optional[pd.Timestamp]`
   - Berechnet Start-Datum für einen Period-String (z.B. '1y', '3mo')
-  
+
 - `filter_indicators_by_dates(indicators_result: Dict, target_dates: List[str]) -> Dict`
   - Filtert Indikator-Daten auf bestimmte Datumsbereiche
-  
+
 - `format_period_string(period_date) -> str`
   - Formatiert Datum zu "FY2025Q3" Format
-  
+
 - `estimate_required_warmup_bars(indicators: Optional[List[str]]) -> Optional[int]`
   - Schätzt benötigte Warmup-Bars für Indikator-Berechnung
 
@@ -196,6 +196,6 @@ __all__ = [..., 'interpret_bollinger']
 
 ---
 
-**Erstellt:** 2025-11-04  
-**Autor:** GitHub Copilot  
+**Erstellt:** 2025-11-04
+**Autor:** GitHub Copilot
 **Version:** 1.0.0

@@ -27,17 +27,17 @@ Set-Location $WorkspaceRoot
 # Update weights for each index
 foreach ($index in $Indices) {
     Write-Log "Updating weights for $index..."
-    
+
     $args = @(
         "tools\calculate_index_weights.py",
         "--index", $index,
         "--method", $Method
     )
-    
+
     if ($DryRun) {
         $args += "--dry-run"
     }
-    
+
     try {
         python @args
         if ($LASTEXITCODE -eq 0) {

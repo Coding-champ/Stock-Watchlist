@@ -6,10 +6,10 @@ import styles from './ChartTooltip.module.css';
  * Custom tooltip component for the stock chart
  * Shows price, volume, and all active indicators
  */
-export const ChartTooltip = ({ 
-  active, 
-  payload, 
-  label, 
+export const ChartTooltip = ({
+  active,
+  payload,
+  label,
   stock,
   isPercentageView,
   chartType,
@@ -22,10 +22,10 @@ export const ChartTooltip = ({
   CHART_TYPES
 }) => {
   if (!active || !payload || payload.length === 0) return null;
-  
+
   const data = payload[0].payload;
   const isPct = isPercentageView && chartType === CHART_TYPES.LINE;
-  
+
   const pctText = (() => {
     const idx = data && typeof data.displayClose === 'number' ? data.displayClose : null;
     if (idx != null && Number.isFinite(idx)) {
@@ -66,7 +66,7 @@ export const ChartTooltip = ({
           Vol: {(data.volume / 1000000).toFixed(2)}M
         </p>
       )}
-      
+
       {showSMA50 && data.sma50 != null && (
         <p>
           <span className={`${styles.label} ${styles.sma50Label}`}>SMA 50:</span>

@@ -206,4 +206,3 @@ Die folgenden Review-Findings werden absichtlich nicht in diesem allgemeinen Res
 - TypeScript, vollständige CSS-Konsolidierung, i18n, API-Versionierung und Plattform-/Repository-Arbeiten: [Backlog](../feature_backlog.md#frontend--und-plattformmodernisierung).
 - Verbliebene Frontend-Monolithen, flache Komponentenstruktur und gemischte Fetch-Muster: [Backlog-Eintrag](../feature_backlog.md#frontend-modularisierung-und-datenabruf).
 - Crypto-/Multi-Asset-Produktfunktion, umfassendes DB-Tuning und pauschale `.info`-Ablösung: separate Produkt-/Messvorhaben im [Backlog](../feature_backlog.md).
-

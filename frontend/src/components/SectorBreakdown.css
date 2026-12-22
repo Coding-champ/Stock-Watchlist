@@ -181,7 +181,7 @@
   .sector-visuals {
     grid-template-columns: 1fr;
   }
-  
+
   .sector-summary {
     flex-direction: column;
     gap: 12px;

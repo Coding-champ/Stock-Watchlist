@@ -43,7 +43,7 @@ Dieses Dokument beschreibt die Implementierung der technischen Indikatoren für 
 - **Datei**: `backend/app/services/yfinance_service.py`
 - **Funktion**: `calculate_technical_indicators()`
 - **Indikator-Parameter**: `'bollinger'`
-- **Berechnung**: 
+- **Berechnung**:
   - Middle Band: SMA(20)
   - Upper Band: SMA(20) + 2*STD(20)
   - Lower Band: SMA(20) - 2*STD(20)
@@ -74,10 +74,10 @@ Dieses Dokument beschreibt die Implementierung der technischen Indikatoren für 
 ---
 
 ## 📋 Phase 2: ATR (Average True Range) ✅ FERTIG
-**Completion Date**: October 7, 2025  
+**Completion Date**: October 7, 2025
 **Status**: Fully implemented and tested - all 251 data points rendering correctly
 
-**Bug Fixed**: 
+**Bug Fixed**:
 - f-string format specifier error in `_calculate_atr_series` logging statement
 - Issue: `ValueError: Invalid format specifier` when using ternary operator with format specifier
 - Solution: Split format operation into separate variable before logging
@@ -327,13 +327,13 @@ def calculate_vwap_rolling(
 // Detect crossover points in historical data
 const detectCrossovers = (data) => {
   const crossovers = [];
-  
+
   for (let i = 1; i < data.length; i++) {
     const prev = data[i - 1];
     const curr = data[i];
-    
+
     if (!prev.sma50 || !prev.sma200 || !curr.sma50 || !curr.sma200) continue;
-    
+
     // Golden Cross: SMA50 crosses above SMA200
     if (prev.sma50 <= prev.sma200 && curr.sma50 > curr.sma200) {
       crossovers.push({
@@ -343,7 +343,7 @@ const detectCrossovers = (data) => {
         price: curr.close
       });
     }
-    
+
     // Death Cross: SMA50 crosses below SMA200
     if (prev.sma50 >= prev.sma200 && curr.sma50 < curr.sma200) {
       crossovers.push({
@@ -354,7 +354,7 @@ const detectCrossovers = (data) => {
       });
     }
   }
-  
+
   return crossovers;
 };
 

@@ -10,27 +10,27 @@ import { formatPrice } from '../../utils/currencyUtils';
  * @param {Object} params.stock - Stock object for price formatting
  * @returns {Array|null} Array of ReferenceLine components or null
  */
-export const useSupportResistanceLevels = ({ 
-  showSupportResistance, 
+export const useSupportResistanceLevels = ({
+  showSupportResistance,
   supportResistanceData,
-  stock 
+  stock
 }) => {
   return useMemo(() => {
     if (!showSupportResistance || !supportResistanceData) return null;
-    
+
     const allLevels = [
       ...supportResistanceData.support.map(level => ({ ...level, type: 'support' })),
       ...supportResistanceData.resistance.map(level => ({ ...level, type: 'resistance' }))
     ];
-    
+
     return allLevels.map((level, index) => {
       const color = level.type === 'support' ? '#27ae60' : '#e74c3c';
       const icon = level.type === 'support' ? '🟢' : '🔴';
       const labelText = `${icon} ${level.type === 'support' ? 'Support' : 'Resistance'} - ${level.price ? formatPrice(level.price, stock) : 'N/A'} (${level.strength}× getestet)`;
-      
+
       // Linienstärke basierend auf Stärke (1-3px)
       const strokeWidth = Math.min(level.strength, 3);
-      
+
       return (
         <ReferenceLine
           key={`sr-${level.type}-${index}`}

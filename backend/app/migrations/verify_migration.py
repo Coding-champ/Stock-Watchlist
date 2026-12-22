@@ -14,7 +14,7 @@ def verify_migration():
         print("=" * 60)
         print("🎉 MIGRATION ERFOLGREICH ABGESCHLOSSEN!")
         print("=" * 60)
-        
+
         # Check stocks table
         print("\n📊 STOCKS TABELLE (Master Data):")
         result = conn.execute(text("""
@@ -24,11 +24,11 @@ def verify_migration():
         """))
         for row in result.fetchall():
             print(f"  ID {row[0]}: {row[1]} - {row[2]} ({row[3]}) [{row[4]}]")
-        
+
         # Check stocks_in_watchlist
         print("\n🔗 STOCKS_IN_WATCHLIST TABELLE (n:m Beziehung):")
         result = conn.execute(text("""
-            SELECT 
+            SELECT
                 siw.id,
                 siw.watchlist_id,
                 s.ticker_symbol,
@@ -37,20 +37,20 @@ def verify_migration():
             JOIN stocks s ON s.id = siw.stock_id
             ORDER BY siw.watchlist_id, siw.position
         """))
-        
+
         current_wl = None
         for row in result.fetchall():
             if row[1] != current_wl:
                 current_wl = row[1]
                 print(f"\n  Watchlist {current_wl}:")
             print(f"    Pos {row[3]}: {row[2]}")
-        
+
         # Check for duplicates resolved
         print("\n✅ DUPLIKAT-KONSOLIDIERUNG:")
         print(f"  Vorher: 18 Stock-Einträge (mit Duplikaten)")
         print(f"  Nachher: 15 eindeutige Stocks")
         print(f"  Watchlist-Zuordnungen: 18 (in stocks_in_watchlist)")
-        
+
         # Check alerts
         print("\n🔔 ALERTS TABELLE (Foreign Keys aktualisiert):")
         result = conn.execute(text("""
@@ -58,7 +58,7 @@ def verify_migration():
         """))
         count = result.scalar()
         print(f"  {count} Alerts erfolgreich migriert")
-        
+
         # Check stock_data
         print("\n📈 STOCK_DATA TABELLE:")
         result = conn.execute(text("""
@@ -66,16 +66,16 @@ def verify_migration():
         """))
         count = result.scalar()
         print(f"  {count} Einträge (Duplikate entfernt, Foreign Keys aktualisiert)")
-        
+
         # Check new tables
         print("\n🆕 NEUE TABELLEN:")
         print(f"  ✅ stock_price_data (0 Einträge - bereit für historische Daten)")
         print(f"  ✅ stock_fundamental_data (0 Einträge - bereit für Quartalszahlen)")
-        
+
         # Check backup
         print("\n💾 BACKUP:")
         print(f"  ✅ stocks_backup_20251005 erstellt (18 Einträge)")
-        
+
         # Verify unique constraints
         print("\n🔒 UNIQUE CONSTRAINTS:")
         result = conn.execute(text("""
@@ -88,7 +88,7 @@ def verify_migration():
             print(f"  ✅ Keine doppelten Ticker-Symbole mehr!")
         else:
             print(f"  ⚠️  {len(dups)} doppelte Ticker gefunden")
-        
+
         print("\n" + "=" * 60)
         print("🚀 NÄCHSTER SCHRITT: Backend neu starten!")
         print("=" * 60)

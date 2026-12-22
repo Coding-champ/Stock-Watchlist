@@ -77,15 +77,15 @@ router = APIRouter(tags=['stocks'])
     - Latest price data
     - Extended financial data (ratios, cashflow, dividends)
     - **Comprehensive calculated metrics** (all 3 phases)
-    
-    This is a convenience endpoint that combines `/api/stocks/{stock_id}` 
+
+    This is a convenience endpoint that combines `/api/stocks/{stock_id}`
     and `/api/stock-data/{stock_id}/calculated-metrics` into a single response.
-    
+
     **Use Cases:**
     - Stock detail pages requiring complete analysis
     - Dashboard widgets with all metrics
     - Portfolio analysis tools
-    
+
     **Performance:** Cached for 1 hour, typically responds in < 500ms.
     """,
     response_description='Complete stock information with calculated metrics',

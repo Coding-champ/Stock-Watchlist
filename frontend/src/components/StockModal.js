@@ -30,7 +30,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, initialTicker }) {
   const [observationNotes, setObservationNotes] = useState('');
   const [expiryEnabled, setExpiryEnabled] = useState(false);
   const [expiryDate, setExpiryDate] = useState('');
-  
+
   const { fetchApi } = useApi();
 
   useEffect(() => {
@@ -67,7 +67,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, initialTicker }) {
     onClose();
   };
 
-  
+
 
   const renderObservationFields = (suffix) => (
     <ObservationFields
@@ -120,7 +120,7 @@ function StockModal({ watchlistId, onClose, onStockAdded, initialTicker }) {
           showToast('Fehler bei der Suche', 'error');
         }
       });
-      
+
       if (data.found) {
         setSearchResult(data.stock);
         showToast(`Aktie ${data.stock.name || data.stock.ticker_symbol} gefunden`, 'success');

@@ -17,7 +17,7 @@
 #### **3. Analystendaten**
 - **Endpunkt**: `GET /stocks/{stock_id}/analyst-data`
 - **Funktion**: `get_analyst_data()`
-- **Daten**: 
+- **Daten**:
   - Analystenbewertungen (Buy/Hold/Sell)
   - Kursziele (Low/High/Mean/Median)
   - EPS-Schätzungen für verschiedene Perioden

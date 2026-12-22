@@ -262,7 +262,7 @@ const handleRecalculateWeights = async () => {
       { method: 'POST' }
     );
     const result = await response.json();
-    
+
     if (result.success) {
       showToast(`✓ ${result.updated_count} Gewichte aktualisiert`, 'success');
       refetchConstituents();
@@ -340,4 +340,3 @@ curl -X POST "http://localhost:8000/api/v1/indices/^GSPC/constituents/recalculat
 1. CSV-Import mit `auto_calculate_weights=true` (Standard)
 2. Scheduled Task täglich 18:00 Uhr für wichtige Indices
 3. API-Endpoint für manuelle Updates bei Bedarf
-

@@ -178,6 +178,6 @@ Bei Fragen zu diesen Audits oder Vorschlägen für weitere Überprüfungen, bitt
 
 ---
 
-**Letzte Aktualisierung:** 22. November 2025  
-**Nächste Review:** 22. Dezember 2025  
+**Letzte Aktualisierung:** 22. November 2025
+**Nächste Review:** 22. Dezember 2025
 **Maintained by:** Entwicklungsteam

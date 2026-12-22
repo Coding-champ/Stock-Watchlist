@@ -29,22 +29,22 @@ export const RsiChart = ({ data, ticks }) => {
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-          <XAxis 
-            dataKey="date" 
+          <XAxis
+            dataKey="date"
             tick={{ fontSize: 9, angle: -45, textAnchor: 'end' }}
             height={SUBCHART_X_AXIS_HEIGHT}
             interval="preserveStartEnd"
             minTickGap={40}
             ticks={ticks}
           />
-          <YAxis 
+          <YAxis
             domain={[0, 100]}
             tick={{ fontSize: 10 }}
             ticks={[0, 30, 50, 70, 100]}
           />
-          <Tooltip 
-            contentStyle={{ 
-              backgroundColor: 'rgba(255, 255, 255, 0.98)', 
+          <Tooltip
+            contentStyle={{
+              backgroundColor: 'rgba(255, 255, 255, 0.98)',
               border: '1px solid #ddd',
               borderRadius: '6px',
               padding: '10px'

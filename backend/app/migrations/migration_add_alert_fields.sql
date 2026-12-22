@@ -2,13 +2,13 @@
 -- Fügt expiry_date und notes Spalten zur alerts Tabelle hinzu
 
 -- Prüfe ob Spalten bereits existieren
-DO $$ 
+DO $$
 BEGIN
     -- Füge expiry_date hinzu wenn nicht vorhanden
     IF NOT EXISTS (
-        SELECT 1 
-        FROM information_schema.columns 
-        WHERE table_name = 'alerts' 
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_name = 'alerts'
         AND column_name = 'expiry_date'
     ) THEN
         ALTER TABLE alerts ADD COLUMN expiry_date TIMESTAMP NULL;
@@ -19,9 +19,9 @@ BEGIN
 
     -- Füge notes hinzu wenn nicht vorhanden
     IF NOT EXISTS (
-        SELECT 1 
-        FROM information_schema.columns 
-        WHERE table_name = 'alerts' 
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_name = 'alerts'
         AND column_name = 'notes'
     ) THEN
         ALTER TABLE alerts ADD COLUMN notes TEXT NULL;

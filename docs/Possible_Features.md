@@ -1,7 +1,7 @@
 # Feature Gap Analysis: Stock-Watchlist vs. Major Financial Websites
 
-**Analysis Date:** December 31, 2025  
-**Websites Analyzed:** Barchart, CNBC, Onvista, MarketBeat, Google Finance, Finviz  
+**Analysis Date:** December 31, 2025
+**Websites Analyzed:** Barchart, CNBC, Onvista, MarketBeat, Google Finance, Finviz
 **Purpose:** Identify features, data points, and visualizations not yet implemented in our Stock-Watchlist project
 
 ---

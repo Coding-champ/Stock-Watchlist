@@ -8,7 +8,7 @@ import { formatPrice } from '../utils/currencyUtils';
 
 /**
  * Volume Profile Component
- * 
+ *
  * Displays volume distribution across price levels:
  * - Horizontal bars showing volume at each price level
  * - POC (Point of Control) - highlighted bar
@@ -132,8 +132,8 @@ function VolumeProfile({ stockId, period = 30, numBins = 50, height = 400, onLoa
           margin={{ top: 5, right: 20, bottom: 5, left: 5 }}
         >
           <XAxis type="number" hide />
-          <YAxis 
-            type="category" 
+          <YAxis
+            type="category"
             dataKey="price"
             tickFormatter={(value) => formatPrice(Number(value), profileData && profileData.ticker ? { ticker_symbol: profileData.ticker } : null, 2)}
             width={60}

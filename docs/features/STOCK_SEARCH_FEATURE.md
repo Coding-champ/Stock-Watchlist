@@ -55,8 +55,8 @@ GET /stocks/search-db/?q=apple&limit=10
 
 **SQL Query**:
 ```sql
-SELECT * FROM stocks 
-WHERE name ILIKE '%query%' 
+SELECT * FROM stocks
+WHERE name ILIKE '%query%'
    OR ticker_symbol ILIKE '%query%'
    OR isin ILIKE '%query%'
    OR wkn ILIKE '%query%'
@@ -90,7 +90,7 @@ Die SearchBar wurde in die Top-Navigation integriert:
 ```jsx
 <nav className="topnav">
   <div className="topnav__search">
-    <StockSearchBar 
+    <StockSearchBar
       onStockSelect={(stock) => {
         setSelectedStock(stock);
         setActiveView('stock');
@@ -207,6 +207,6 @@ describe('StockSearchBar', () => {
 
 ---
 
-**Erstellt von**: GitHub Copilot  
-**Datum**: 13. November 2025  
+**Erstellt von**: GitHub Copilot
+**Datum**: 13. November 2025
 **Version**: 1.0.0

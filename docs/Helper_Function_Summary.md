@@ -1,6 +1,6 @@
 # Helper Functions Summary
 
-**Datum:** 2025-11-04  
+**Datum:** 2025-11-04
 **Status:** Abgeschlossen
 
 ## Alle verfügbaren Utils

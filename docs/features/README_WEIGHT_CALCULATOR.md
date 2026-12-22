@@ -171,10 +171,9 @@ def recalculate_weights(ticker_symbol: str, db: Session = Depends(get_db)):
 
 ⚠️ **Rate-Limits**: yfinance hat Rate-Limits. Bei vielen Constituents dauert die Berechnung länger.
 
-✓ **Best Practice**: 
+✓ **Best Practice**:
 - Dry-Run vor erster Ausführung
 - Regelmäßige Updates (täglich/wöchentlich)
 - Nach jedem Constituent-Update ausführen
 
 🔄 **Automatisierung empfohlen**: Task-Scheduler einrichten für regelmäßige Updates
-

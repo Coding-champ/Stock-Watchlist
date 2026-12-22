@@ -35,17 +35,17 @@ def upgrade():
             """
             DO $$ BEGIN
                 IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns 
+                    SELECT 1 FROM information_schema.columns
                     WHERE table_name='index_constituents' AND column_name='created_at'
                 ) THEN
-                    ALTER TABLE index_constituents 
+                    ALTER TABLE index_constituents
                     ADD COLUMN created_at TIMESTAMP DEFAULT NOW();
                 END IF;
                 IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns 
+                    SELECT 1 FROM information_schema.columns
                     WHERE table_name='index_constituents' AND column_name='updated_at'
                 ) THEN
-                    ALTER TABLE index_constituents 
+                    ALTER TABLE index_constituents
                     ADD COLUMN updated_at TIMESTAMP DEFAULT NOW();
                 END IF;
             END $$;
@@ -62,13 +62,13 @@ def downgrade():
             """
             DO $$ BEGIN
                 IF EXISTS (
-                    SELECT 1 FROM information_schema.columns 
+                    SELECT 1 FROM information_schema.columns
                     WHERE table_name='index_constituents' AND column_name='created_at'
                 ) THEN
                     ALTER TABLE index_constituents DROP COLUMN created_at;
                 END IF;
                 IF EXISTS (
-                    SELECT 1 FROM information_schema.columns 
+                    SELECT 1 FROM information_schema.columns
                     WHERE table_name='index_constituents' AND column_name='updated_at'
                 ) THEN
                     ALTER TABLE index_constituents DROP COLUMN updated_at;

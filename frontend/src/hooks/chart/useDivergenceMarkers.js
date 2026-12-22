@@ -13,25 +13,25 @@ import { ReferenceLine } from 'recharts';
 export const useDivergenceMarkers = ({ showDivergences, divergenceData, chartData, period }) => {
   return useMemo(() => {
     if (!showDivergences || !divergenceData || !chartData) return null;
-    
+
     const markers = [];
-    
+
     // RSI Divergences
     if (divergenceData.rsi_divergence) {
       const rsiDiv = divergenceData.rsi_divergence;
-      
+
       // Bullish divergence
       if (rsiDiv.bullish_divergence && rsiDiv.divergence_points?.bullish) {
         rsiDiv.divergence_points.bullish.forEach((point, index) => {
-          const pointDate = new Date(point.date).toLocaleDateString('de-DE', { 
-            month: 'short', 
+          const pointDate = new Date(point.date).toLocaleDateString('de-DE', {
+            month: 'short',
             day: 'numeric',
             ...(period === 'max' || period === '1y' ? { year: '2-digit' } : {})
           });
-          
+
           const dataIndex = chartData.findIndex(d => d.date === pointDate);
           if (dataIndex === -1) return;
-          
+
           markers.push(
             <ReferenceLine
               key={`rsi-bullish-${index}`}
@@ -50,19 +50,19 @@ export const useDivergenceMarkers = ({ showDivergences, divergenceData, chartDat
           );
         });
       }
-      
+
       // Bearish divergence
       if (rsiDiv.bearish_divergence && rsiDiv.divergence_points?.bearish) {
         rsiDiv.divergence_points.bearish.forEach((point, index) => {
-          const pointDate = new Date(point.date).toLocaleDateString('de-DE', { 
-            month: 'short', 
+          const pointDate = new Date(point.date).toLocaleDateString('de-DE', {
+            month: 'short',
             day: 'numeric',
             ...(period === 'max' || period === '1y' ? { year: '2-digit' } : {})
           });
-          
+
           const dataIndex = chartData.findIndex(d => d.date === pointDate);
           if (dataIndex === -1) return;
-          
+
           markers.push(
             <ReferenceLine
               key={`rsi-bearish-${index}`}
@@ -82,23 +82,23 @@ export const useDivergenceMarkers = ({ showDivergences, divergenceData, chartDat
         });
       }
     }
-    
+
     // MACD Divergences
     if (divergenceData.macd_divergence) {
       const macdDiv = divergenceData.macd_divergence;
-      
+
       // Bullish divergence
       if (macdDiv.bullish_divergence && macdDiv.divergence_points?.bullish) {
         macdDiv.divergence_points.bullish.forEach((point, index) => {
-          const pointDate = new Date(point.date).toLocaleDateString('de-DE', { 
-            month: 'short', 
+          const pointDate = new Date(point.date).toLocaleDateString('de-DE', {
+            month: 'short',
             day: 'numeric',
             ...(period === 'max' || period === '1y' ? { year: '2-digit' } : {})
           });
-          
+
           const dataIndex = chartData.findIndex(d => d.date === pointDate);
           if (dataIndex === -1) return;
-          
+
           markers.push(
             <ReferenceLine
               key={`macd-bullish-${index}`}
@@ -117,19 +117,19 @@ export const useDivergenceMarkers = ({ showDivergences, divergenceData, chartDat
           );
         });
       }
-      
+
       // Bearish divergence
       if (macdDiv.bearish_divergence && macdDiv.divergence_points?.bearish) {
         macdDiv.divergence_points.bearish.forEach((point, index) => {
-          const pointDate = new Date(point.date).toLocaleDateString('de-DE', { 
-            month: 'short', 
+          const pointDate = new Date(point.date).toLocaleDateString('de-DE', {
+            month: 'short',
             day: 'numeric',
             ...(period === 'max' || period === '1y' ? { year: '2-digit' } : {})
           });
-          
+
           const dataIndex = chartData.findIndex(d => d.date === pointDate);
           if (dataIndex === -1) return;
-          
+
           markers.push(
             <ReferenceLine
               key={`macd-bearish-${index}`}
@@ -149,7 +149,7 @@ export const useDivergenceMarkers = ({ showDivergences, divergenceData, chartDat
         });
       }
     }
-    
+
     return markers;
   }, [showDivergences, divergenceData, chartData, period]);
 };

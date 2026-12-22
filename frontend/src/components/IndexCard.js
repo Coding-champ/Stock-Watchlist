@@ -5,7 +5,7 @@ import './IndexCard.css';
 
 function IndexCard({ index, onClick, onRefresh, refreshing = false, refreshDisabled = false }) {
   const latestPrice = index.latest_price;
-  
+
   // Calculate change (if we have enough data)
   const change = latestPrice ? calculateChange(latestPrice) : null;
   const changePercent = change ? change.percent : null;
@@ -36,7 +36,7 @@ function IndexCard({ index, onClick, onRefresh, refreshing = false, refreshDisab
           </span>
         </button>
       </div>
-      
+
       <div className="index-card-body">
         {latestPrice ? (
           <>

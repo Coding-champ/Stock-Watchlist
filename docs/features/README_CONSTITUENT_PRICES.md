@@ -87,4 +87,3 @@ Für regelmäßige Aktualisierung kann das Skript als Cron-Job oder Task geplant
 - Bei vielen Constituents kann das Laden einige Minuten dauern
 - Bereits vorhandene Daten werden überschrieben/aktualisiert
 - Die Daten werden in `asset_price_data` mit `asset_type='stock'` gespeichert
-

@@ -3,7 +3,7 @@ import './CalculatedMetrics.css';
 
 /**
  * Wiederverwendbare Tooltip-Komponente für Metriken-Erklärungen
- * 
+ *
  * @param {Object} props
  * @param {string} props.title - Titel der Metrik
  * @param {string|number} props.value - Aktueller Wert
@@ -23,26 +23,26 @@ const MetricTooltip = ({ title, value, description, interpretation, children }) 
       >
         {children}
       </div>
-      
+
       {isVisible && (
         <div className="metric-tooltip-popup">
           <div className="metric-tooltip-header">
             <span className="metric-tooltip-icon">💡</span>
             <strong>{title}</strong>
           </div>
-          
+
           <div className="metric-tooltip-body">
             {description && (
               <p className="metric-tooltip-description">{description}</p>
             )}
-            
+
             {value !== null && value !== undefined && (
               <div className="metric-tooltip-value">
                 <span className="label">Dein Wert:</span>
                 <span className="value">{value}</span>
               </div>
             )}
-            
+
             {interpretation && interpretation.length > 0 && (
               <div className="metric-tooltip-interpretation">
                 <div className="interpretation-title">Interpretation:</div>

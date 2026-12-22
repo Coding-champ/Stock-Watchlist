@@ -16,4 +16,3 @@ applyTo: "**/test_*.py"
 - New or changed behavior needs a test, and the test must fail without the change.
 - Do not test standard-library or third-party code, except in deliberate
   integration tests.
-  

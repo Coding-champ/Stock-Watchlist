@@ -574,7 +574,7 @@ fetch('http://localhost:8000/stocks/1/with-calculated-metrics?period=1y')
   .then(data => {
     const stock = data;
     const metrics = stock.calculated_metrics;
-    
+
     console.log(`${stock.name} (${stock.ticker_symbol})`);
     console.log(`Value Score: ${metrics.valuation_scores.value_metrics.value_score}/100`);
     console.log(`Quality Score: ${metrics.valuation_scores.quality_metrics.quality_score}/100`);

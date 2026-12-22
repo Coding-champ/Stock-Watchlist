@@ -68,7 +68,7 @@ Die folgenden Statusangaben geben den Stand vom 22. November 2025 wieder und sin
    - Aufgeteilt in 6 fokussierte Module
    - Status: Verifiziert am 22.11.2025
 
-2. **ChartDataService Extraktion** ✅ KOMPLETT  
+2. **ChartDataService Extraktion** ✅ KOMPLETT
    - Dedicated Services erstellt
    - Status: Verifiziert am 22.11.2025
 
@@ -224,7 +224,7 @@ Die folgenden Statusangaben geben den Stand vom 22. November 2025 wieder und sin
 ### Nächste 2 Wochen:
 
 4. **API Key Authentication** - 8h - 🔴 HOCH
-5. **Fast_info Migration abschließen** - 6h - 🟡 MITTEL  
+5. **Fast_info Migration abschließen** - 6h - 🟡 MITTEL
 6. **Rate Limiting** - 8h - 🟡 MITTEL
 7. **StockDetailPage.js Review** - 4h - 🟡 NIEDRIG (Optional - 958 Zeilen akzeptabel)
 

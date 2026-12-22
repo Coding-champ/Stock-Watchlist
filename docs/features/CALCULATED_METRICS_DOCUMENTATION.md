@@ -318,7 +318,7 @@ if value_metrics['value_category'] == 'undervalued':
 
 ### Problem: Metriken sind NULL
 **Ursache:** Daten nicht verfügbar von yfinance
-**Lösung:** 
+**Lösung:**
 - Prüfe ob Ticker-Symbol korrekt ist
 - Manche Metriken nur für große Unternehmen verfügbar
 - Bei kleineren Aktien oft unvollständige Daten

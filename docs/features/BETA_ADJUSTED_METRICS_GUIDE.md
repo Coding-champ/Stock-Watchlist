@@ -185,12 +185,12 @@ Die Rendite **normalisiert** auf Beta = 1.0.
 
 **Beispiel:**
 ```
-Apple (AAPL): 
+Apple (AAPL):
 Tatsächliche Rendite = 14.42%
 Beta = 1.09
 Beta-Adjusted Return = 14.42% / 1.09 = 13.18%
 
-Bedeutung: 
+Bedeutung:
 Bei Beta 1.0 würde Apple 13.18% Rendite erwarten
 → Fairer Vergleich mit Aktien unterschiedlicher Beta-Werte
 ```

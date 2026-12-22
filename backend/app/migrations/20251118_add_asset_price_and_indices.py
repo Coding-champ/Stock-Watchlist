@@ -34,7 +34,7 @@ def upgrade():
     """Apply asset price and indices schema"""
     with engine.begin() as conn:
         logger.info("📊 Adding asset price and indices tables...")
-        
+
         # Create asset_type enum
         logger.info("  → Creating asset_type enum...")
         conn.execute(text(
@@ -46,7 +46,7 @@ def upgrade():
             END $$;
             """
         ))
-        
+
         # Create asset_price_data table
         logger.info("  → Creating asset_price_data table...")
         conn.execute(text(
@@ -71,40 +71,40 @@ def upgrade():
             );
             """
         ))
-        
+
         # Add indexes for asset_price_data
         logger.info("  → Creating indexes on asset_price_data...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_asset_type_ticker_date 
+            CREATE INDEX IF NOT EXISTS idx_asset_type_ticker_date
             ON asset_price_data (asset_type, ticker_symbol, date);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_asset_type_ticker_date_desc 
+            CREATE INDEX IF NOT EXISTS idx_asset_type_ticker_date_desc
             ON asset_price_data (asset_type, ticker_symbol, date DESC);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_asset_type 
+            CREATE INDEX IF NOT EXISTS idx_asset_type
             ON asset_price_data (asset_type);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_asset_ticker_symbol 
+            CREATE INDEX IF NOT EXISTS idx_asset_ticker_symbol
             ON asset_price_data (ticker_symbol);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_asset_date 
+            CREATE INDEX IF NOT EXISTS idx_asset_date
             ON asset_price_data (date);
             """
         ))
-        
+
         # Create market_indices table
         logger.info("  → Creating market_indices table...")
         conn.execute(text(
@@ -123,28 +123,28 @@ def upgrade():
             );
             """
         ))
-        
+
         # Add indexes for market_indices
         logger.info("  → Creating indexes on market_indices...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_market_indices_ticker 
+            CREATE INDEX IF NOT EXISTS idx_market_indices_ticker
             ON market_indices (ticker_symbol);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_market_indices_region 
+            CREATE INDEX IF NOT EXISTS idx_market_indices_region
             ON market_indices (region);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_market_indices_type 
+            CREATE INDEX IF NOT EXISTS idx_market_indices_type
             ON market_indices (index_type);
             """
         ))
-        
+
         # Create index_constituents table
         logger.info("  → Creating index_constituents table...")
         conn.execute(text(
@@ -162,28 +162,28 @@ def upgrade():
             );
             """
         ))
-        
+
         # Add indexes for index_constituents
         logger.info("  → Creating indexes on index_constituents...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_index_stock_status 
+            CREATE INDEX IF NOT EXISTS idx_index_stock_status
             ON index_constituents (index_id, stock_id, status);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_index_date_added 
+            CREATE INDEX IF NOT EXISTS idx_index_date_added
             ON index_constituents (index_id, date_added);
             """
         ))
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_constituent_stock_id 
+            CREATE INDEX IF NOT EXISTS idx_constituent_stock_id
             ON index_constituents (stock_id);
             """
         ))
-        
+
         logger.info("✅ Asset price and indices tables created successfully!")
 
 
@@ -191,15 +191,15 @@ def downgrade():
     """Remove asset price and indices schema"""
     with engine.begin() as conn:
         logger.info("🗑️  Removing asset price and indices tables...")
-        
+
         # Drop tables in reverse order (respecting foreign keys)
         conn.execute(text("DROP TABLE IF EXISTS index_constituents;"))
         conn.execute(text("DROP TABLE IF EXISTS market_indices;"))
         conn.execute(text("DROP TABLE IF EXISTS asset_price_data;"))
-        
+
         # Drop enum type
         conn.execute(text("DROP TYPE IF EXISTS assettype;"))
-        
+
         logger.info("✅ Asset price and indices tables removed successfully!")
 
 
@@ -208,12 +208,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--downgrade", action="store_true", help="Rollback the migration")
     args = parser.parse_args()
-    
+
     if args.downgrade:
         logger.info("🔄 Running downgrade...")
         downgrade()
     else:
         logger.info("⬆️  Running upgrade...")
         upgrade()
-    
+
     logger.info("🎉 Migration completed!")

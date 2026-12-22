@@ -10,7 +10,7 @@ function EditObservationsModal({ stock, watchlistId, onClose, onSaved }) {
   const [observationNotes, setObservationNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const { fetchApi } = useApi();
-  
+
   // Initialisierung mit den aktuellen Werten
   useEffect(() => {
     if (stock) {
@@ -28,7 +28,7 @@ function EditObservationsModal({ stock, watchlistId, onClose, onSaved }) {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    
+
     if (!stock || !watchlistId) {
       showToast('Fehler: Stock oder Watchlist-ID fehlt', 'error');
       return;
@@ -38,7 +38,7 @@ function EditObservationsModal({ stock, watchlistId, onClose, onSaved }) {
 
     try {
       const trimmedNotes = observationNotes.trim();
-      
+
       const payload = {
         observation_reasons: observationReasons,
         observation_notes: trimmedNotes || null

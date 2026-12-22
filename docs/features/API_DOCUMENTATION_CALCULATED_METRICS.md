@@ -282,7 +282,7 @@ Assesses dividend sustainability through yield, payout ratio, and growth.
 
 #### Volatility Metrics
 - **volatility_30d/90d/1y**: Annualized volatility (%)
-- **volatility_category**: 
+- **volatility_category**:
   - `"very_low"`: < 15%
   - `"low"`: 15-25%
   - `"moderate"`: 25-40%
@@ -492,6 +492,6 @@ For issues or questions:
 
 ---
 
-**Last Updated:** 2025-10-04  
-**API Version:** 1.0.0  
+**Last Updated:** 2025-10-04
+**API Version:** 1.0.0
 **Framework:** FastAPI 0.104.1

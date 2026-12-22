@@ -30,7 +30,7 @@ body:has(.modal) .panel {
   overflow-y: auto;
   border: 1px solid var(--brand-border);
   box-shadow: var(--shadow-strong);
-  
+
   /* Einheitliche Scrollbar für alle Modals */
   scrollbar-width: thin;
   scrollbar-color: rgba(var(--brand-primary-rgb), 0.3) transparent;

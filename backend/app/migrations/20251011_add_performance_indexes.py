@@ -33,34 +33,34 @@ def upgrade():
     """Apply performance indexes"""
     with engine.begin() as conn:
         logger.info("📊 Adding performance indexes...")
-        
+
         # Index for "get latest price" queries (ORDER BY date DESC)
         logger.info("  → Creating idx_stock_date_desc on stock_price_data...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_stock_date_desc 
+            CREATE INDEX IF NOT EXISTS idx_stock_date_desc
             ON stock_price_data (stock_id, date DESC);
             """
         ))
-        
+
         # Index for checking active alerts per stock
         logger.info("  → Creating idx_stock_active on alerts...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_stock_active 
+            CREATE INDEX IF NOT EXISTS idx_stock_active
             ON alerts (stock_id, is_active);
             """
         ))
-        
+
         # Add index to stock_id on alerts if not exists (referenced in model changes)
         logger.info("  → Ensuring stock_id index exists on alerts...")
         conn.execute(text(
             """
-            CREATE INDEX IF NOT EXISTS idx_alerts_stock_id 
+            CREATE INDEX IF NOT EXISTS idx_alerts_stock_id
             ON alerts (stock_id);
             """
         ))
-        
+
         logger.info("✅ Performance indexes added successfully!")
 
 
@@ -68,11 +68,11 @@ def downgrade():
     """Remove performance indexes"""
     with engine.begin() as conn:
         logger.info("🗑️  Removing performance indexes...")
-        
+
         conn.execute(text("DROP INDEX IF EXISTS idx_stock_date_desc;"))
         conn.execute(text("DROP INDEX IF EXISTS idx_stock_active;"))
         conn.execute(text("DROP INDEX IF EXISTS idx_alerts_stock_id;"))
-        
+
         logger.info("✅ Performance indexes removed successfully!")
 
 
@@ -81,12 +81,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--downgrade", action="store_true", help="Rollback the migration")
     args = parser.parse_args()
-    
+
     if args.downgrade:
         logger.info("🔄 Running downgrade...")
         downgrade()
     else:
         logger.info("⬆️  Running upgrade...")
         upgrade()
-    
+
     logger.info("🎉 Migration completed!")

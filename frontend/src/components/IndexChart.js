@@ -124,7 +124,7 @@ function IndexChart({ tickerSymbol }) {
   const toggleIndicator = (name) => {
     setIndicators(prev => prev.includes(name) ? prev.filter(i => i !== name) : [...prev, name]);
   };
-  
+
   // Close dropdown on outside click
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -181,7 +181,7 @@ function IndexChart({ tickerSymbol }) {
           </div>
           <div className={`indicator-toggles ${styles.indicatorToggles}`}>
             {['sma_50','sma_200','bollinger','rsi','macd'].map(ind => (
-              <label key={ind} className={`indicator-toggle ${indicators.includes(ind)?'is-active':''}`}> 
+              <label key={ind} className={`indicator-toggle ${indicators.includes(ind)?'is-active':''}`}>
                 <input
                   type="checkbox"
                   checked={indicators.includes(ind)}
@@ -190,7 +190,7 @@ function IndexChart({ tickerSymbol }) {
               </label>
             ))}
             {benchmark && (
-              <label className={`indicator-toggle ${showOutperformance ? 'is-active':''}`}> 
+              <label className={`indicator-toggle ${showOutperformance ? 'is-active':''}`}>
                 <input
                   type="checkbox"
                   checked={showOutperformance}
@@ -241,24 +241,24 @@ function IndexChart({ tickerSymbol }) {
                 {benchmark ? (
                   <>
                     <ReferenceLine yAxisId={showOutperformance ? "spread" : "normalized"} y={showOutperformance ? 0 : 100} stroke="#000" strokeWidth={1} strokeOpacity={0.5} />
-                    <Line 
-                      yAxisId="normalized" 
-                      type="monotone" 
-                      dataKey="primary_normalized" 
-                      stroke="#2563eb" 
-                      dot={false} 
-                      name={tickerSymbol} 
+                    <Line
+                      yAxisId="normalized"
+                      type="monotone"
+                      dataKey="primary_normalized"
+                      stroke="#2563eb"
+                      dot={false}
+                      name={tickerSymbol}
                       strokeWidth={2}
                       strokeDasharray={showOutperformance ? "5 3" : undefined}
                     />
-                    <Line 
-                      yAxisId="normalized" 
-                      type="monotone" 
-                      dataKey="benchmark_normalized" 
-                      stroke="#dc2626" 
-                      dot={false} 
-                      name={BENCHMARK_OPTIONS.find(o => o.value === benchmark)?.label || 'Benchmark'} 
-                      strokeWidth={2} 
+                    <Line
+                      yAxisId="normalized"
+                      type="monotone"
+                      dataKey="benchmark_normalized"
+                      stroke="#dc2626"
+                      dot={false}
+                      name={BENCHMARK_OPTIONS.find(o => o.value === benchmark)?.label || 'Benchmark'}
+                      strokeWidth={2}
                       strokeDasharray={showOutperformance ? "5 3" : "5 5"}
                     />
                     {showOutperformance && (

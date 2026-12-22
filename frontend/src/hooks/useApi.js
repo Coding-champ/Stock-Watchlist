@@ -30,7 +30,7 @@ async function errorFromResponse(response) {
 /**
  * Custom Hook for standardized API calls with React Query integration
  * Provides consistent error handling, automatic deduplication, and caching
- * 
+ *
  * @returns {object} Object with fetchApi function
  */
 export function useApi() {
@@ -38,7 +38,7 @@ export function useApi() {
 
   /**
    * Unified fetch function with error handling and React Query integration
-   * 
+   *
    * @param {string} endpoint - API endpoint (without base URL, e.g., '/stocks/')
    * @param {object} options - Fetch options
    * @param {string} options.method - HTTP method (GET, POST, PUT, DELETE)
@@ -113,11 +113,11 @@ export function useApi() {
       return data;
     } catch (error) {
       console.error(`API Error [${method} ${endpoint}]:`, error);
-      
+
       if (onError) {
         onError(error);
       }
-      
+
       throw error;
     }
   }, [queryClient]);

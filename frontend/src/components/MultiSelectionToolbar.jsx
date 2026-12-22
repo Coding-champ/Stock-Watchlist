@@ -57,10 +57,10 @@ function MultiSelectionToolbar({
           onClick={confirmDeleteSelectedStocks}
           disabled={selectedStockIds.size === 0 || isDeleting}
         >
-          {isDeleting 
-            ? 'Wird gelöscht...' 
-            : selectedStockIds.size > 0 
-              ? `${selectedStockIds.size} Löschen` 
+          {isDeleting
+            ? 'Wird gelöscht...'
+            : selectedStockIds.size > 0
+              ? `${selectedStockIds.size} Löschen`
               : 'Löschen'}
         </button>
         <button

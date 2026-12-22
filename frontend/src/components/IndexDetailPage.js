@@ -69,7 +69,7 @@ function IndexDetailPage({ index = null, indexSymbol = null, onBack, onOpenStock
           </svg>
           Zurück
         </button>
-        
+
         <div className="index-header-content">
           <div className="index-title-section">
             <h1>{details.name}</h1>
@@ -317,7 +317,7 @@ function IndexDetailPage({ index = null, indexSymbol = null, onBack, onOpenStock
                 </thead>
                 <tbody>
                   {constituents.map((constituent, idx) => (
-                    <tr 
+                    <tr
                       key={idx}
                       onClick={() => handleStockClick(constituent.ticker_symbol)}
                       style={{ cursor: 'pointer' }}
