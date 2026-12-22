@@ -4,7 +4,7 @@ Base service for managing universal asset price data (stocks, indices, ETFs, bon
 """
 
 import pandas as pd
-from datetime import datetime, date, timedelta
+from datetime import date, timedelta
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc, func

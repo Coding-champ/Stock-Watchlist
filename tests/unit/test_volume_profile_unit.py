@@ -4,7 +4,7 @@ Run with: pytest tests/test_volume_profile_unit.py -v
 """
 
 import pytest
-from datetime import datetime, date, timedelta
+from datetime import datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker

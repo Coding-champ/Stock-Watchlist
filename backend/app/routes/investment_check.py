@@ -22,7 +22,7 @@ def run_investment_check(
 ):
     try:
         return InvestmentCheckService(db).run(payload.identifier, payload.quantity)
-    except ValueError as exc:
+    except ValueError:
         raise HTTPException(status_code=400, detail='Ungültige Eingabe für den Investitions-Check')
     except Exception as exc:
         logger.exception('Investitions-Check fehlgeschlagen')

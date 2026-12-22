@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any, Literal, Union
-from datetime import datetime, date
+from typing import Optional, List
+from datetime import date
 
 
 # Portfolio schemas

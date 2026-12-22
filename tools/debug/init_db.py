@@ -15,7 +15,6 @@ load_dotenv()
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend.app.database import engine, Base
-from backend.app.models import Watchlist, Stock, StockData, Alert
 
 
 def create_tables():

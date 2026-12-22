@@ -7,7 +7,6 @@ from sqlalchemy import desc, or_
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.models import (
-    DEFAULT_PORTFOLIO_NAME,
     Holding,
     Portfolio,
     Stock,

@@ -122,8 +122,6 @@ def get_chart_with_indicators(
         if indicators is None:
             indicators = ['sma_50', 'sma_200', 'rsi', 'macd', 'bollinger']
         close_prices = df['close'] if 'close' in df else pd.Series([])
-        high_prices = df['high'] if 'high' in df else pd.Series([])
-        low_prices = df['low'] if 'low' in df else pd.Series([])
         volume = df['volume'] if 'volume' in df else pd.Series([])
         for indicator in indicators:
             try:
@@ -153,7 +151,7 @@ def get_chart_with_indicators(
                         'middle': _sanitize_for_json(bb_df['sma'].tolist()),
                         'lower': _sanitize_for_json(bb_df['lower'].tolist()),
                     }
-            except Exception as e:
+            except Exception:
                 result['indicators'][indicator] = None
         # also compute volume moving averages locally if volume series available
         try:

@@ -7,7 +7,7 @@ from datetime import date, datetime
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from sqlalchemy import and_, desc
+from sqlalchemy import desc
 import logging
 
 from backend.app.models import MarketIndex, AssetType, StockPriceData

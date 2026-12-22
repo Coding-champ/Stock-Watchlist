@@ -2,7 +2,6 @@
 Stock information and resolution functions
 """
 
-import pandas as pd
 from typing import Optional, Dict, Any, List
 import logging
 from datetime import datetime

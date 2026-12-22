@@ -5,7 +5,6 @@ Tests the service layer directly without complex mocking
 
 import pytest
 import pandas as pd
-from datetime import datetime
 
 # Import services directly
 import sys
@@ -248,7 +247,7 @@ class TestCalculatedMetricsService:
         import time
 
         start_time = time.time()
-        result = calculated_metrics_service.calculate_all_metrics(
+        calculated_metrics_service.calculate_all_metrics(
             stock_data=sample_extended_data, historical_prices=sample_historical_prices
         )
         end_time = time.time()

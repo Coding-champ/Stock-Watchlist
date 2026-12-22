@@ -6,7 +6,6 @@ Partial failures must stay per-stock instead of failing the whole batch.
 
 from unittest.mock import patch
 
-import pytest
 
 from backend.app.config import settings
 

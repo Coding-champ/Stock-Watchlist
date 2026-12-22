@@ -3,7 +3,7 @@ Financial data functions (dividends, earnings, analyst data, etc.)
 """
 
 import pandas as pd
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 import logging
 
 from .client import _clean_for_json
@@ -187,7 +187,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
         next_ed = _extract_next_earnings_date(info)
 
         # Plausibility checks for the extracted next_earnings_date
-        from datetime import datetime, timedelta
+        from datetime import datetime
 
         now_ts = int(datetime.utcnow().timestamp())
         last_earnings_date = None

@@ -12,12 +12,10 @@ from sqlalchemy import (
     Date,
     BigInteger,
     Index,
-    Enum,
 )
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from backend.app.database import Base
-import enum
 
 
 class Stock(Base):

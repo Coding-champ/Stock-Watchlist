@@ -14,7 +14,6 @@ from backend.app import schemas
 from backend.app.models import Stock, StockInWatchlist, Watchlist
 from backend.app.services.yfinance_service import (
     get_stock_info,
-    get_stock_info_by_identifier,
 )
 from backend.app.services.historical_price_service import HistoricalPriceService
 from backend.app.services.fundamental_data_service import FundamentalDataService

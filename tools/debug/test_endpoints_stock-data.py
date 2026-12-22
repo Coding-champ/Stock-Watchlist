@@ -9,7 +9,6 @@ Run with: python tests/test_phase6_endpoints.py
 """
 
 import requests
-import json
 from datetime import datetime, timedelta
 
 BASE_URL = 'http://localhost:8000'

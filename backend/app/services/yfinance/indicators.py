@@ -3,15 +3,10 @@ Technical indicators and calculations
 """
 
 import pandas as pd
-import numpy as np
 from typing import Optional, Dict, Any, List
 import logging
 
 # Import technical indicators from dedicated service
-from backend.app.services.technical_indicators_service import (
-    calculate_rsi,
-    calculate_rsi_series,
-)
 
 from .client import _clean_for_json
 

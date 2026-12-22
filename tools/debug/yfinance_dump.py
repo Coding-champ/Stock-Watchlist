@@ -10,7 +10,6 @@ import sys
 import json
 import yfinance as yf
 
-from datetime import datetime
 
 KEYS_INFO = [
     'symbol',

@@ -8,16 +8,11 @@ from sqlalchemy import (
     Boolean,
     Text,
     JSON,
-    UniqueConstraint,
-    Date,
-    BigInteger,
     Index,
-    Enum,
 )
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from backend.app.database import Base
-import enum
 
 
 class Alert(Base):

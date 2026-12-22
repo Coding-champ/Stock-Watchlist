@@ -6,7 +6,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock, StockPriceData
-from backend.app.services.cache_service import StockDataCacheService
+from backend.app.services.persistent_cache_service import StockDataCacheService
 from backend.app.services.fundamental_data_service import FundamentalDataService
 from backend.app.services.historical_price_service import HistoricalPriceService
 from backend.app.services.yfinance_service import (

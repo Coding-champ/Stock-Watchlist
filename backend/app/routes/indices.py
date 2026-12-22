@@ -6,7 +6,7 @@ Endpoints for market indices operations
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from fastapi import Request
 from sqlalchemy.orm import Session
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 from datetime import date
 import logging
 import tempfile
@@ -20,7 +20,6 @@ from backend.app.services.index_service import IndexService
 from backend.app.services.index_constituent_service import IndexConstituentService
 from backend.app.services.statistics_service import StatisticsService
 from backend.app.services.chart_core import get_chart_with_indicators
-from backend.app.models import MarketIndex, IndexConstituent
 from backend.app.services.comparison_service import ComparisonService
 from backend.app.services.market_breadth_service import MarketBreadthService
 from backend.app import schemas
@@ -67,7 +66,7 @@ def get_all_indices(
             )
 
         return result
-    except Exception as e:
+    except Exception:
         logger.exception('Error fetching indices')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -108,7 +107,7 @@ def create_index(
             'benchmark_index': index.benchmark_index,
             'description': index.description,
         }
-    except Exception as e:
+    except Exception:
         logger.exception('Error creating index')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -138,7 +137,7 @@ def get_index_correlation_matrix(
         return result
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Error generating correlation matrix')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -176,7 +175,7 @@ def get_index_details(ticker_symbol: str, db: Session = Depends(get_db)):
         }
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Error fetching index %s', ticker_symbol)
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -230,7 +229,7 @@ def update_index(
         }
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -250,7 +249,7 @@ def delete_index(ticker_symbol: str, db: Session = Depends(get_db)):
         return {'success': True, 'message': f'Index {ticker_symbol} deleted'}
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -298,7 +297,7 @@ def load_index_prices(
         return result
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -359,7 +358,7 @@ def get_index_chart(
         return chart_data
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -389,7 +388,7 @@ def get_index_price_history(
             'count': len(price_history),
             'data': price_history,
         }
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -436,7 +435,7 @@ def get_index_constituents(
         return {'index': ticker_symbol, 'count': len(result), 'constituents': result}
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -512,7 +511,7 @@ async def import_constituents_from_csv(
 
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -573,7 +572,7 @@ def recalculate_weights(
 
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -614,7 +613,7 @@ def add_constituent(
         }
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -649,7 +648,7 @@ def remove_constituent(
         return {'success': True, 'message': 'Constituent removed'}
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -693,7 +692,7 @@ def get_index_statistics(
         return stats
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 
@@ -745,7 +744,7 @@ def get_index_sector_breakdown(ticker_symbol: str, db: Session = Depends(get_db)
             raise HTTPException(status_code=404, detail=f'Index {ticker_symbol} not found')
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         logger.exception('Internal error')
         raise HTTPException(status_code=500, detail='Interner Serverfehler')
 

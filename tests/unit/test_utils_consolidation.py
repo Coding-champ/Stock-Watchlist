@@ -12,7 +12,6 @@ sys.path.insert(0, backend_path)
 
 import numpy as np
 import pandas as pd
-from datetime import datetime
 
 
 def test_signal_interpretation():

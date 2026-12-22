@@ -2,9 +2,7 @@
 Core yfinance client utilities and base classes
 """
 
-import pandas as pd
-import numpy as np
-from typing import Optional, Dict, Any, List
+from typing import Optional, Dict, Any
 import logging
 
 # Import unified JSON serialization utilities

@@ -4,7 +4,7 @@ Centralized alert condition and indicator logic for Stock-Watchlist.
 All reusable alert evaluation logic should be placed here.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 import logging
 
 logger = logging.getLogger(__name__)

@@ -4,8 +4,6 @@ Kategorisiert nach Fundamentaldaten, Technischen Indikatoren und Chartdaten
 """
 
 import yfinance as yf
-import pandas as pd
-from datetime import datetime, timedelta
 
 
 def get_fundamental_data(ticker_symbol: str):

@@ -4,8 +4,6 @@ Run with: python tests/test_volume_profile.py
 """
 
 import requests
-import json
-from datetime import datetime, timedelta
 
 BASE_URL = 'http://localhost:8000'
 

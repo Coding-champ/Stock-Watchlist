@@ -3,7 +3,6 @@ Backup and test migration script
 """
 
 import shutil
-import os
 from datetime import datetime
 from pathlib import Path
 

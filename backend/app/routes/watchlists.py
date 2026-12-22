@@ -6,12 +6,10 @@ from backend.app import schemas
 from backend.app.models import (
     Watchlist as WatchlistModel,
     StockInWatchlist as StockInWatchlistModel,
-    Stock as StockModel,
     StockPriceData as StockPriceDataModel,
     ExtendedStockDataCache as ExtendedStockDataCacheModel,
 )
 from backend.app.database import get_db
-from backend.app.services.stock_query_service import StockQueryService
 from backend.app.services.stock_service import get_watchlist_entry_timestamp
 from datetime import datetime
 import logging

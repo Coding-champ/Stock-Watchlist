@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
 import logging
 
-from backend.app.models import Stock, StockFundamentalData
+from backend.app.models import StockFundamentalData
 from backend.app.services.stock_query_service import StockQueryService
 
 # Import unified time series utilities

@@ -4,7 +4,7 @@ Handles loading, storing, and retrieving historical stock price data
 """
 
 import pandas as pd
-from datetime import datetime, date, timedelta
+from datetime import date, timedelta
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, asc, desc, func

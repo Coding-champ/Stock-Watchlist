@@ -4,8 +4,7 @@ Alle Funktionen sind pure Python und nutzen pandas.
 """
 
 import pandas as pd
-import numpy as np
-from typing import Optional, Union
+from typing import Union
 
 
 def calculate_sma(series: Union[pd.Series, list], window: int) -> pd.Series:

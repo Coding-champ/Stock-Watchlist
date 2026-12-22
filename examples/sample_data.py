@@ -4,7 +4,6 @@ Run this after setting up the database to populate with sample data
 """
 
 import requests
-import json
 
 API_BASE = 'http://localhost:8000'
 

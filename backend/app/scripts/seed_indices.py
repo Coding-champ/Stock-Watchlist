@@ -7,7 +7,6 @@ import sys
 from pathlib import Path
 import logging
 import time
-from datetime import date
 import csv
 from backend.app.models import AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator

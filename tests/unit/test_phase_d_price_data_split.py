@@ -1,7 +1,6 @@
 """Phase D: price_data split keeps the public facade and behavior."""
 
 import pandas as pd
-import pytest
 
 from backend.app.services.yfinance import price_data
 from backend.app.services.yfinance.price_data import (

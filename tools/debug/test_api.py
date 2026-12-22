@@ -4,7 +4,6 @@ Test script to verify the API is working
 """
 
 import requests
-import json
 
 
 def test_api():

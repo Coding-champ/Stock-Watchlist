@@ -1,11 +1,31 @@
 target-version = "py314"
-extend-exclude = ["frontend", "backend/app/migrations"]
+extend-exclude = [
+    "frontend",
+    "backend/app/migrations",
+    ".git",
+    ".ipynb_checkpoints",
+    ".mypy_cache",
+    ".pyenv",
+    ".pytest_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".venv",
+    ".vscode",
+    "__pypackages__",
+    "_build",
+    "build",
+    "dist",
+    "node_modules",
+    "site-packages",
+    "venv",
+    "*.md"
+]
 line-length = 100
 
 [lint]
 # Start with errors that are always bugs (syntax errors, undefined names).
 # Widen the rule set step by step once the existing findings are cleaned up.
-select = ["E9", "F63", "F7", "F82"]
+select = ["E2","E3", "E9", "F63", "F7", "F82", "F401", "F841"]
 
 [format]
 quote-style = "single"

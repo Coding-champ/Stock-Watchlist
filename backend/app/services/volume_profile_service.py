@@ -11,12 +11,10 @@ import logging
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, date, timedelta
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
 import pandas as pd
 import numpy as np
 
 from backend.app.models import (
-    Stock as StockModel,
     StockPriceData as StockPriceDataModel,
 )
 from backend.app.services.stock_query_service import StockQueryService

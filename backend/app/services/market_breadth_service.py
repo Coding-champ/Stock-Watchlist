@@ -18,7 +18,7 @@ from sqlalchemy import and_, desc
 import logging
 import pandas as pd
 
-from backend.app.models import IndexConstituent, StockPriceData, MarketIndex
+from backend.app.models import StockPriceData
 from backend.app.services.index_constituent_service import IndexConstituentService
 
 logger = logging.getLogger(__name__)

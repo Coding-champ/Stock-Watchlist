@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 
-from backend.app.services.cache_service import StockDataCacheService
 from backend.app.routes.stocks_subrouters import (
     analytics,
     crud,

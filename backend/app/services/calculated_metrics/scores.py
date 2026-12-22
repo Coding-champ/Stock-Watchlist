@@ -2,22 +2,9 @@
 Modular implementation for stock metrics.
 """
 
-import pandas as pd
-import numpy as np
-from typing import Optional, Dict, Any, Tuple, List
+from typing import Optional, Dict, Any
 import logging
-from datetime import datetime, timedelta
 
-from backend.app.services.technical_indicators_service import (
-    calculate_rsi,
-    calculate_macd,
-    calculate_rsi_series,
-    detect_rsi_divergence,
-    detect_macd_divergence,
-    analyze_technical_indicators_with_divergence,
-)
-from backend.app.services.indicators_core import calculate_sma, calculate_stochastic
-from backend.app.utils.signal_interpretation import interpret_rsi, interpret_macd
 from backend.app.utils.analyst_formatting import aggregate_analyst_metrics
 
 logger = logging.getLogger(__name__)

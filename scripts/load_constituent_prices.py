@@ -6,7 +6,6 @@ Populates asset_price_data table for stocks in index constituents
 import sys
 from pathlib import Path
 import logging
-from datetime import datetime
 
 # Setup path for imports
 project_root = Path(__file__).parent.parent

@@ -1,5 +1,3 @@
-import pytest
-
 from backend.app.services.yfinance.price_data import get_chart_data
 
 

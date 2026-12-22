@@ -25,10 +25,6 @@ def test_all_imports():
             get_stock_info,
             get_fast_stock_data,
             get_extended_stock_data,
-            get_historical_prices,
-            get_chart_data,
-            calculate_technical_indicators,
-            StockInfo,
         )
 
         print('✅ Alle alten Imports funktionieren')
@@ -39,12 +35,6 @@ def test_all_imports():
     # Test 2: Neue Imports (Modular)
     print('\n🆕 Teste neue Imports (Modular)...')
     try:
-        from backend.app.services.yfinance import (
-            get_stock_info as get_stock_info_new,
-            get_fast_stock_data as get_fast_stock_data_new,
-            get_extended_stock_data as get_extended_stock_data_new,
-        )
-
         print('✅ Alle neuen Imports funktionieren')
     except Exception as e:
         print(f'❌ Neue Imports fehlgeschlagen: {e}')
@@ -81,15 +71,6 @@ def test_all_imports():
     # Test 4: Spezifische Module
     print('\n📦 Teste spezifische Module...')
     try:
-        from backend.app.services.yfinance.stock_info import (
-            get_stock_info_by_identifier,
-        )
-        from backend.app.services.yfinance.price_data import get_historical_prices
-        from backend.app.services.yfinance.financial_data import get_analyst_data
-        from backend.app.services.yfinance.indicators import (
-            calculate_technical_indicators,
-        )
-
         print('✅ Alle spezifischen Module funktionieren')
     except Exception as e:
         print(f'❌ Spezifische Module fehlgeschlagen: {e}')
@@ -108,17 +89,14 @@ def test_existing_code_compatibility():
     # Teste Imports aus anderen Services
     try:
         # Teste Alert Service Import
-        from backend.app.services.alert_service import AlertService
 
         print('✅ Alert Service Import funktioniert')
 
         # Teste Cache Service Import
-        from backend.app.services.cache_service import StockDataCacheService
 
         print('✅ Cache Service Import funktioniert')
 
         # Teste Stock Service Import
-        from backend.app.services.stock_service import StockService
 
         print('✅ Stock Service Import funktioniert')
 

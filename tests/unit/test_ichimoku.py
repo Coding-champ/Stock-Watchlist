@@ -1,5 +1,4 @@
 import pandas as pd
-import numpy as np
 from backend.app.services.indicators_core import calculate_ichimoku
 
 

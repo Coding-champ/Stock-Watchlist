@@ -1,14 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
 from typing import List, Optional, Dict, Any
-from datetime import datetime, date, timedelta
+from datetime import datetime, date
 from backend.app import schemas
 from backend.app.config import settings, validate_refresh_period
 from backend.app.core.rate_limit import limiter
 from backend.app.models import (
     Stock as StockModel,
-    StockPriceData as StockPriceDataModel,
 )
 from backend.app.database import get_db
 from backend.app.services.yfinance_service import calculate_technical_indicators
@@ -25,7 +23,6 @@ from backend.app.services.chart_data_service import (
 from backend.app.services.stock_query_service import StockQueryService
 import pandas as pd
 import logging
-import math
 
 # Import unified JSON serialization utilities
 from backend.app.utils.json_serialization import (

@@ -4,10 +4,10 @@ Automatically calculates constituent weights based on market capitalization
 """
 
 import logging
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Any
 from datetime import datetime
 from sqlalchemy.orm import Session
-from backend.app.models import MarketIndex, IndexConstituent, Stock, AssetType
+from backend.app.models import MarketIndex, IndexConstituent, AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
 logger = logging.getLogger(__name__)

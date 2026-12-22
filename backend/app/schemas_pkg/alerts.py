@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List, Dict, Any, Literal, Union
-from datetime import datetime, date
+from pydantic import BaseModel
+from typing import Optional, List, Dict, Any, Union
+from datetime import datetime
 
 
 # Alert schemas

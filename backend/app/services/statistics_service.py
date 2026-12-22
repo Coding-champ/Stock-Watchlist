@@ -6,9 +6,8 @@ Calculates advanced performance metrics for indices and stocks
 import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
-from typing import Dict, Optional, List
+from typing import Dict, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import and_
 
 from backend.app.models import AssetPriceData, AssetType
 from backend.app.services.asset_price_service import AssetPriceService
@@ -208,8 +207,6 @@ class StatisticsService:
         # Determine start of current drawdown (last ATH date before today)
         try:
             if current_dd < 0:
-                # All-time high value at end
-                ath_value = df['cummax'].iloc[-1]
                 # Filter rows where close equals cumulative max (ATH points)
                 ath_points = df[df['close'] == df['cummax']]
                 # Last ATH before today (could be today if at high)

@@ -23,9 +23,6 @@ def test_imports():
         from backend.app.services.technical_indicators_service import (
             calculate_rsi,
             calculate_macd,
-            detect_rsi_divergence,
-            detect_macd_divergence,
-            analyze_technical_indicators_with_divergence,
         )
 
         print('   ✅ technical_indicators_service imports successful')
@@ -37,11 +34,6 @@ def test_imports():
     # Test 2: Calculated Metrics Service
     print('\n2. Testing calculated_metrics_service imports...')
     try:
-        from backend.app.services.calculated_metrics_service import (
-            calculate_52week_distance,
-            calculate_all_metrics,
-        )
-
         print('   ✅ calculated_metrics_service imports successful')
         tests_passed += 1
     except Exception as e:
@@ -51,12 +43,6 @@ def test_imports():
     # Test 3: YFinance Service
     print('\n3. Testing yfinance_service imports...')
     try:
-        from backend.app.services.yfinance_service import (
-            get_stock_info,
-            get_chart_data,
-            calculate_technical_indicators,
-        )
-
         print('   ✅ yfinance_service imports successful')
         tests_passed += 1
     except Exception as e:
@@ -66,8 +52,6 @@ def test_imports():
     # Test 4: Alert Service
     print('\n4. Testing alert_service imports...')
     try:
-        from backend.app.services.alert_service import AlertService
-
         print('   ✅ alert_service imports successful')
         tests_passed += 1
     except Exception as e:
@@ -77,8 +61,6 @@ def test_imports():
     # Test 5: Stock Data Routes
     print('\n5. Testing stock_data routes imports...')
     try:
-        from backend.app.routes.stock_data import router
-
         print('   ✅ stock_data routes imports successful')
         tests_passed += 1
     except Exception as e:

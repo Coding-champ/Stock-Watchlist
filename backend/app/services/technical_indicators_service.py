@@ -14,11 +14,10 @@ from backend.app.services.indicators_core import (
     calculate_rsi as core_calculate_rsi,
     calculate_macd as core_calculate_macd,
     calculate_bollinger_bands as core_calculate_bollinger_bands,
-    calculate_sma as core_calculate_sma,
 )
 
 # Import unified signal interpretation utilities
-from backend.app.utils.signal_interpretation import interpret_rsi, interpret_macd
+from backend.app.utils.signal_interpretation import interpret_rsi
 
 logger = logging.getLogger(__name__)
 
