@@ -3,9 +3,12 @@ Time Series Utilities
 Provides unified functions for time series data manipulation, date calculations, and filtering
 """
 
+import logging
 import pandas as pd
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
+
+logger = logging.getLogger(__name__)
 
 
 def calculate_period_cutoff_date(end_date: pd.Timestamp, period: str) -> Optional[pd.Timestamp]:
@@ -118,7 +121,8 @@ def format_period_string(period_date) -> str:
             quarter = (month - 1) // 3 + 1
             return f'FY{year}Q{quarter}'
         return str(period_date)
-    except:
+    except Exception:
+        logger.debug('Konnte Periodenstring nicht formatieren: %s', period_date, exc_info=True)
         return str(period_date)
 
 

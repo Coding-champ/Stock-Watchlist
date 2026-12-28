@@ -4,7 +4,7 @@ Handles loading, storing, and retrieving quarterly fundamental financial data
 """
 
 import pandas as pd
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
@@ -42,7 +42,7 @@ class FundamentalDataService:
             return True
         if latest.revenue is None or latest.ebitda is None:
             return True
-        return datetime.utcnow() - latest.updated_at >= max_age
+        return datetime.now(timezone.utc) - latest.updated_at >= max_age
 
     def load_and_save_fundamental_data(self, stock_id: int) -> Dict[str, Any]:
         """
@@ -216,8 +216,8 @@ class FundamentalDataService:
                     value = df.loc[key, period]
                     if pd.notna(value):
                         return float(value)
-            except:
-                pass
+            except Exception:
+                logger.debug('Konnte Wert für Schlüssel %s nicht aus DataFrame lesen', key)
             return None
 
         def safe_get_any(df: pd.DataFrame, keys: List[str], period) -> Optional[float]:
@@ -336,7 +336,7 @@ class FundamentalDataService:
         for key, value in data.items():
             if hasattr(record, key) and value is not None:
                 setattr(record, key, value)
-        record.updated_at = datetime.utcnow()
+        record.updated_at = datetime.now(timezone.utc)
 
     def get_fundamental_data(
         self, stock_id: int, periods: Optional[int] = None

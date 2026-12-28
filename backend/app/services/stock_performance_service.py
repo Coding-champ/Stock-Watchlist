@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 import pandas as pd
 from dateutil.relativedelta import relativedelta
@@ -26,7 +26,7 @@ class StockPerformanceService:
         limit: int = 24,
         include_signals: bool = True,
     ) -> dict:
-        now = datetime.utcnow().date()
+        now = datetime.now(timezone.utc).date()
         period = (period or '6m').lower()
         if period.endswith('y') and period[:-1].isdigit():
             start_date = now - relativedelta(years=int(period[:-1]))

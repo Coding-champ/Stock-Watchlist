@@ -4,7 +4,7 @@ Service for managing index constituents (CSV import, status tracking)
 """
 
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, desc
@@ -112,7 +112,7 @@ class IndexConstituentService:
 
         constituent.status = 'inactive'
         constituent.date_removed = date_removed
-        constituent.updated_at = datetime.utcnow()
+        constituent.updated_at = datetime.now(timezone.utc)
 
         self.db.commit()
 
@@ -189,7 +189,7 @@ class IndexConstituentService:
             return False
 
         constituent.weight = new_weight
-        constituent.updated_at = datetime.utcnow()
+        constituent.updated_at = datetime.now(timezone.utc)
         self.db.commit()
 
         logger.info(

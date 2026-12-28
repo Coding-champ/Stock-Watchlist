@@ -3,6 +3,7 @@ Financial data functions (dividends, earnings, analyst data, etc.)
 """
 
 import pandas as pd
+from datetime import timezone
 from typing import Optional, Dict, Any
 import logging
 
@@ -189,7 +190,7 @@ def get_stock_calendar_and_earnings(ticker_symbol: str) -> Optional[Dict[str, An
         # Plausibility checks for the extracted next_earnings_date
         from datetime import datetime
 
-        now_ts = int(datetime.utcnow().timestamp())
+        now_ts = int(datetime.now(timezone.utc).timestamp())
         last_earnings_date = None
         # If the extracted date equals the ex-dividend date, prefer calendar earnings when available
         try:

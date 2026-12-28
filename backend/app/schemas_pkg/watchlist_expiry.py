@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, Literal
 from datetime import datetime
 
@@ -18,5 +18,4 @@ class WatchlistExpiryNotification(BaseModel):
     stock_name: Optional[str] = None
     ticker_symbol: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

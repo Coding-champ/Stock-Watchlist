@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Iterable
 import logging
 
@@ -68,7 +68,7 @@ class BatchAlertDataLoader:
                 result[ticker_symbol] = {
                     'fast_data': fast_data,
                     'extended_data': extended_data,
-                    'loaded_at': datetime.utcnow(),
+                    'loaded_at': datetime.now(timezone.utc),
                 }
             except Exception:
                 result[ticker_symbol] = None

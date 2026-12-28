@@ -5,6 +5,8 @@ public schema so existing imports (`from backend.app import schemas`,
 `schemas.Stock`, ...) keep working unchanged.
 """
 
+from pydantic import ConfigDict
+
 from .admin import (
     AdminAssetImport,
     AdminAssetItem,
@@ -139,15 +141,13 @@ from .watchlists import Watchlist as _Watchlist  # noqa: F401
 class WatchlistWithStocks(_Watchlist):
     stocks: list[_Stock] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class StockWithCalculatedMetrics(_StockWithExtendedData):
     calculated_metrics: _CalculatedMetrics | None = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 __all__ = [

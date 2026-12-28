@@ -7,7 +7,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from backend.app.database import SessionLocal
 from backend.app.services.alert_service import AlertService
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ scheduler = None
 
 def check_alerts_job():
     """Job function to check all alerts"""
-    logger.info(f'Starting alert check job at {datetime.utcnow().isoformat()}')
+    logger.info(f'Starting alert check job at {datetime.now(timezone.utc).isoformat()}')
 
     db = SessionLocal()
     try:

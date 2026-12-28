@@ -5,7 +5,7 @@ Automatically calculates constituent weights based on market capitalization
 
 import logging
 from typing import Dict, List, Any
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from backend.app.models import MarketIndex, IndexConstituent, AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
@@ -119,7 +119,7 @@ class IndexWeightCalculator:
                 if constituent:
                     old_weight = constituent.weight
                     constituent.weight = round(weight, 4)
-                    constituent.updated_at = datetime.utcnow()
+                    constituent.updated_at = datetime.now(timezone.utc)
 
                     weights_summary.append(
                         {
@@ -148,7 +148,7 @@ class IndexWeightCalculator:
                 'failed_tickers': failed,
                 'total_market_cap': total_market_cap,
                 'weights': weights_summary[:10],  # Top 10 for summary
-                'calculation_date': datetime.utcnow().isoformat(),
+                'calculation_date': datetime.now(timezone.utc).isoformat(),
             }
 
         except Exception as e:
@@ -196,7 +196,7 @@ class IndexWeightCalculator:
             updated = 0
             for constituent in constituents:
                 constituent.weight = round(equal_weight, 4)
-                constituent.updated_at = datetime.utcnow()
+                constituent.updated_at = datetime.now(timezone.utc)
                 updated += 1
 
             self.db.commit()

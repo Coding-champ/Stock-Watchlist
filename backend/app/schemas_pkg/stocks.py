@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List, Literal
 from datetime import datetime
 from .price_data import StockData
@@ -111,8 +111,7 @@ class StockInWatchlist(StockInWatchlistBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Stock(StockBase):
@@ -134,10 +133,10 @@ class Stock(StockBase):
     latest_data: Optional[StockData] = (
         None  # Populated from stock_price_data and stock_fundamental_data
     )
+    ir_website: Optional[str] = None  # Populated from ExtendedStockDataCache
     is_active: bool = True
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class BulkStockAddRequest(BaseModel):

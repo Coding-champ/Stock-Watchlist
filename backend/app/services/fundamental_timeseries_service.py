@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
 from dateutil.relativedelta import relativedelta
@@ -65,7 +65,7 @@ class FundamentalTimeseriesService:
                 records = records[-5:]
             else:
                 years = {'3y': 3, '5y': 5, '10y': 10}.get(period, 5)
-                cutoff = datetime.utcnow().date() - relativedelta(years=years)
+                cutoff = datetime.now(timezone.utc).date() - relativedelta(years=years)
                 records = [record for record in records if record.period_end_date >= cutoff]
             series = [
                 {

@@ -3,7 +3,7 @@ Persistent cache service for managing extended stock data cache
 Implements intelligent caching with configurable expiration times
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 
@@ -60,7 +60,7 @@ class StockDataCacheService:
             .first()
         )
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
 
         # If we have a cache entry and it's not expired and no force_refresh requested, return it
         if cache_entry and not force_refresh:
@@ -95,13 +95,13 @@ class StockDataCacheService:
             extended = get_extended_stock_data(stock.ticker_symbol)
 
             # Build new/updated cache record
-            expires_at = datetime.utcnow() + timedelta(
+            expires_at = datetime.now(timezone.utc) + timedelta(
                 hours=CACHE_DURATION_HOURS.get('extended_data', 12)
             )
 
             if cache_entry:
                 cache_entry.extended_data = extended
-                cache_entry.last_updated = datetime.utcnow()
+                cache_entry.last_updated = datetime.now(timezone.utc)
                 cache_entry.expires_at = expires_at
                 cache_entry.fetch_success = True if extended else False
                 cache_entry.error_message = None if extended else 'No data returned'
@@ -115,7 +115,7 @@ class StockDataCacheService:
                     analyst_data=None,
                     holders_data=None,
                     cache_type='extended',
-                    last_updated=datetime.utcnow(),
+                    last_updated=datetime.now(timezone.utc),
                     expires_at=expires_at,
                     fetch_success=True if extended else False,
                     error_message=None if extended else 'No data returned',

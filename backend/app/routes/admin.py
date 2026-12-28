@@ -1,8 +1,8 @@
 from datetime import date, timedelta
-from typing import List
+from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
-from sqlalchemy import desc
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
@@ -24,15 +24,34 @@ def _expected_latest_trading_day() -> date:
     return current
 
 
-def _asset_item(db: Session, stock: Stock) -> schemas.AdminAssetItem:
-    latest = (
-        db.query(StockPriceData)
-        .filter(StockPriceData.stock_id == stock.id)
-        .order_by(desc(StockPriceData.date))
-        .first()
+def _load_asset_price_stats(
+    db: Session, stock_ids: List[int]
+) -> Dict[int, Tuple[Optional[date], int]]:
+    """Lädt letztes Kursdatum und Anzahl Kurszeilen je Aktie in einer Aggregat-Query."""
+    if not stock_ids:
+        return {}
+    rows = (
+        db.query(
+            StockPriceData.stock_id,
+            func.max(StockPriceData.date),
+            func.count(StockPriceData.id),
+        )
+        .filter(StockPriceData.stock_id.in_(stock_ids))
+        .group_by(StockPriceData.stock_id)
+        .all()
     )
+    return {stock_id: (last_date, int(count)) for stock_id, last_date, count in rows}
+
+
+def _asset_item(
+    db: Session,
+    stock: Stock,
+    price_stats: Optional[Tuple[Optional[date], int]] = None,
+) -> schemas.AdminAssetItem:
+    if price_stats is None:
+        price_stats = _load_asset_price_stats(db, [stock.id]).get(stock.id, (None, 0))
+    last_delivery, price_record_count = price_stats
     expected = _expected_latest_trading_day()
-    last_delivery = latest.date if latest else None
     return schemas.AdminAssetItem(
         id=stock.id,
         asset_type='stock',
@@ -43,9 +62,7 @@ def _asset_item(db: Session, stock: Stock) -> schemas.AdminAssetItem:
         last_successful_delivery=last_delivery,
         expected_latest_trading_day=expected,
         quality_status='ok' if last_delivery and last_delivery >= expected else 'missing',
-        price_record_count=db.query(StockPriceData)
-        .filter(StockPriceData.stock_id == stock.id)
-        .count(),
+        price_record_count=price_record_count,
         is_active=stock.is_active,
     )
 
@@ -59,7 +76,11 @@ def list_admin_assets(
     if not include_archived:
         query = query.filter(Stock.is_active.is_(True))
     assets = query.order_by(Stock.name.asc()).all()
-    return {'items': [_asset_item(db, stock) for stock in assets], 'total': len(assets)}
+    stats_map = _load_asset_price_stats(db, [stock.id for stock in assets])
+    return {
+        'items': [_asset_item(db, stock, stats_map.get(stock.id, (None, 0))) for stock in assets],
+        'total': len(assets),
+    }
 
 
 @router.put('/assets/{stock_id}', response_model=schemas.Stock)

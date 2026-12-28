@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,7 +22,7 @@ class ExpiryResolution(BaseModel):
 
 
 def _materialize_due_notifications(db: Session) -> None:
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     watchlists = (
         db.query(Watchlist)
         .filter(
@@ -164,7 +164,7 @@ def resolve_expiry_notification(
 
     notification.status = 'resolved'
     notification.resolved_action = resolution.action
-    notification.resolved_at = datetime.utcnow()
+    notification.resolved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(notification)
     return _notification_payload(notification)

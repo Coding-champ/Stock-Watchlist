@@ -1,21 +1,95 @@
-from datetime import datetime
+from datetime import date, datetime, timezone
+from typing import Dict, List, Optional
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import asc, desc
+from sqlalchemy import asc, desc, func
 from sqlalchemy.orm import Session
 
 from backend.app.models import (
     ExtendedStockDataCache,
     Stock,
+    StockFundamentalData,
     StockPriceData,
 )
-from backend.app.services.fundamental_data_service import FundamentalDataService
 from backend.app.services.stock_query_service import StockQueryService
+
+
+def _parse_perf_start_date(perf_period: str, reference_date: date) -> date:
+    """Berechnet das Startdatum für die Peer-Performance-Periode."""
+    period = perf_period.lower()
+    if period.endswith('y') and period[:-1].isdigit():
+        return reference_date - relativedelta(years=int(period[:-1]))
+    if period.endswith('m') and period[:-1].isdigit():
+        return reference_date - relativedelta(months=int(period[:-1]))
+    return reference_date - relativedelta(years=1)
 
 
 class StockPeerService:
     def __init__(self, db: Session):
         self.db = db
+
+    def _load_latest_prices(
+        self, stock_ids: List[int], max_date: Optional[date] = None
+    ) -> Dict[int, StockPriceData]:
+        """Lädt den jeweils jüngsten Schlusskurs (optional <= max_date) je Aktie in einer Query."""
+        if not stock_ids:
+            return {}
+        filters = [StockPriceData.stock_id.in_(stock_ids)]
+        if max_date is not None:
+            filters.append(StockPriceData.date <= max_date)
+        latest_dates_sq = (
+            self.db.query(
+                StockPriceData.stock_id,
+                func.max(StockPriceData.date).label('max_date'),
+            )
+            .filter(*filters)
+            .group_by(StockPriceData.stock_id)
+            .subquery()
+        )
+        rows = (
+            self.db.query(StockPriceData)
+            .join(
+                latest_dates_sq,
+                (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
+                & (StockPriceData.date == latest_dates_sq.c.max_date),
+            )
+            .all()
+        )
+        return {row.stock_id: row for row in rows}
+
+    def _load_latest_fundamentals(self, stock_ids: List[int]) -> Dict[int, StockFundamentalData]:
+        """Lädt den jeweils aktuellsten Fundamentaldatensatz je Aktie in einer Query."""
+        rows = (
+            self.db.query(StockFundamentalData)
+            .filter(StockFundamentalData.stock_id.in_(stock_ids))
+            .order_by(
+                StockFundamentalData.stock_id.asc(),
+                desc(StockFundamentalData.period_end_date),
+            )
+            .all()
+        )
+        latest_by_stock: Dict[int, StockFundamentalData] = {}
+        for row in rows:
+            latest_by_stock.setdefault(row.stock_id, row)
+        return latest_by_stock
+
+    def _load_period_prices(
+        self, stock_ids: List[int], start_date: date
+    ) -> Dict[int, List[StockPriceData]]:
+        """Lädt alle Kursreihen ab start_date je Aktie in einer Query."""
+        rows = (
+            self.db.query(StockPriceData)
+            .filter(
+                StockPriceData.stock_id.in_(stock_ids),
+                StockPriceData.date >= start_date,
+            )
+            .order_by(StockPriceData.stock_id.asc(), asc(StockPriceData.date))
+            .all()
+        )
+        grouped: Dict[int, List[StockPriceData]] = {}
+        for row in rows:
+            grouped.setdefault(row.stock_id, []).append(row)
+        return grouped
 
     def get_peers(
         self,
@@ -32,27 +106,49 @@ class StockPeerService:
         if not key_value:
             return {'stock_id': stock_id, 'ticker': stock.ticker_symbol, 'peers': []}
 
-        peers_query = (
+        candidates = (
             self.db.query(Stock)
-            .filter(getattr(Stock, key_field) == key_value, Stock.id != stock_id)
+            .filter(
+                getattr(Stock, key_field) == key_value,
+                Stock.id != stock_id,
+                Stock.is_active.is_(True),
+            )
             .limit(limit)
             .all()
         )
-        candidates = peers_query or self.db.query(Stock).filter(Stock.id != stock_id).all()
-        peers = []
+        if not candidates:
+            return {
+                'stock_id': stock_id,
+                'ticker': stock.ticker_symbol,
+                'by': by,
+                'metric': metric,
+                'peers': [],
+            }
 
+        candidate_ids = [peer.id for peer in candidates]
+        cache_entries = (
+            self.db.query(ExtendedStockDataCache)
+            .filter(ExtendedStockDataCache.stock_id.in_(candidate_ids))
+            .all()
+        )
+        cache_map = {entry.stock_id: entry for entry in cache_entries}
+        latest_map = self._load_latest_prices(candidate_ids)
+
+        fundamentals_map: Optional[Dict[int, StockFundamentalData]] = None
+        if metric in ('pe_ratio', 'price_to_sales'):
+            fundamentals_map = self._load_latest_fundamentals(candidate_ids)
+
+        start_date = _parse_perf_start_date(perf_period, datetime.now(timezone.utc).date())
+        period_prices_map = self._load_period_prices(candidate_ids, start_date)
+        missing_anchor_ids = [
+            pid for pid in candidate_ids if pid in latest_map and pid not in period_prices_map
+        ]
+        anchor_before_map = self._load_latest_prices(missing_anchor_ids, max_date=start_date)
+
+        peers = []
         for peer in candidates:
-            cache = (
-                self.db.query(ExtendedStockDataCache)
-                .filter(ExtendedStockDataCache.stock_id == peer.id)
-                .first()
-            )
-            latest = (
-                self.db.query(StockPriceData)
-                .filter(StockPriceData.stock_id == peer.id)
-                .order_by(desc(StockPriceData.date))
-                .first()
-            )
+            cache = cache_map.get(peer.id)
+            latest = latest_map.get(peer.id)
             price = float(latest.close) if latest and latest.close is not None else None
             shares = None
             if cache and cache.extended_data:
@@ -76,11 +172,10 @@ class StockPeerService:
                     else {}
                 )
                 value = ratios.get('pe_ratio')
-                if value is None and price:
-                    fund_df = FundamentalDataService(self.db).get_fundamental_dataframe(peer.id)
-                    if fund_df is not None and not fund_df.empty:
-                        rec = fund_df.reset_index().iloc[0]
-                        eps = rec.get('eps_basic') or rec.get('eps_diluted')
+                if value is None and price and fundamentals_map is not None:
+                    fund = fundamentals_map.get(peer.id)
+                    if fund:
+                        eps = fund.eps_basic or fund.eps_diluted
                         if eps and float(eps) != 0:
                             value = price / float(eps)
             elif metric == 'price_to_sales':
@@ -90,68 +185,31 @@ class StockPeerService:
                     else {}
                 )
                 value = ratios.get('price_to_sales')
-                if value is None and price and shares:
-                    fund_df = FundamentalDataService(self.db).get_fundamental_dataframe(peer.id)
-                    if fund_df is not None and not fund_df.empty:
-                        revenue = fund_df.reset_index().iloc[0].get('revenue')
-                        if revenue:
-                            value = price * float(shares) / float(revenue)
+                if value is None and price and shares and fundamentals_map is not None:
+                    fund = fundamentals_map.get(peer.id)
+                    if fund and fund.revenue:
+                        value = price * float(shares) / float(fund.revenue)
 
-            if value is not None:
-                try:
-                    value = float(value)
-                except TypeError, ValueError:
-                    continue
-            else:
+            if value is None:
+                continue
+            try:
+                value = float(value)
+            except TypeError, ValueError:
                 continue
 
             performance = None
-            now = datetime.utcnow().date()
-            period = perf_period.lower()
-            if period.endswith('y') and period[:-1].isdigit():
-                start_date = now - relativedelta(years=int(period[:-1]))
-            elif period.endswith('m') and period[:-1].isdigit():
-                start_date = now - relativedelta(months=int(period[:-1]))
-            else:
-                start_date = now - relativedelta(years=1)
-
-            start = (
-                self.db.query(StockPriceData)
-                .filter(
-                    StockPriceData.stock_id == peer.id,
-                    StockPriceData.date >= start_date,
-                )
-                .order_by(asc(StockPriceData.date))
-                .first()
-            )
-            if not start:
-                start = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        StockPriceData.stock_id == peer.id,
-                        StockPriceData.date <= start_date,
-                    )
-                    .order_by(desc(StockPriceData.date))
-                    .first()
-                )
-            if start and latest and start.close not in (None, 0):
-                performance = round(
-                    (float(latest.close) - float(start.close)) / float(start.close) * 100.0,
-                    2,
-                )
-
             price_series = []
-            if start_date and latest:
-                rows = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        StockPriceData.stock_id == peer.id,
-                        StockPriceData.date >= start_date,
-                        StockPriceData.date <= latest.date,
+            if latest:
+                rows = [
+                    row for row in period_prices_map.get(peer.id, []) if row.date <= latest.date
+                ]
+                start = rows[0] if rows else anchor_before_map.get(peer.id)
+                if start and start.close not in (None, 0):
+                    performance = round(
+                        (float(latest.close) - float(start.close)) / float(start.close) * 100.0,
+                        2,
                     )
-                    .order_by(asc(StockPriceData.date))
-                    .all()
-                )
+
                 price_series = [
                     {'date': row.date.strftime('%Y-%m-%d'), 'close': float(row.close)}
                     for row in rows

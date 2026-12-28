@@ -1,5 +1,11 @@
 # Change Log
 
+### 2026-12-28 (Backend-Zuverlässigkeit: N+1, verschluckte Exceptions, Deprecations)
+
+- **N+1-Abfragen beseitigt**: `admin._asset_item`/`list_admin_assets` lädt Preis-Stats in einer aggregierten Batch-Query; `crud_read.get_stocks` und `search_stocks_db` laden letzte Kursdaten, `ExtendedStockDataCache` und Watchlist-Zuordnungen batched
+- **Verschluckte Exceptions**: `except Exception: pass` in `crud_read.py` und `except: pass` in `fundamental_data_service.py` sowie `time_series_utils.py` durch gezieltes Logging ersetzt.
+- **Deprecation-Quick-Wins**: `datetime.utcnow()` durch `datetime.now(timezone.utc)` in 13 Backend-Dateien ersetzt; Pydantic `class Config` durch `ConfigDict` in allen 8 Schema-Dateien ersetzt
+
 ### 2026-12-28 (Sicherheitshärtung & Tooling-Quick-Wins)
 
 - **CSV-Injection verhindert**: `escapeCell` in [`csvUtils.js`](../frontend/src/utils/csvUtils.js) neutralisiert führende Formel-Präfixe (`=`, `+`, `-`, `@`, Tab, CR) mit vorangestelltem `'` und behandelt `null`/`undefined` sowie `0` sauber.

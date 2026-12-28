@@ -1,9 +1,9 @@
 import logging
-from typing import List, Optional
+from typing import Dict, List, Optional
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import desc
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
@@ -24,35 +24,67 @@ ALLOWED_OBSERVATION_REASONS = {
 }
 
 
-def _get_latest_stock_data(db: Session, stock_id: int) -> Optional[schemas.StockData]:
-    latest_price = (
+def _get_latest_stock_data_batch(
+    db: Session,
+    stock_ids: List[int],
+    cache_map: Optional[Dict[int, ExtendedStockDataCache]] = None,
+) -> Dict[int, schemas.StockData]:
+    """Lädt den jeweils jüngsten Kurs samt KGV-Cache für mehrere Aktien in zwei Batch-Queries."""
+    unique_ids = list(dict.fromkeys(stock_ids))
+    if not unique_ids:
+        return {}
+
+    latest_dates_sq = (
+        db.query(
+            StockPriceData.stock_id,
+            func.max(StockPriceData.date).label('max_date'),
+        )
+        .filter(StockPriceData.stock_id.in_(unique_ids))
+        .group_by(StockPriceData.stock_id)
+        .subquery()
+    )
+    latest_prices = (
         db.query(StockPriceData)
-        .filter(StockPriceData.stock_id == stock_id)
-        .order_by(desc(StockPriceData.date))
-        .first()
+        .join(
+            latest_dates_sq,
+            (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
+            & (StockPriceData.date == latest_dates_sq.c.max_date),
+        )
+        .all()
     )
-    if not latest_price:
-        return None
+    if not latest_prices:
+        return {}
 
-    cache = (
-        db.query(ExtendedStockDataCache).filter(ExtendedStockDataCache.stock_id == stock_id).first()
-    )
+    if cache_map is None:
+        price_stock_ids = [price.stock_id for price in latest_prices]
+        cache_entries = (
+            db.query(ExtendedStockDataCache)
+            .filter(ExtendedStockDataCache.stock_id.in_(price_stock_ids))
+            .all()
+        )
+        cache_map = {entry.stock_id: entry for entry in cache_entries}
 
-    pe_ratio = None
-    timestamp = datetime.combine(latest_price.date, datetime.min.time())
-    if cache and cache.extended_data:
-        ratios = cache.extended_data.get('financial_ratios') or {}
-        pe_ratio = ratios.get('pe_ratio')
+    result: Dict[int, schemas.StockData] = {}
+    for latest_price in latest_prices:
+        cache = cache_map.get(latest_price.stock_id)
+        pe_ratio = None
+        if cache and cache.extended_data:
+            ratios = cache.extended_data.get('financial_ratios') or {}
+            pe_ratio = ratios.get('pe_ratio')
+        result[latest_price.stock_id] = schemas.StockData(
+            id=latest_price.id,
+            stock_id=latest_price.stock_id,
+            current_price=latest_price.close,
+            pe_ratio=pe_ratio,
+            rsi=None,
+            volatility=None,
+            timestamp=datetime.combine(latest_price.date, datetime.min.time()),
+        )
+    return result
 
-    return schemas.StockData(
-        id=latest_price.id,
-        stock_id=stock_id,
-        current_price=latest_price.close,
-        pe_ratio=pe_ratio,
-        rsi=None,
-        volatility=None,
-        timestamp=timestamp,
-    )
+
+def _get_latest_stock_data(db: Session, stock_id: int) -> Optional[schemas.StockData]:
+    return _get_latest_stock_data_batch(db, [stock_id]).get(stock_id)
 
 
 def _normalize_observation_reasons(reasons: Optional[List[str]]) -> List[str]:

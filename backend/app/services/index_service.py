@@ -3,7 +3,7 @@ Index Service
 Service for managing market indices and their operations
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -157,7 +157,7 @@ class IndexService:
             if hasattr(index, key):
                 setattr(index, key, value)
 
-        index.updated_at = datetime.utcnow()
+        index.updated_at = datetime.now(timezone.utc)
         self.db.commit()
         self.db.refresh(index)
 

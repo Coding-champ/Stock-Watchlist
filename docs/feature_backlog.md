@@ -106,8 +106,7 @@
 
 **Priorität: Mittel** – Konsolidiert aus Maintenance-Review §2.4/§4 Prio 2 Nr. 9–10 und Security-Review M-7/S-7.
 
-- Fehlerbehandlung in Services schärfen: 237× `except Exception` im Backend (davon ca. 21× mit `pass`, Schwerpunkt `yfinance/financial_data.py`) und 2× nacktes `except:` (`fundamental_data_service.py`, `time_series_utils.py`). Verschluckte Fehler loggen oder als Provider-Fehler weiterreichen; die zentralen Handler in `core/exceptions.py` sind vorhanden (Maintenance-Review §2.4, Security-Review M-7).
-- Backend-N+1-Abfragen beseitigen: `admin._asset_item` (zwei Queries je Asset), `StockPeerService` (zwei Queries je Peer, lädt ohne Treffer alle Aktien) und `crud_read.get_stocks` (pro Aktie `_get_latest_stock_data`) (Maintenance-Review §2.4).
+- Fehlerbehandlung in Services schärfen: ca. 215× `except Exception` im Backend (davon ca. 21× mit `pass`, Schwerpunkt `yfinance/financial_data.py`). Verschluckte Fehler loggen oder als Provider-Fehler weiterreichen; die zentralen Handler in `core/exceptions.py` sind vorhanden (Maintenance-Review §2.4, Security-Review M-7). Erledigt: `crud_read.py`, `fundamental_data_service.py`, `time_series_utils.py`.
 - Hintergrund-Jobs für Datenabruf einführen: Handler lesen nur aus der DB; synchrone yfinance-Abrufe (inkl. `ticker.info` an vier Stellen im Provider) laufen in Jobs statt im Request-Pfad. Der Scheduler als eigener Prozess ist unter [Verteiltes Caching](#verteiltes-caching-und-multi-prozess-betrieb) geführt (Maintenance-Review §2.4/§4 Prio 2 Nr. 10, Security-Review S-7/M-8).
 
 ## Sicherheitshärtung und Tooling (Restpunkte)

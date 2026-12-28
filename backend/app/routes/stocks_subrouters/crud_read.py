@@ -5,8 +5,11 @@ from typing import List, Optional
 from backend.app.config import settings
 from backend.app.routes.stocks_subrouters.common import (
     _get_latest_stock_data,
+    _get_latest_stock_data_batch,
 )
 import logging
+
+logger = logging.getLogger(__name__)
 from backend.app.services.analyst_service import get_complete_analyst_overview
 from backend.app import schemas
 from backend.app.models import (
@@ -83,14 +86,14 @@ def get_stocks(
             stock.exchange = stock_dict.get('exchange')
             stock.currency = stock_dict.get('currency')
             stock.watchlist_added_at = stock_dict.get('watchlist_added_at')
-
-            # Get latest stock data from new price_data table
-            latest_data = _get_latest_stock_data(db, stock.id)
-
-            stock.latest_data = latest_data
             stocks.append(stock)
 
-        return stocks[skip : skip + limit]
+        paged_stocks = stocks[skip : skip + limit]
+        latest_data_map = _get_latest_stock_data_batch(db, [s.id for s in paged_stocks])
+        for stock in paged_stocks:
+            stock.latest_data = latest_data_map.get(stock.id)
+
+        return paged_stocks
     else:
         # Get all stocks (no watchlist filter)
         query = db.query(StockModel).filter(StockModel.is_active.is_(True))
@@ -102,70 +105,34 @@ def get_stocks(
                 query = query.order_by(order_func(getattr(StockModel, sort_by)))
 
         stocks = query.offset(skip).limit(limit).all()
+        stock_ids = [s.id for s in stocks]
 
-        # Attach latest stock data to each stock
+        # Batch-fetch cache entries once for both latest_data (PE) and ir_website
+        cache_by_stock = {}
+        if stock_ids:
+            cache_entries = (
+                db.query(ExtendedStockDataCacheModel)
+                .filter(ExtendedStockDataCacheModel.stock_id.in_(stock_ids))
+                .all()
+            )
+            cache_by_stock = {c.stock_id: c for c in cache_entries if c is not None}
+
+        latest_data_map = _get_latest_stock_data_batch(db, stock_ids, cache_map=cache_by_stock)
+
         for s in stocks:
-            s.latest_data = _get_latest_stock_data(db, s.id)
-
-        # Batch-fetch cache entries to avoid N+1 queries
-        try:
-            stock_ids = [s.id for s in stocks]
-            cache_map = {}
-            if stock_ids:
-                cache_entries = (
-                    db.query(ExtendedStockDataCacheModel)
-                    .filter(ExtendedStockDataCacheModel.stock_id.in_(stock_ids))
-                    .all()
+            s.latest_data = latest_data_map.get(s.id)
+            cache_entry = cache_by_stock.get(s.id)
+            ext = getattr(cache_entry, 'extended_data', None) if cache_entry else None
+            if ext:
+                ir = (
+                    ext.get('irWebsite')
+                    or ext.get('ir_website')
+                    or ext.get('website')
+                    or (ext.get('info_full') or {}).get('website')
                 )
-                # Map stock_id -> extended_data dict (if present)
-                for c in cache_entries:
-                    try:
-                        if c and getattr(c, 'extended_data', None):
-                            cache_map[c.stock_id] = c.extended_data
-                    except Exception:
-                        continue
-
-            for s in stocks:
-                try:
-                    ext = cache_map.get(s.id)
-                    if ext:
-                        ir = (
-                            ext.get('irWebsite')
-                            or ext.get('ir_website')
-                            or ext.get('website')
-                            or (ext.get('info_full') or {}).get('website')
-                        )
-                        ir = normalize_website_url(ir)
-                        if ir:
-                            setattr(s, 'ir_website', ir)
-                except Exception:
-                    # don't fail the whole list if one entry is bad
-                    continue
-        except Exception:
-            # best-effort: if batching fails, fall back to per-stock logic (kept minimal)
-            try:
-                for s in stocks:
-                    try:
-                        cache_entry = (
-                            db.query(ExtendedStockDataCacheModel)
-                            .filter(ExtendedStockDataCacheModel.stock_id == s.id)
-                            .first()
-                        )
-                        if cache_entry and cache_entry.extended_data:
-                            ext = cache_entry.extended_data
-                            ir = (
-                                ext.get('irWebsite')
-                                or ext.get('ir_website')
-                                or ext.get('website')
-                                or (ext.get('info_full') or {}).get('website')
-                            )
-                            ir = normalize_website_url(ir)
-                            if ir:
-                                setattr(s, 'ir_website', ir)
-                    except Exception:
-                        continue
-            except Exception:
-                pass
+                ir = normalize_website_url(ir)
+                if ir:
+                    setattr(s, 'ir_website', ir)
 
         return stocks
 
@@ -223,7 +190,7 @@ def get_stock(
             if ir_website:
                 setattr(stock, 'ir_website', ir_website)
     except Exception:
-        pass
+        logger.exception('Failed to attach ir_website for stock_id=%s', stock_id)
 
     return stock
 
@@ -261,18 +228,25 @@ def search_stocks_in_database(
     )
 
     stocks = query.all()
+    stock_ids = [stock.id for stock in stocks]
+    latest_data_map = _get_latest_stock_data_batch(db, stock_ids)
 
-    # Enrich stocks with latest data
-    for stock in stocks:
-        stock.latest_data = _get_latest_stock_data(db, stock.id)
-
-        # Get the first watchlist this stock belongs to (if any)
-        watchlist_entry = (
+    watchlist_entry_map = {}
+    if stock_ids:
+        entries = (
             db.query(StockInWatchlistModel)
-            .filter(StockInWatchlistModel.stock_id == stock.id)
-            .first()
+            .filter(StockInWatchlistModel.stock_id.in_(stock_ids))
+            .order_by(StockInWatchlistModel.id.asc())
+            .all()
         )
+        for entry in entries:
+            watchlist_entry_map.setdefault(entry.stock_id, entry)
 
+    # Enrich stocks with latest data and first watchlist context
+    for stock in stocks:
+        stock.latest_data = latest_data_map.get(stock.id)
+
+        watchlist_entry = watchlist_entry_map.get(stock.id)
         if watchlist_entry:
             stock.watchlist_id = watchlist_entry.watchlist_id
             stock.position = watchlist_entry.position

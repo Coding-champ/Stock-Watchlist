@@ -1,6 +1,6 @@
 """Alert checking service."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List
 import logging
 
@@ -50,7 +50,7 @@ class AlertService:
                 'triggered_count': 0,
                 'error_count': 0,
                 'triggered_alerts': [],
-                'timestamp': datetime.utcnow().isoformat(),
+                'timestamp': datetime.now(timezone.utc).isoformat(),
             }
 
         self._batch_load_stock_data(alerts)
@@ -59,13 +59,13 @@ class AlertService:
 
         for alert in alerts:
             try:
-                if alert.expiry_date and alert.expiry_date < datetime.utcnow():
+                if alert.expiry_date and alert.expiry_date < datetime.now(timezone.utc):
                     alert.is_active = False
                     self.db.commit()
                     continue
 
                 if self._check_alert_optimized(alert):
-                    alert.last_triggered = datetime.utcnow()
+                    alert.last_triggered = datetime.now(timezone.utc)
                     alert.trigger_count += 1
                     self.db.commit()
                     triggered_alerts.append(
@@ -90,7 +90,7 @@ class AlertService:
             'triggered_count': len(triggered_alerts),
             'error_count': error_count,
             'triggered_alerts': triggered_alerts,
-            'timestamp': datetime.utcnow().isoformat(),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
         }
         self._stock_data_cache.clear()
         return result
@@ -163,13 +163,13 @@ class AlertService:
         try:
             triggered = self._check_alert(alert)
             if triggered:
-                alert.last_triggered = datetime.utcnow()
+                alert.last_triggered = datetime.now(timezone.utc)
                 alert.trigger_count += 1
                 self.db.commit()
             return {
                 'alert_id': alert.id,
                 'is_triggered': triggered,
-                'checked_at': datetime.utcnow().isoformat(),
+                'checked_at': datetime.now(timezone.utc).isoformat(),
                 'trigger_count': alert.trigger_count,
             }
         except Exception:

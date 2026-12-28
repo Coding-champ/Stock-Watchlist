@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from backend.app import schemas
 from backend.app.config import settings, validate_refresh_period
 from backend.app.core.rate_limit import limiter
@@ -214,7 +214,7 @@ def get_calculated_metrics(
             'stock_id': stock_id,
             'ticker_symbol': stock.ticker_symbol,
             'period': period,
-            'calculated_at': datetime.utcnow().isoformat(),
+            'calculated_at': datetime.now(timezone.utc).isoformat(),
             'metrics': metrics_dict,
         }
         return util_clean_json_floats(result)
@@ -293,7 +293,7 @@ def get_divergence_analysis(
             'stock_id': stock_id,
             'ticker_symbol': stock.ticker_symbol,
             'lookback_days': lookback_days,
-            'analyzed_at': datetime.utcnow().isoformat(),
+            'analyzed_at': datetime.now(timezone.utc).isoformat(),
             'analysis': util_clean_json_floats(analysis),
             'dates': chart_data.get('dates', []),
             'close_prices': util_clean_json_floats(chart_data.get('close', [])),
