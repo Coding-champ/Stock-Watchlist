@@ -169,12 +169,24 @@ its own copy.
 python sample_data.py
 ```
 
-7. Initialize the database:
+7. Initialize or migrate the database with Alembic:
 ```bash
-cd tests
-python init_db.py
-cd ..
+alembic upgrade head
 ```
+- **Existing databases** created before Alembic (or carrying an obsolete `alembic_version` entry):
+```bash
+alembic stamp --purge 0001_baseline
+alembic upgrade head
+```
+- **Verify schema parity** (models vs. migrations):
+```bash
+alembic check
+```
+- **After future SQLAlchemy model changes**, generate and review a new revision:
+```bash
+alembic revision --autogenerate -m "describe change"
+```
+`./start.sh` automatically runs `alembic upgrade head` before starting `uvicorn` and aborts startup if migrations fail. The legacy scripts in `backend/app/migrations/` and `scripts/run_migration.py` are historical only.
 
 8. Access the application:
    - Frontend: http://localhost:8000/

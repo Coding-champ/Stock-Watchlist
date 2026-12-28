@@ -9,6 +9,7 @@ from sqlalchemy import (
     BigInteger,
     Index,
     Enum,
+    desc,
 )
 from datetime import datetime
 from backend.app.database import Base
@@ -27,8 +28,7 @@ class AssetPriceData(Base):
             'idx_asset_type_ticker_date_desc',
             'asset_type',
             'ticker_symbol',
-            'date',
-            postgresql_ops={'date': 'DESC'},
+            desc('date'),
         ),
     )
 

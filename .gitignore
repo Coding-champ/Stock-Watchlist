@@ -53,7 +53,7 @@ htmlcov/
 .pytest_cache/
 
 # Alembic
-alembic/versions/
+# (Revisionen unter alembic/versions/ werden im Repository versioniert)
 
 # React / Node
 frontend/node_modules/

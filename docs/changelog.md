@@ -1,5 +1,13 @@
 # Change Log
 
+### 2026-12-28 (Datenbankmigrationen mit Alembic abgeschlossen)
+
+- **Alembic-Baseline versioniert**: `alembic/versions/` aus `.gitignore` entfernt und [`0001_baseline.py`](../alembic/versions/0001_baseline.py) mit expliziten `op.create_table()`-Operationen (inkl. bereinigter `DESC`-Indizes in `StockPriceData`/`AssetPriceData` und Enum-Cleanup im Downgrade) eingecheckt.
+- **Legacy-Migrationsskripte markiert**: [`backend/app/migrations/README.md`](../backend/app/migrations/README.md) und `scripts/run_migration.py` als historisch gekennzeichnet; neue Schemaänderungen laufen ausschließlich über Alembic.
+- **Startskript abgesichert**: `start.sh` führt vor dem Start von `uvicorn` (`--dev` und `--prod`) automatisch `alembic upgrade head` aus und bricht bei Fehlern ab.
+- **Migrationstests & Test-Setup**: `tests/api/conftest.py` initialisiert die PostgreSQL-Testdatenbank nun per `alembic upgrade head` statt `Base.metadata.create_all()`; neue Tests in `tests/unit/test_alembic_migrations.py` (Upgrade/Downgrade-Roundtrip, Bestands-DB-Stamp + Vorwärtsmigration) und `tests/api/test_migrations.py` (`alembic check` gegen PostgreSQL).
+- **Migrationsanleitung dokumentiert**: `README.md` auf Alembic-Workflow (`upgrade head`, `stamp 0001_baseline` für Bestandsdatenbanken, `check`, `revision --autogenerate`) aktualisiert.
+
 ### 2026-12-15 (Rest- & Härtungs-Refactoring: Offene Punkte aus Prio 1–4)
 
 Umsetzung von [implementation_plan_CODE_REVIEW_2026-12-15_open_findings.md](implementation_plans/implementation_plan_CODE_REVIEW_2026-12-15_open_findings.md):

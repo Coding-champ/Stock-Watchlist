@@ -1,5 +1,8 @@
 """
-Python-Skript zum Ausführen der Datenbank-Migration für das Alert-System
+HISTORISCH / VERALTET: Manuelles Migrationsskript für frühe Alert-Felder.
+
+Neue Schemaänderungen werden ausschließlich über Alembic (`alembic upgrade head`)
+verwaltet. Dieses Skript bleibt nur aus historischen Gründen erhalten.
 """
 
 import os

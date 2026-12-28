@@ -36,11 +36,11 @@
 
 **Priorität: Niedrig**
 
-- TypeScript schrittweise einführen (zunächst API-Verträge und Utils); im Prio-4-Plan wurde es bewusst zurückgestellt.
+- TypeScript schrittweise einführen (zunächst API-Verträge und Utils).
 - CSS-Strategie über die bereits migrierten Bereiche hinaus konsolidieren; globale Styles und Inline-Styles schrittweise abbauen.
+- Doppelte Frontend-Konstanten wie Alert-Typen und Beobachtungsgründe sowie überlappende Formatierungs-Utils durch einen stabilen gemeinsamen Vertrag ersetzen.
 - Internationalisierung für derzeit fest im JSX hinterlegte Texte prüfen.
 - Barrierefreiheit systematisch prüfen (Tastaturbedienung, Fokusführung, Labels und Statusmeldungen) und Frontend-Fehlergrenzen je Hauptansicht evaluieren.
-- Doppelte Frontend-Konstanten wie Alert-Typen und Beobachtungsgründe sowie überlappende Formatierungs-Utils durch einen stabilen gemeinsamen Vertrag ersetzen.
 
 ## Frontend-Modularisierung und Datenabruf
 
@@ -65,6 +65,14 @@
 - Die vier als `deprecated` markierten `/stock-data`-Aliase (Price-History, Refresh-History, Fundamentals, Refresh-Fundamentals) nach Ablauf der Übergangsfrist entfernen; kanonisch sind die Endpunkte unter `/stocks/...` (siehe Routen-Inventar).
 - `routes/indices.py` (810 Zeilen, 19 Endpunkte) zerlegen und Sektor-Aggregation aus dem Handler in `IndexService`/`StatisticsService` verschieben; `response_model` für die 16 offenen `indices`-Endpunkte ergänzen.
 
+## Datenbank-Bereinigung und Migrations-Nacharbeiten
+
+**Priorität: Niedrig bis Mittel** – Alembic (`0001_baseline`) ist eingerichtet, im Code und in Bestandsdatenbanken liegen aber noch kleinere Alt-Reste aus der Zeit vor Alembic.
+
+- Ungenutztes Legacy-Modell `StockData` (`stock_data`-Tabelle in `backend/app/models_pkg/stocks.py` inkl. `Stock.stock_data`-Relationship) entfernen und als reguläre Alembic-Revision (`0002+`) abbilden.
+- Bestandsdatenbank (`stock_watchlist`) bei Bedarf einmalig an den aktuellen Modellstand angleichen (Alt-Spalten/Enums wie `stock_price_data.index_id`, `constituents_count`, `base_currency`, `reason_removed` und veraltete PostgreSQL-Enums bereinigen), damit auch lokal `alembic check` und `alembic revision --autogenerate` ohne Alt-Diffs laufen.
+- Als historisch markierte Skripte unter `backend/app/migrations/` und `scripts/run_migration.py` nach einer Übergangszeit vollständig entfernen.
+
 ## Datenquellen-Performance-Messung
 
 **Priorität: Mittel / messungsabhängig** – Der Market-Data-Orchestrator ist eingeführt, aber einige yfinance-Aufrufe nutzen weiterhin `info`. Das ist für Fundamentaldaten teils erforderlich und soll nicht pauschal ersetzt werden.
@@ -84,16 +92,6 @@
 - CSV-Upload + Verarbeitung: Upload → Validierung → DB-Schreibung → Marktdaten-Verknüpfung, Fehlerhafte Dateien liefern 4xx
 - Bulk-Import von Aktien: Mehrere Aktien gleichzeitig, Dubletterkennung
 - Portfolio-Berechnung mit echten Preisdaten in der DB
-
-## Datenbankmigrationen abschließen
-
-**Priorität: Hoch** – Alembic ist eingerichtet (`alembic.ini`, `env.py` mit `settings.database_url` und `Base.metadata`), und `Base.metadata.create_all()` wurde beim App-Start entfernt. Die Baseline-Revision `0001_baseline` existiert jedoch nur lokal: `alembic/versions/` steht in `.gitignore` und ist nicht im Git versioniert. Ein frischer Clone hat daher keine Revisionen, und `alembic upgrade head` läuft ins Leere. Zusätzlich liegen die Schemaänderungen weiterhin in 11 manuellen Skripten unter `backend/app/migrations/` sowie in `scripts/run_migration.py` parallel zu Alembic.
-
-- `alembic/versions/` aus `.gitignore` entfernen und die Baseline-Revision einchecken.
-- Die Legacy-Skripte unter `backend/app/migrations/` als historisch kennzeichnen oder in Alembic-Revisionen überführen; neue Schemaänderungen ausschließlich als Alembic-Revisionen.
-- Migrationen beim Deployment bzw. vor dem Backend-Start kontrolliert ausführen (`alembic upgrade head` in `start.sh`/Deployment-Schritt); ein fehlgeschlagener Migrationslauf muss den Start sichtbar scheitern lassen.
-- Tests ergänzen, die eine bestehende ältere Datenbank auf die aktuelle Version migrieren (statt nur `create_all` gegen die Testdatenbank).
-- Anleitung dokumentieren, wie eine neue oder bestehende Datenbank auf den aktuellen Stand gebracht wird (inkl. `alembic stamp` für Bestandsdatenbanken).
 
 ## Backend-Erweiterbarkeit: Datenmodell, Indikatoren, Alerts und Screener
 

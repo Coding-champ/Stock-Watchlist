@@ -83,7 +83,7 @@ def test_extended_fields_exposed_in_extended_data_endpoint(client, sample_stock)
         }
     }
 
-    patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
+    patch_target = 'backend.app.services.persistent_cache_service.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
         resp = client.get(f'/api/stocks/{sample_stock.id}/extended-data')
         if resp.status_code == 404:

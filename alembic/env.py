@@ -9,15 +9,18 @@ from backend.app import models as _models  # noqa: F401
 
 
 config = context.config
-config.set_main_option('sqlalchemy.url', settings.database_url)
+_configured_url = config.get_main_option('sqlalchemy.url')
+if not _configured_url:
+    config.set_main_option('sqlalchemy.url', settings.database_url.replace('%', '%%'))
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 
 def run_migrations_offline() -> None:
+    url = config.get_main_option('sqlalchemy.url') or settings.database_url
     context.configure(
-        url=settings.database_url,
+        url=url,
         target_metadata=Base.metadata,
         literal_binds=True,
         dialect_opts={'paramstyle': 'named'},

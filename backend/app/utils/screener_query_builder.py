@@ -129,7 +129,6 @@ def build_query_parts(
     ps_sql = "COALESCE( (e.extended_data->'financial_ratios'->>'price_to_sales')::numeric, (e.extended_data->>'priceToSalesTrailing12Months')::numeric )"
     earnings_growth_sql = "COALESCE( (e.extended_data->'financial_ratios'->>'earnings_growth')::numeric, (e.extended_data->>'earningsGrowth')::numeric )"
     revenue_growth_sql = "COALESCE( (e.extended_data->'financial_ratios'->>'revenue_growth')::numeric, (e.extended_data->>'revenueGrowth')::numeric )"
-    beta_sql = "COALESCE( (e.extended_data->'risk_metrics'->>'beta')::numeric, (e.extended_data->>'beta')::numeric )"
 
     if (mc_min := filters.get('market_cap_min')) is not None:
         clauses.append(f'( {market_cap_sql} >= :market_cap_min )')

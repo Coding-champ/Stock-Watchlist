@@ -19,11 +19,14 @@ database_name = urlsplit(TEST_DATABASE_URL).path.rstrip('/').rsplit('/', 1)[-1]
 if not database_name.endswith('_test'):
     raise RuntimeError("Refusing to run tests unless the database name ends with '_test'.")
 
-# Must be set before the app is imported: main.py creates tables on import.
+# Must be set before the app is imported: Settings reads DATABASE_URL on import.
 os.environ['DATABASE_URL'] = TEST_DATABASE_URL
 os.environ['ENABLE_SCHEDULER'] = 'false'
 
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from backend.app.database import Base, engine, get_db  # noqa: E402
@@ -46,12 +49,25 @@ def _block_network(monkeypatch):
     monkeypatch.setattr(socket.socket, 'connect', _guarded_connect)
 
 
+def _alembic_config() -> Config:
+    """Erstellt eine Alembic-Konfiguration für die isolierte Testdatenbank."""
+    cfg = Config('alembic.ini')
+    cfg.set_main_option('sqlalchemy.url', TEST_DATABASE_URL.replace('%', '%%'))
+    return cfg
+
+
 @pytest.fixture(scope='session', autouse=True)
 def _schema():
+    cfg = _alembic_config()
     Base.metadata.drop_all(bind=engine)
-    Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS alembic_version'))
+        conn.execute(text('DROP TYPE IF EXISTS assettype CASCADE'))
+    command.upgrade(cfg, 'head')
     yield
-    Base.metadata.drop_all(bind=engine)
+    command.downgrade(cfg, 'base')
+    with engine.begin() as conn:
+        conn.execute(text('DROP TABLE IF EXISTS alembic_version'))
 
 
 @pytest.fixture

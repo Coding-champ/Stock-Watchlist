@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     BigInteger,
     Index,
+    desc,
 )
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -71,7 +72,7 @@ class StockPriceData(Base):
         UniqueConstraint('stock_id', 'date', name='uq_stock_price_date'),
         Index('idx_stock_date', 'stock_id', 'date'),
         # Optimized index for "get latest price" queries (ORDER BY date DESC)
-        Index('idx_stock_date_desc', 'stock_id', 'date', postgresql_ops={'date': 'DESC'}),
+        Index('idx_stock_date_desc', 'stock_id', desc('date')),
     )
 
     id = Column(Integer, primary_key=True, index=True)

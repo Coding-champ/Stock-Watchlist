@@ -77,7 +77,7 @@ def test_short_interest_exposed_in_extended_data(client, sample_stock):
         }
     }
 
-    patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
+    patch_target = 'backend.app.services.persistent_cache_service.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
         resp = client.get(f'/api/stocks/{sample_stock.id}/detailed')
         if resp.status_code == 404:
@@ -94,7 +94,7 @@ def test_short_interest_exposed_in_extended_data(client, sample_stock):
 def test_short_interest_exposed_in_detailed(client, sample_stock):
     # Patch cache getter to return sharesShort and shortRatio at top-level
     extended = {'extended_data': {'sharesShort': 123456, 'shortRatio': 5.2}}
-    patch_target = 'backend.app.routes.stocks.StockDataCacheService.get_cached_extended_data'
+    patch_target = 'backend.app.services.persistent_cache_service.StockDataCacheService.get_cached_extended_data'
     with patch(patch_target, return_value=(extended, True)):
         resp = client.get(f'/api/stocks/{sample_stock.id}/detailed')
         if resp.status_code == 404:
