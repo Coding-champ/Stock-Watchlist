@@ -1,5 +1,12 @@
 # Change Log
 
+### 2026-12-28 (Sicherheitshärtung & Tooling-Quick-Wins)
+
+- **CSV-Injection verhindert**: `escapeCell` in [`csvUtils.js`](../frontend/src/utils/csvUtils.js) neutralisiert führende Formel-Präfixe (`=`, `+`, `-`, `@`, Tab, CR) mit vorangestelltem `'` und behandelt `null`/`undefined` sowie `0` sauber.
+- **Settings-Cache-Header ergänzt**: `NoCacheMiddleware.API_PREFIXES` in [`middleware.py`](../backend/app/core/middleware.py) deckt nun auch `/settings` ab.
+- **Projekt-Konfiguration konsolidiert**: `ruff.toml` und `pytest.ini` in [`pyproject.toml`](../pyproject.toml) zusammengeführt (inkl. erweitertem Ruff-Regelsatz und `[tool.coverage]`-Konfiguration).
+- **CI & Abhängigkeits-Updates**: [`.github/dependabot.yml`](../.github/dependabot.yml) für `pip` und `npm` ergänzt sowie `npm audit --audit-level=high` in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) hinterlegt.
+
 ### 2026-12-28 (Datenbankmigrationen mit Alembic abgeschlossen)
 
 - **Alembic-Baseline versioniert**: `alembic/versions/` aus `.gitignore` entfernt und [`0001_baseline.py`](../alembic/versions/0001_baseline.py) mit expliziten `op.create_table()`-Operationen (inkl. bereinigter `DESC`-Indizes in `StockPriceData`/`AssetPriceData` und Enum-Cleanup im Downgrade) eingecheckt.

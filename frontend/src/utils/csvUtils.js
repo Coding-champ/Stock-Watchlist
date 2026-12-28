@@ -3,7 +3,14 @@
  * Enthält: exportCSV, parseCSV, splitCSVLine, escapeCell
  */
 
-export const escapeCell = (value) => `"${String(value || '').replace(/"/g, '""')}"`;
+// Präfixe gegen CSV-/Formel-Injection in Tabellenkalkulationen (OWASP)
+const FORMULA_PREFIX_RE = /^[\t\r ]*[=+\-@]|^[\t\r]/;
+
+export const escapeCell = (value) => {
+  const str = String(value ?? '');
+  const safe = FORMULA_PREFIX_RE.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 export function splitCSVLine(line, delimiter = ',') {
   const res = [];

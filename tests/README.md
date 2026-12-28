@@ -29,7 +29,7 @@ Nur Unit-Tests ohne PostgreSQL:
 .\.venv\Scripts\python.exe -m pytest tests\unit
 ```
 
-`pytest.ini` legt diese drei Ordner als aktive Testpfade fest. Die älteren
+`pyproject.toml` (`[tool.pytest.ini_options]`) legt `tests/api` und `tests/unit` als aktive Testpfade fest. Die älteren
 manuellen Server-/Debug-Skripte direkt unter `tests/` gehören nicht zur
 automatischen Collection.
 

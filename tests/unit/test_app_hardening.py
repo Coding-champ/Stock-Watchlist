@@ -64,3 +64,12 @@ def test_index_weight_recalculation_has_market_data_rate_limit():
     )
     assert route.methods == {'POST'}
     assert 'backend.app.routes.indices.recalculate_weights' in limiter._route_limits
+
+
+def test_nocache_headers_applied_to_settings_endpoints():
+    response = client.get('/settings/themes')
+
+    assert response.status_code == 200
+    assert response.headers['Cache-Control'] == 'no-store, no-cache, must-revalidate, max-age=0'
+    assert response.headers['Pragma'] == 'no-cache'
+    assert response.headers['Expires'] == '0'

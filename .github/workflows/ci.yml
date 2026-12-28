@@ -62,4 +62,4 @@ jobs:
       - name: Production build
         run: npm run build
       - name: Frontend dependency audit
-        run: npm audit
+        run: npm audit --audit-level=high

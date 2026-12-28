@@ -112,10 +112,9 @@
 
 ## Sicherheitshärtung und Tooling (Restpunkte)
 
-**Priorität: Mittel bis Niedrig** – Konsolidiert aus Security-Review S-8/S-9/M-2/M-3 und Maintenance-Review §2.4/§4 Prio 3 Nr. 13. Bereits in den Dezember-Plänen geführte Punkte (S-5 `str(e)`-Leaks, S-6 `DATABASE_URL`, S-7 Eingabelimits, S-8 CSP-Report-Only/Docs) bleiben dort.
+**Priorität: Mittel bis Niedrig** – Konsolidiert aus Security-Review S-8/M-2/M-3 und Maintenance-Review §2.4/§4 Prio 3 Nr. 13.
 
-- CSV-Injection schließen: `escapeCell` in `frontend/src/utils/csvUtils.js` quotet nur Anführungszeichen; Zellen, die mit `=`, `+`, `-`, `@` beginnen, werden nicht escaped und können in Tabellenkalkulationen Formeln auslösen (Security-Review S-9).
-- `NoCacheMiddleware` vervollständigen: Die Präfixliste in `core/middleware.py` deckt `/settings` weiterhin nicht ab; CSP-Enforcement nach Frontend-Verifikation bleibt offen (Security-Review S-8/M-8).
-- Tooling vervollständigen: Ruff-Regelsatz über `E9/F63/F7/F82` hinaus erweitern; `pyproject.toml` als Projektdatei ergänzen; Dependabot/Renovate für Python- und Frontend-Abhängigkeiten einrichten; `npm audit` mit Schwelle (`--audit-level=high`) als CI-Gate prüfen (Maintenance-Review §2.4/§4 Prio 3 Nr. 13, Security-Review M-2).
+- CSP-Enforcement nach Frontend-Verifikation im Browser von `Content-Security-Policy-Report-Only` auf erzwingendes `Content-Security-Policy` umstellen (Security-Review S-8/M-8).
+- Verbliebene Ruff-Altlasten (`F403`/`F405`/`F541`/`F811` sowie `B007`) schrittweise bereinigen und die Ausnahmen in `pyproject.toml` abbauen.
 - Type-Annotations schrittweise einführen: Bei neuen und überarbeiteten Backend-Dateien Typ-Annotationen für Funktionsparameter, Rückgabewerte und öffentliche APIs ergänzen; mypy als Pre-Commit-Hook hinzufügen und schrittweise die Strenge steigern (insbesondere bei pandas/numpy/yfinance-Typen und Geldbeträgen als `float`/`int`/`Decimal`).
-- Coverage-Messung einführen: Für Backend- und Frontend-Tests Coverage erheben und in CI auswerten; die großen Router (`indices.py`, `stock_data.py`) haben keine dedizierten API-Tests (Security-Review M-3, Maintenance-Review §2.5).
+- Coverage-Messung einführen: Für Backend- (`pytest-cov`) und Frontend-Tests Coverage erheben und in CI auswerten; die großen Router (`indices.py`, `stock_data.py`) haben keine dedizierten API-Tests (Security-Review M-3, Maintenance-Review §2.5).

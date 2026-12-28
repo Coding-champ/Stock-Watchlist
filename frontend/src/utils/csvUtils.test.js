@@ -1,4 +1,4 @@
-import { parseCSV, exportCSV, splitCSVLine } from './csvUtils';
+import { parseCSV, exportCSV, splitCSVLine, escapeCell } from './csvUtils';
 
 describe('csvUtils', () => {
   test('parseCSV parses comma-separated values and headers', () => {
@@ -38,5 +38,17 @@ describe('csvUtils', () => {
     expect(parsedRows[0][0]).toBe('AAPL');
     expect(parsedRows[0][1]).toBe('Apple "Inc."');
     expect(parsedRows[1][0]).toBe('MSFT');
+  });
+
+  test('escapeCell neutralizes formula injection prefixes', () => {
+    expect(escapeCell('=1+1')).toBe('"\'=1+1"');
+    expect(escapeCell('+cmd|calc')).toBe('"\'+cmd|calc"');
+    expect(escapeCell('-2+3')).toBe('"\'-2+3"');
+    expect(escapeCell('@SUM(A1:A2)')).toBe('"\'@SUM(A1:A2)"');
+    expect(escapeCell('\t=1+1')).toBe('"\'\t=1+1"');
+    expect(escapeCell('  =1+1')).toBe('"\'  =1+1"');
+    expect(escapeCell('AAPL')).toBe('"AAPL"');
+    expect(escapeCell(0)).toBe('"0"');
+    expect(escapeCell(null)).toBe('""');
   });
 });

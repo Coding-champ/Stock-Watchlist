@@ -51,6 +51,7 @@ class NoCacheMiddleware(BaseHTTPMiddleware):
         '/indices',
         '/portfolio',
         '/investment-check',
+        '/settings',
         '/admin',
     )
 

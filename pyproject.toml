@@ -1,0 +1,67 @@
+[project]
+name = "stock-watchlist"
+version = "1.0.0"
+description = "FastAPI-Backend und React-Frontend zur Verwaltung von Aktien-Watchlisten, Alerts und technischen Analysen."
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests/api", "tests/unit"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["backend/app"]
+omit = [
+    "backend/app/migrations/*",
+    "backend/app/scripts/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+extend-exclude = [
+    "frontend",
+    "backend/app/migrations",
+    ".git",
+    ".ipynb_checkpoints",
+    ".mypy_cache",
+    ".pyenv",
+    ".pytest_cache",
+    ".pytype",
+    ".ruff_cache",
+    ".venv",
+    ".vscode",
+    "__pypackages__",
+    "_build",
+    "build",
+    "dist",
+    "node_modules",
+    "site-packages",
+    "venv",
+    "*.md",
+]
+
+[tool.ruff.lint]
+# Erweiterter Fehlersatz ohne bestehende Sammel-Altlasten (F403/F405/F541/F811).
+select = [
+    "E9",
+    "F",
+    "W",
+    "E713",
+    "E714",
+    "E721",
+    "B006",
+    "B011",
+    "B012",
+    "B015",
+    "B017",
+    "B018",
+    "B023",
+]
+ignore = ["F403", "F405", "F541", "F811"]
+
+[tool.ruff.format]
+quote-style = "single"
