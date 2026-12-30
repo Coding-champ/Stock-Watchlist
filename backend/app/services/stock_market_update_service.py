@@ -2,7 +2,7 @@ import logging
 from datetime import date, datetime
 
 from fastapi import HTTPException
-from sqlalchemy import desc
+from sqlalchemy import select, desc
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock, StockPriceData
@@ -22,7 +22,7 @@ class StockMarketUpdateService:
         self.db = db
 
     def update(self, stock_id: int) -> dict:
-        stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+        stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
         if not stock:
             raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -57,12 +57,15 @@ class StockMarketUpdateService:
         change_percent = None
         if latest and latest.close:
             previous = (
-                self.db.query(StockPriceData)
-                .filter(
-                    StockPriceData.stock_id == stock_id,
-                    StockPriceData.date < latest.date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        StockPriceData.stock_id == stock_id,
+                        StockPriceData.date < latest.date,
+                    )
+                    .order_by(desc(StockPriceData.date))
                 )
-                .order_by(desc(StockPriceData.date))
+                .scalars()
                 .first()
             )
             if previous and previous.close:

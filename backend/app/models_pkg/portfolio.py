@@ -1,5 +1,5 @@
+from datetime import date, datetime, timezone
 from sqlalchemy import (
-    Column,
     Integer,
     String,
     Float,
@@ -9,8 +9,7 @@ from sqlalchemy import (
     Date,
     Index,
 )
-from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.database import Base
 
 
@@ -22,10 +21,16 @@ class Portfolio(Base):
 
     __tablename__ = 'portfolios'
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     holdings = relationship('Holding', back_populates='portfolio', cascade='all, delete-orphan')
 
@@ -52,14 +57,24 @@ class Holding(Base):
         Index('idx_holding_portfolio', 'portfolio_id'),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    portfolio_id = Column(Integer, ForeignKey('portfolios.id', ondelete='CASCADE'), nullable=False)
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False)
-    quantity = Column(Float, nullable=False)
-    purchase_price = Column(Float, nullable=False)
-    purchase_date = Column(Date, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    portfolio_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('portfolios.id', ondelete='CASCADE'), nullable=False
+    )
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False
+    )
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    purchase_price: Mapped[float] = mapped_column(Float, nullable=False)
+    purchase_date: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     portfolio = relationship('Portfolio', back_populates='holdings')
     stock = relationship('Stock', back_populates='holdings')

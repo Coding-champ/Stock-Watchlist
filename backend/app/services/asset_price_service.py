@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import date, timedelta
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, desc, func
+from sqlalchemy import select, delete, and_, desc, func
 import logging
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
 
@@ -32,19 +32,17 @@ class AssetPriceService:
         self, ticker_symbol: str, asset_type: AssetType
     ) -> Tuple[Optional[date], Optional[date]]:
         """Earliest/latest stored date for a ticker, or (None, None) if empty."""
-        row = (
-            self.db.query(
+        row = self.db.execute(
+            select(
                 func.min(AssetPriceData.date),
                 func.max(AssetPriceData.date),
-            )
-            .filter(
+            ).where(
                 and_(
                     AssetPriceData.asset_type == asset_type,
                     AssetPriceData.ticker_symbol == ticker_symbol,
                 )
             )
-            .one()
-        )
+        ).one()
         return row[0], row[1]
 
     def load_and_save_price_data(
@@ -208,14 +206,16 @@ class AssetPriceService:
         if fetched_dates:
             existing_by_date = {
                 r.date: r
-                for r in self.db.query(AssetPriceData)
-                .filter(
-                    and_(
-                        AssetPriceData.asset_type == asset_type,
-                        AssetPriceData.ticker_symbol == ticker_symbol,
-                        AssetPriceData.date.in_(fetched_dates),
+                for r in self.db.execute(
+                    select(AssetPriceData).where(
+                        and_(
+                            AssetPriceData.asset_type == asset_type,
+                            AssetPriceData.ticker_symbol == ticker_symbol,
+                            AssetPriceData.date.in_(fetched_dates),
+                        )
                     )
                 )
+                .scalars()
                 .all()
             }
 
@@ -298,7 +298,7 @@ class AssetPriceService:
         Returns:
             List of AssetPriceData records
         """
-        query = self.db.query(AssetPriceData).filter(
+        query = select(AssetPriceData).where(
             and_(
                 AssetPriceData.asset_type == asset_type,
                 AssetPriceData.ticker_symbol == ticker_symbol,
@@ -306,37 +306,41 @@ class AssetPriceService:
         )
 
         if start_date:
-            query = query.filter(AssetPriceData.date >= start_date)
+            query = query.where(AssetPriceData.date >= start_date)
         if end_date:
-            query = query.filter(AssetPriceData.date <= end_date)
+            query = query.where(AssetPriceData.date <= end_date)
 
         query = query.order_by(desc(AssetPriceData.date))
 
         if limit:
             query = query.limit(limit)
 
-        results = query.all()
+        results = self.db.execute(query).scalars().all()
 
         # Fallback for legacy stock storage: if there is no data in the universal
         # asset_price_data table for stocks, read from stock_price_data.
         if results or asset_type != AssetType.STOCK:
             return results
 
-        stock = self.db.query(Stock).filter(Stock.ticker_symbol == ticker_symbol).first()
+        stock = (
+            self.db.execute(select(Stock).where(Stock.ticker_symbol == ticker_symbol))
+            .scalars()
+            .first()
+        )
         if not stock:
             return []
 
-        sp_query = self.db.query(StockPriceData).filter(StockPriceData.stock_id == stock.id)
+        sp_query = select(StockPriceData).where(StockPriceData.stock_id == stock.id)
         if start_date:
-            sp_query = sp_query.filter(StockPriceData.date >= start_date)
+            sp_query = sp_query.where(StockPriceData.date >= start_date)
         if end_date:
-            sp_query = sp_query.filter(StockPriceData.date <= end_date)
+            sp_query = sp_query.where(StockPriceData.date <= end_date)
 
         sp_query = sp_query.order_by(desc(StockPriceData.date))
         if limit:
             sp_query = sp_query.limit(limit)
 
-        stock_rows = sp_query.all()
+        stock_rows = self.db.execute(sp_query).scalars().all()
 
         # Map legacy rows to transient AssetPriceData objects for a consistent API.
         return [
@@ -372,14 +376,17 @@ class AssetPriceService:
             Most recent AssetPriceData record or None
         """
         record = (
-            self.db.query(AssetPriceData)
-            .filter(
-                and_(
-                    AssetPriceData.asset_type == asset_type,
-                    AssetPriceData.ticker_symbol == ticker_symbol,
+            self.db.execute(
+                select(AssetPriceData)
+                .where(
+                    and_(
+                        AssetPriceData.asset_type == asset_type,
+                        AssetPriceData.ticker_symbol == ticker_symbol,
+                    )
                 )
+                .order_by(desc(AssetPriceData.date))
             )
-            .order_by(desc(AssetPriceData.date))
+            .scalars()
             .first()
         )
 
@@ -407,14 +414,16 @@ class AssetPriceService:
             AssetPriceData record or None
         """
         record = (
-            self.db.query(AssetPriceData)
-            .filter(
-                and_(
-                    AssetPriceData.asset_type == asset_type,
-                    AssetPriceData.ticker_symbol == ticker_symbol,
-                    AssetPriceData.date == target_date,
+            self.db.execute(
+                select(AssetPriceData).where(
+                    and_(
+                        AssetPriceData.asset_type == asset_type,
+                        AssetPriceData.ticker_symbol == ticker_symbol,
+                        AssetPriceData.date == target_date,
+                    )
                 )
             )
+            .scalars()
             .first()
         )
 
@@ -422,18 +431,24 @@ class AssetPriceService:
             return record
 
         # Fallback to legacy stock_price_data
-        stock = self.db.query(Stock).filter(Stock.ticker_symbol == ticker_symbol).first()
+        stock = (
+            self.db.execute(select(Stock).where(Stock.ticker_symbol == ticker_symbol))
+            .scalars()
+            .first()
+        )
         if not stock:
             return None
 
         legacy_row = (
-            self.db.query(StockPriceData)
-            .filter(
-                and_(
-                    StockPriceData.stock_id == stock.id,
-                    StockPriceData.date == target_date,
+            self.db.execute(
+                select(StockPriceData).where(
+                    and_(
+                        StockPriceData.stock_id == stock.id,
+                        StockPriceData.date == target_date,
+                    )
                 )
             )
+            .scalars()
             .first()
         )
         if not legacy_row:
@@ -474,7 +489,7 @@ class AssetPriceService:
         Returns:
             Number of records deleted
         """
-        query = self.db.query(AssetPriceData).filter(
+        query = select(AssetPriceData).where(
             and_(
                 AssetPriceData.asset_type == asset_type,
                 AssetPriceData.ticker_symbol == ticker_symbol,
@@ -482,12 +497,21 @@ class AssetPriceService:
         )
 
         if start_date:
-            query = query.filter(AssetPriceData.date >= start_date)
+            query = query.where(AssetPriceData.date >= start_date)
         if end_date:
-            query = query.filter(AssetPriceData.date <= end_date)
+            query = query.where(AssetPriceData.date <= end_date)
 
-        count = query.count()
-        query.delete(synchronize_session=False)
+        count = self.db.execute(select(func.count()).select_from(query.subquery())).scalar()
+        self.db.execute(
+            delete(AssetPriceData).where(
+                and_(
+                    AssetPriceData.asset_type == asset_type,
+                    AssetPriceData.ticker_symbol == ticker_symbol,
+                    *([AssetPriceData.date >= start_date] if start_date else []),
+                    *([AssetPriceData.date <= end_date] if end_date else []),
+                )
+            )
+        )
         self.db.commit()
 
         return count

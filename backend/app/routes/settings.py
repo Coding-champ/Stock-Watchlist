@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
@@ -76,7 +77,7 @@ THEMES = [
 
 
 def _read_settings(db: Session):
-    rows = {item.key: item.value for item in db.query(ApplicationSetting).all()}
+    rows = {item.key: item.value for item in db.execute(select(ApplicationSetting)).scalars().all()}
     return {key: rows.get(key, value) for key, value in DEFAULTS.items()}
 
 

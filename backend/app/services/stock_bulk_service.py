@@ -1,6 +1,7 @@
 from typing import Any, Dict, List
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.config import settings
@@ -31,7 +32,11 @@ class StockBulkService:
                 status_code=400,
                 detail=f'Maximal {settings.max_bulk_identifiers} Identifikatoren pro Bulk-Anfrage erlaubt',
             )
-        watchlist = self.db.query(Watchlist).filter(Watchlist.id == payload.watchlist_id).first()
+        watchlist = (
+            self.db.execute(select(Watchlist).where(Watchlist.id == payload.watchlist_id))
+            .scalars()
+            .first()
+        )
         if not watchlist:
             raise HTTPException(status_code=404, detail='Watchlist not found')
 

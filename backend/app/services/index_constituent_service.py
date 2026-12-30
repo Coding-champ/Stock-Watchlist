@@ -7,7 +7,7 @@ import csv
 from datetime import date, datetime, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, desc
+from sqlalchemy import select, and_, desc
 import logging
 
 from backend.app.config import settings
@@ -48,14 +48,16 @@ class IndexConstituentService:
 
         # Check if already exists (active)
         existing = (
-            self.db.query(IndexConstituent)
-            .filter(
-                and_(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.stock_id == stock_id,
-                    IndexConstituent.status == 'active',
+            self.db.execute(
+                select(IndexConstituent).where(
+                    and_(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.stock_id == stock_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
             )
+            .scalars()
             .first()
         )
 
@@ -96,14 +98,16 @@ class IndexConstituentService:
             date_removed = date.today()
 
         constituent = (
-            self.db.query(IndexConstituent)
-            .filter(
-                and_(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.stock_id == stock_id,
-                    IndexConstituent.status == 'active',
+            self.db.execute(
+                select(IndexConstituent).where(
+                    and_(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.stock_id == stock_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
             )
+            .scalars()
             .first()
         )
 
@@ -130,14 +134,17 @@ class IndexConstituentService:
             List of active IndexConstituent
         """
         return (
-            self.db.query(IndexConstituent)
-            .filter(
-                and_(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.status == 'active',
+            self.db.execute(
+                select(IndexConstituent)
+                .where(
+                    and_(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
+                .order_by(desc(IndexConstituent.weight))
             )
-            .order_by(desc(IndexConstituent.weight))
+            .scalars()
             .all()
         )
 
@@ -154,12 +161,12 @@ class IndexConstituentService:
         Returns:
             List of IndexConstituent
         """
-        query = self.db.query(IndexConstituent).filter(IndexConstituent.index_id == index_id)
+        query = select(IndexConstituent).where(IndexConstituent.index_id == index_id)
 
         if not include_removed:
-            query = query.filter(IndexConstituent.status == 'active')
+            query = query.where(IndexConstituent.status == 'active')
 
-        return query.order_by(desc(IndexConstituent.weight)).all()
+        return self.db.execute(query.order_by(desc(IndexConstituent.weight))).scalars().all()
 
     def update_constituent_weight(self, index_id: int, stock_id: int, new_weight: float) -> bool:
         """
@@ -174,14 +181,16 @@ class IndexConstituentService:
             True if updated, False if not found
         """
         constituent = (
-            self.db.query(IndexConstituent)
-            .filter(
-                and_(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.stock_id == stock_id,
-                    IndexConstituent.status == 'active',
+            self.db.execute(
+                select(IndexConstituent).where(
+                    and_(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.stock_id == stock_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
             )
+            .scalars()
             .first()
         )
 
@@ -225,7 +234,11 @@ class IndexConstituentService:
         """
         try:
             # Get index
-            index = self.db.query(MarketIndex).filter(MarketIndex.id == index_id).first()
+            index = (
+                self.db.execute(select(MarketIndex).where(MarketIndex.id == index_id))
+                .scalars()
+                .first()
+            )
             if not index:
                 return {'success': False, 'error': 'Index not found'}
 
@@ -258,7 +271,11 @@ class IndexConstituentService:
                     continue
 
                 # Find stock by ticker
-                stock = self.db.query(Stock).filter(Stock.ticker_symbol == ticker_symbol).first()
+                stock = (
+                    self.db.execute(select(Stock).where(Stock.ticker_symbol == ticker_symbol))
+                    .scalars()
+                    .first()
+                )
 
                 if not stock:
                     errors.append(f'Stock not found: {ticker_symbol}')

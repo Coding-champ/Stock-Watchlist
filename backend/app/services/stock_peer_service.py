@@ -2,7 +2,7 @@ from datetime import date, datetime, timezone
 from typing import Dict, List, Optional
 
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import asc, desc, func
+from sqlalchemy import select, asc, desc, func
 from sqlalchemy.orm import Session
 
 from backend.app.models import (
@@ -38,21 +38,23 @@ class StockPeerService:
         if max_date is not None:
             filters.append(StockPriceData.date <= max_date)
         latest_dates_sq = (
-            self.db.query(
+            select(
                 StockPriceData.stock_id,
                 func.max(StockPriceData.date).label('max_date'),
             )
-            .filter(*filters)
+            .where(*filters)
             .group_by(StockPriceData.stock_id)
             .subquery()
         )
         rows = (
-            self.db.query(StockPriceData)
-            .join(
-                latest_dates_sq,
-                (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
-                & (StockPriceData.date == latest_dates_sq.c.max_date),
+            self.db.execute(
+                select(StockPriceData).join(
+                    latest_dates_sq,
+                    (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
+                    & (StockPriceData.date == latest_dates_sq.c.max_date),
+                )
             )
+            .scalars()
             .all()
         )
         return {row.stock_id: row for row in rows}
@@ -60,12 +62,15 @@ class StockPeerService:
     def _load_latest_fundamentals(self, stock_ids: List[int]) -> Dict[int, StockFundamentalData]:
         """Lädt den jeweils aktuellsten Fundamentaldatensatz je Aktie in einer Query."""
         rows = (
-            self.db.query(StockFundamentalData)
-            .filter(StockFundamentalData.stock_id.in_(stock_ids))
-            .order_by(
-                StockFundamentalData.stock_id.asc(),
-                desc(StockFundamentalData.period_end_date),
+            self.db.execute(
+                select(StockFundamentalData)
+                .where(StockFundamentalData.stock_id.in_(stock_ids))
+                .order_by(
+                    StockFundamentalData.stock_id.asc(),
+                    desc(StockFundamentalData.period_end_date),
+                )
             )
+            .scalars()
             .all()
         )
         latest_by_stock: Dict[int, StockFundamentalData] = {}
@@ -78,12 +83,15 @@ class StockPeerService:
     ) -> Dict[int, List[StockPriceData]]:
         """Lädt alle Kursreihen ab start_date je Aktie in einer Query."""
         rows = (
-            self.db.query(StockPriceData)
-            .filter(
-                StockPriceData.stock_id.in_(stock_ids),
-                StockPriceData.date >= start_date,
+            self.db.execute(
+                select(StockPriceData)
+                .where(
+                    StockPriceData.stock_id.in_(stock_ids),
+                    StockPriceData.date >= start_date,
+                )
+                .order_by(StockPriceData.stock_id.asc(), asc(StockPriceData.date))
             )
-            .order_by(StockPriceData.stock_id.asc(), asc(StockPriceData.date))
+            .scalars()
             .all()
         )
         grouped: Dict[int, List[StockPriceData]] = {}
@@ -107,13 +115,16 @@ class StockPeerService:
             return {'stock_id': stock_id, 'ticker': stock.ticker_symbol, 'peers': []}
 
         candidates = (
-            self.db.query(Stock)
-            .filter(
-                getattr(Stock, key_field) == key_value,
-                Stock.id != stock_id,
-                Stock.is_active.is_(True),
+            self.db.execute(
+                select(Stock)
+                .where(
+                    getattr(Stock, key_field) == key_value,
+                    Stock.id != stock_id,
+                    Stock.is_active.is_(True),
+                )
+                .limit(limit)
             )
-            .limit(limit)
+            .scalars()
             .all()
         )
         if not candidates:
@@ -127,8 +138,12 @@ class StockPeerService:
 
         candidate_ids = [peer.id for peer in candidates]
         cache_entries = (
-            self.db.query(ExtendedStockDataCache)
-            .filter(ExtendedStockDataCache.stock_id.in_(candidate_ids))
+            self.db.execute(
+                select(ExtendedStockDataCache).where(
+                    ExtendedStockDataCache.stock_id.in_(candidate_ids)
+                )
+            )
+            .scalars()
             .all()
         )
         cache_map = {entry.stock_id: entry for entry in cache_entries}

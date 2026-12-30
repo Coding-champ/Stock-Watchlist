@@ -11,6 +11,7 @@ import logging
 
 import numpy as np
 import pandas as pd
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock, MarketIndex, AssetType
@@ -169,10 +170,14 @@ class ComparisonService:
         # Resolve period_days
         period_days = PERIOD_DAY_MAP.get(period)
 
-        stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+        stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
         if not stock:
             return {'error': 'Stock not found'}
-        index = self.db.query(MarketIndex).filter(MarketIndex.ticker_symbol == index_symbol).first()
+        index = (
+            self.db.execute(select(MarketIndex).where(MarketIndex.ticker_symbol == index_symbol))
+            .scalars()
+            .first()
+        )
         if not index:
             return {'error': 'Index not found'}
 

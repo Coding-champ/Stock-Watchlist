@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import date
@@ -98,7 +99,7 @@ def get_stock_fast_data(request: Request, stock_id: int, db: Session = Depends(g
     Get fast stock data using fast_info (optimized for speed)
     Returns basic price, volume, and market data without detailed financials
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -134,7 +135,9 @@ def get_earnings_batch(
     unique_ids = list(dict.fromkeys(payload.stock_ids))
     stocks = {
         stock.id: stock
-        for stock in db.query(StockModel).filter(StockModel.id.in_(unique_ids)).all()
+        for stock in db.execute(select(StockModel).where(StockModel.id.in_(unique_ids)))
+        .scalars()
+        .all()
     }
 
     results: List[Optional[schemas.EarningsBatchItem]] = [None] * len(unique_ids)
@@ -195,7 +198,7 @@ def get_stock_calendar(request: Request, stock_id: int, db: Session = Depends(ge
     """
     Get earnings calendar and related calendar info for a stock (via yfinance service)
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -224,7 +227,7 @@ def get_stock_extended_data(
     Uses intelligent caching to improve performance
     Optimized: Uses fast_info for basic data, info only for detailed financials
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -291,7 +294,7 @@ def get_stock_price_history(
     """
     Get historical price data for a stock
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -345,7 +348,7 @@ def refresh_stock_price_history(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 

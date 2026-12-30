@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
 from typing import Dict, Optional
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import AssetPriceData, AssetType
@@ -46,12 +47,15 @@ class StatisticsService:
 
         # Fetch price data (all available)
         price_data = (
-            self.db.query(AssetPriceData)
-            .filter(
-                AssetPriceData.asset_type == AssetType.INDEX,
-                AssetPriceData.ticker_symbol == ticker_symbol,
+            self.db.execute(
+                select(AssetPriceData)
+                .where(
+                    AssetPriceData.asset_type == AssetType.INDEX,
+                    AssetPriceData.ticker_symbol == ticker_symbol,
+                )
+                .order_by(AssetPriceData.date.asc())
             )
-            .order_by(AssetPriceData.date.asc())
+            .scalars()
             .all()
         )
 
@@ -66,12 +70,15 @@ class StatisticsService:
                 )
                 if fetch_result.get('success'):
                     price_data = (
-                        self.db.query(AssetPriceData)
-                        .filter(
-                            AssetPriceData.asset_type == AssetType.INDEX,
-                            AssetPriceData.ticker_symbol == ticker_symbol,
+                        self.db.execute(
+                            select(AssetPriceData)
+                            .where(
+                                AssetPriceData.asset_type == AssetType.INDEX,
+                                AssetPriceData.ticker_symbol == ticker_symbol,
+                            )
+                            .order_by(AssetPriceData.date.asc())
                         )
-                        .order_by(AssetPriceData.date.asc())
+                        .scalars()
                         .all()
                     )
             except Exception:
@@ -334,22 +341,28 @@ class StatisticsService:
 
         # Fetch data for both assets
         data1 = (
-            self.db.query(AssetPriceData)
-            .filter(
-                AssetPriceData.ticker_symbol == ticker1,
-                AssetPriceData.date >= cutoff_date,
+            self.db.execute(
+                select(AssetPriceData)
+                .where(
+                    AssetPriceData.ticker_symbol == ticker1,
+                    AssetPriceData.date >= cutoff_date,
+                )
+                .order_by(AssetPriceData.date.asc())
             )
-            .order_by(AssetPriceData.date.asc())
+            .scalars()
             .all()
         )
 
         data2 = (
-            self.db.query(AssetPriceData)
-            .filter(
-                AssetPriceData.ticker_symbol == ticker2,
-                AssetPriceData.date >= cutoff_date,
+            self.db.execute(
+                select(AssetPriceData)
+                .where(
+                    AssetPriceData.ticker_symbol == ticker2,
+                    AssetPriceData.date >= cutoff_date,
+                )
+                .order_by(AssetPriceData.date.asc())
             )
-            .order_by(AssetPriceData.date.asc())
+            .scalars()
             .all()
         )
 

@@ -6,8 +6,7 @@ Service for managing market indices and their operations
 from datetime import date, datetime, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from sqlalchemy import desc
+from sqlalchemy import select, func, desc
 import logging
 
 from backend.app.models import MarketIndex, AssetType, StockPriceData
@@ -52,7 +51,9 @@ class IndexService:
         """
         # Check if index already exists
         existing = (
-            self.db.query(MarketIndex).filter(MarketIndex.ticker_symbol == ticker_symbol).first()
+            self.db.execute(select(MarketIndex).where(MarketIndex.ticker_symbol == ticker_symbol))
+            .scalars()
+            .first()
         )
 
         if existing:
@@ -87,19 +88,27 @@ class IndexService:
             MarketIndex or None
         """
         index = (
-            self.db.query(MarketIndex).filter(MarketIndex.ticker_symbol == ticker_symbol).first()
+            self.db.execute(select(MarketIndex).where(MarketIndex.ticker_symbol == ticker_symbol))
+            .scalars()
+            .first()
         )
         if not index and ticker_symbol:
             # Fallback: Try with/without leading caret to be lenient ("^GSPC" vs "GSPC")
             alt_symbol = ticker_symbol[1:] if ticker_symbol.startswith('^') else f'^{ticker_symbol}'
             index = (
-                self.db.query(MarketIndex).filter(MarketIndex.ticker_symbol == alt_symbol).first()
+                self.db.execute(select(MarketIndex).where(MarketIndex.ticker_symbol == alt_symbol))
+                .scalars()
+                .first()
             )
         if not index and ticker_symbol:
             # Fallback: case-insensitive match
             index = (
-                self.db.query(MarketIndex)
-                .filter(func.lower(MarketIndex.ticker_symbol) == ticker_symbol.lower())
+                self.db.execute(
+                    select(MarketIndex).where(
+                        func.lower(MarketIndex.ticker_symbol) == ticker_symbol.lower()
+                    )
+                )
+                .scalars()
                 .first()
             )
         return index
@@ -114,7 +123,9 @@ class IndexService:
         Returns:
             MarketIndex or None
         """
-        return self.db.query(MarketIndex).filter(MarketIndex.id == index_id).first()
+        return (
+            self.db.execute(select(MarketIndex).where(MarketIndex.id == index_id)).scalars().first()
+        )
 
     def get_all_indices(
         self, region: Optional[str] = None, index_type: Optional[str] = None
@@ -129,14 +140,14 @@ class IndexService:
         Returns:
             List of MarketIndex
         """
-        query = self.db.query(MarketIndex)
+        query = select(MarketIndex)
 
         if region:
-            query = query.filter(MarketIndex.region == region)
+            query = query.where(MarketIndex.region == region)
         if index_type:
-            query = query.filter(MarketIndex.index_type == index_type)
+            query = query.where(MarketIndex.index_type == index_type)
 
-        return query.order_by(MarketIndex.name).all()
+        return self.db.execute(query.order_by(MarketIndex.name)).scalars().all()
 
     def update_index(self, ticker_symbol: str, **kwargs) -> Optional[MarketIndex]:
         """
@@ -311,10 +322,13 @@ class IndexService:
         for c in constituents:
             sym = c.stock.ticker_symbol
             recs = (
-                self.db.query(StockPriceData)
-                .filter(StockPriceData.stock_id == c.stock_id)
-                .order_by(desc(StockPriceData.date))
-                .limit(2)
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(StockPriceData.stock_id == c.stock_id)
+                    .order_by(desc(StockPriceData.date))
+                    .limit(2)
+                )
+                .scalars()
                 .all()
             )
             if not recs or len(recs) < 2:

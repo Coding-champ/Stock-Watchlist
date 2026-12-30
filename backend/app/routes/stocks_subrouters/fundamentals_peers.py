@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional
 from fastapi import Request
@@ -68,7 +69,7 @@ def get_stock_fundamentals(
     """
     Get quarterly fundamental data for a stock
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -89,7 +90,7 @@ def refresh_stock_fundamentals(request: Request, stock_id: int, db: Session = De
     """
     Refresh fundamental data for a stock
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 

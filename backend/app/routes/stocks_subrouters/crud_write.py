@@ -1,4 +1,5 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional
 from backend.app.routes.stocks_subrouters.common import (
@@ -147,15 +148,17 @@ def update_stock(
             raise HTTPException(status_code=404, detail='Stock not in this watchlist')
 
     # Return updated stock with watchlist context
-    db_stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    db_stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
 
     if watchlist_id:
         watchlist_entry = (
-            db.query(StockInWatchlistModel)
-            .filter(
-                StockInWatchlistModel.watchlist_id == watchlist_id,
-                StockInWatchlistModel.stock_id == stock_id,
+            db.execute(
+                select(StockInWatchlistModel).where(
+                    StockInWatchlistModel.watchlist_id == watchlist_id,
+                    StockInWatchlistModel.stock_id == stock_id,
+                )
             )
+            .scalars()
             .first()
         )
 
@@ -206,7 +209,7 @@ def move_stock(
         raise HTTPException(status_code=500, detail='Failed to remove from source watchlist')
 
     # Return stock with new watchlist context
-    db_stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    db_stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     db_stock.watchlist_id = new_entry.watchlist_id
     db_stock.position = new_entry.position
     db_stock.observation_reasons = new_entry.observation_reasons
@@ -234,11 +237,13 @@ def copy_stock(
         )
 
     already_in_target = (
-        db.query(StockInWatchlistModel)
-        .filter(
-            StockInWatchlistModel.watchlist_id == copy_data.target_watchlist_id,
-            StockInWatchlistModel.stock_id == stock_id,
+        db.execute(
+            select(StockInWatchlistModel).where(
+                StockInWatchlistModel.watchlist_id == copy_data.target_watchlist_id,
+                StockInWatchlistModel.stock_id == stock_id,
+            )
         )
+        .scalars()
         .first()
     )
     if already_in_target:
@@ -257,7 +262,7 @@ def copy_stock(
         raise HTTPException(status_code=404, detail='Aktie ist nicht in der Quell-Watchlist.')
 
     # Return stock with new watchlist context
-    db_stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    db_stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     db_stock.watchlist_id = new_entry.watchlist_id
     db_stock.position = new_entry.position
     db_stock.observation_reasons = new_entry.observation_reasons

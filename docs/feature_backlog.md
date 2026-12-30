@@ -4,11 +4,6 @@
 
 **Priorität: Mittel** – Der Changelog hält 68 bestandene Backend-Tests in CI und 99 bestandene Unit-Tests lokal fest (Stand 14.12.2026). Die Teststruktur wurde konsolidiert (`tests/unit_tests` in `tests/unit` überführt, manuelle Skripte nach `tools/debug/` ausgelagert, `psutil` deklariert). In einem früheren Lauf wurden außerdem Deprecation-Warnungen ausgegeben; diese sind überwiegend wiederholte Ausgaben derselben Warnungen, keine 231 verschiedenen Fehler.
 
-- Projektcode modernisieren:
-  - `datetime.utcnow()` auf zeitzonenbewusste UTC-Zeitwerte umstellen.
-  - SQLAlchemy-Import von `declarative_base()` auf `sqlalchemy.orm` aktualisieren.
-  - SQLAlchemy-2.0-Stil vollständig einführen: `select()` statt `db.query(...)` (175 Vorkommen), `Mapped[...]`/`mapped_column` statt `Column(...)` (167 Vorkommen), `DeclarativeBase` statt `declarative_base()`.
-  - Klassenbasierte Pydantic-`Config` durch `ConfigDict` ersetzen.
 - Abhängigkeiten prüfen und kompatibel aktualisieren bzw. Upstream-Lösungen abwarten:
   - Starlette-TestClient meldet die `httpx`-Integration als veraltet und empfiehlt `httpx2`.
   - `slowapi` nutzt `asyncio.iscoroutinefunction`, das laut Warnung in Python 3.16 entfernt wird.

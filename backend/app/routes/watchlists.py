@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select, desc
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import desc
 from typing import List, Dict
 from backend.app import schemas
 from backend.app.models import (
@@ -22,7 +22,7 @@ router = APIRouter(prefix='/watchlists', tags=['watchlists'])
 @router.get('/', response_model=List[schemas.Watchlist])
 def get_watchlists(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     """Get all watchlists"""
-    watchlists = db.query(WatchlistModel).offset(skip).limit(limit).all()
+    watchlists = db.execute(select(WatchlistModel).offset(skip).limit(limit)).scalars().all()
     return watchlists
 
 
@@ -31,19 +31,26 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
     """Get a specific watchlist with all its stocks and latest data"""
     logger.info(f'🔍 GET /watchlists/{watchlist_id} - Using optimized route with eager loading')
 
-    watchlist = db.query(WatchlistModel).filter(WatchlistModel.id == watchlist_id).first()
+    watchlist = (
+        db.execute(select(WatchlistModel).where(WatchlistModel.id == watchlist_id))
+        .scalars()
+        .first()
+    )
     if not watchlist:
         raise HTTPException(status_code=404, detail='Watchlist not found')
 
     # OPTIMIZATION: Use eager loading to fetch stocks in one query instead of N+1
     stocks_in_watchlist = (
-        db.query(StockInWatchlistModel)
-        .options(
-            joinedload(StockInWatchlistModel.stock),
-            joinedload(StockInWatchlistModel.watchlist),
+        db.execute(
+            select(StockInWatchlistModel)
+            .options(
+                joinedload(StockInWatchlistModel.stock),
+                joinedload(StockInWatchlistModel.watchlist),
+            )
+            .where(StockInWatchlistModel.watchlist_id == watchlist_id)
+            .order_by(StockInWatchlistModel.position)
         )
-        .filter(StockInWatchlistModel.watchlist_id == watchlist_id)
-        .order_by(StockInWatchlistModel.position)
+        .scalars()
         .all()
     )
 
@@ -54,9 +61,12 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
 
     # OPTIMIZATION: Batch query for latest prices (1 query instead of N)
     latest_prices_query = (
-        db.query(StockPriceDataModel)
-        .filter(StockPriceDataModel.stock_id.in_(stock_ids))
-        .order_by(StockPriceDataModel.stock_id, desc(StockPriceDataModel.date))
+        db.execute(
+            select(StockPriceDataModel)
+            .where(StockPriceDataModel.stock_id.in_(stock_ids))
+            .order_by(StockPriceDataModel.stock_id, desc(StockPriceDataModel.date))
+        )
+        .scalars()
         .all()
     )
 
@@ -68,8 +78,12 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
 
     # OPTIMIZATION: Batch query for cache entries (1 query instead of N)
     cache_entries_query = (
-        db.query(ExtendedStockDataCacheModel)
-        .filter(ExtendedStockDataCacheModel.stock_id.in_(stock_ids))
+        db.execute(
+            select(ExtendedStockDataCacheModel).where(
+                ExtendedStockDataCacheModel.stock_id.in_(stock_ids)
+            )
+        )
+        .scalars()
         .all()
     )
 
@@ -151,7 +165,11 @@ def get_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
 def create_watchlist(watchlist: schemas.WatchlistCreate, db: Session = Depends(get_db)):
     """Create a new watchlist"""
     # Check if watchlist with same name exists
-    existing = db.query(WatchlistModel).filter(WatchlistModel.name == watchlist.name).first()
+    existing = (
+        db.execute(select(WatchlistModel).where(WatchlistModel.name == watchlist.name))
+        .scalars()
+        .first()
+    )
     if existing:
         raise HTTPException(status_code=400, detail='Watchlist with this name already exists')
 
@@ -167,7 +185,11 @@ def update_watchlist(
     watchlist_id: int, watchlist: schemas.WatchlistUpdate, db: Session = Depends(get_db)
 ):
     """Update a watchlist"""
-    db_watchlist = db.query(WatchlistModel).filter(WatchlistModel.id == watchlist_id).first()
+    db_watchlist = (
+        db.execute(select(WatchlistModel).where(WatchlistModel.id == watchlist_id))
+        .scalars()
+        .first()
+    )
     if not db_watchlist:
         raise HTTPException(status_code=404, detail='Watchlist not found')
 
@@ -183,7 +205,11 @@ def update_watchlist(
 @router.delete('/{watchlist_id}', status_code=204)
 def delete_watchlist(watchlist_id: int, db: Session = Depends(get_db)):
     """Delete a watchlist"""
-    db_watchlist = db.query(WatchlistModel).filter(WatchlistModel.id == watchlist_id).first()
+    db_watchlist = (
+        db.execute(select(WatchlistModel).where(WatchlistModel.id == watchlist_id))
+        .scalars()
+        .first()
+    )
     if not db_watchlist:
         raise HTTPException(status_code=404, detail='Watchlist not found')
 

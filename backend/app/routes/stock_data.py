@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
 from datetime import datetime, date, timezone
@@ -626,7 +627,7 @@ def get_volume_profile(
         "price_range": {...}
     }
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -675,7 +676,7 @@ def get_volume_profile_summary(
 
     This is faster than full volume profile and useful for quick checks.
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 

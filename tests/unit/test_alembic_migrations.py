@@ -61,7 +61,9 @@ def test_older_database_stamps_and_migrates_forward_preserving_data(tmp_path):
         Base.metadata.create_all(bind=engine)
         with engine.begin() as conn:
             conn.execute(
-                text("INSERT INTO watchlists (name, expiry_enabled) VALUES ('Bestand', 0)")
+                text(
+                    "INSERT INTO watchlists (name, expiry_enabled, created_at, updated_at) VALUES ('Bestand', 0, datetime('now'), datetime('now'))"
+                )
             )
     finally:
         engine.dispose()

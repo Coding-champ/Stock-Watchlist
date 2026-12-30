@@ -9,9 +9,18 @@ class EmptyQuery:
     def all(self):
         return []
 
+    def scalars(self):
+        return self
+
+    def first(self):
+        return None
+
 
 class EmptyDb:
     def query(self, _model):
+        return EmptyQuery()
+
+    def execute(self, stmt):
         return EmptyQuery()
 
 

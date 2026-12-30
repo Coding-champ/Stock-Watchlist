@@ -307,7 +307,7 @@ function App() {
     };
 
     const initialTimer = setTimeout(checkAlerts, 60000);
-    const interval = setInterval(checkAlerts, 15 * 60 * 1000);
+    const interval = setInterval(checkAlerts, 60 * 60 * 1000); // 60 Min
     return () => {
       clearTimeout(initialTimer);
       clearInterval(interval);

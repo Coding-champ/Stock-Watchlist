@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import date, timedelta
 from typing import Optional, List, Dict, Any, Tuple
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, asc, desc, func
+from sqlalchemy import select, and_, asc, desc, func
 import logging
 
 from backend.app.models import Stock, StockPriceData
@@ -32,14 +32,12 @@ class HistoricalPriceService:
 
     def _stored_date_range(self, stock_id: int) -> Tuple[Optional[date], Optional[date]]:
         """Earliest/latest stored date for a stock, or (None, None) if empty."""
-        row = (
-            self.db.query(
+        row = self.db.execute(
+            select(
                 func.min(StockPriceData.date),
                 func.max(StockPriceData.date),
-            )
-            .filter(StockPriceData.stock_id == stock_id)
-            .one()
-        )
+            ).where(StockPriceData.stock_id == stock_id)
+        ).one()
         return row[0], row[1]
 
     def load_and_save_historical_prices(
@@ -206,13 +204,15 @@ class HistoricalPriceService:
             if fetched_dates:
                 existing_by_date = {
                     r.date: r
-                    for r in self.db.query(StockPriceData)
-                    .filter(
-                        and_(
-                            StockPriceData.stock_id == stock_id,
-                            StockPriceData.date.in_(fetched_dates),
+                    for r in self.db.execute(
+                        select(StockPriceData).where(
+                            and_(
+                                StockPriceData.stock_id == stock_id,
+                                StockPriceData.date.in_(fetched_dates),
+                            )
                         )
                     )
+                    .scalars()
                     .all()
                 }
 
@@ -311,19 +311,23 @@ class HistoricalPriceService:
             List of StockPriceData objects
         """
         try:
-            query = self.db.query(StockPriceData).filter(StockPriceData.stock_id == stock_id)
+            query = select(StockPriceData).where(StockPriceData.stock_id == stock_id)
 
             if start_date:
-                query = query.filter(StockPriceData.date >= start_date)
+                query = query.where(StockPriceData.date >= start_date)
 
             if end_date:
-                query = query.filter(StockPriceData.date <= end_date)
+                query = query.where(StockPriceData.date <= end_date)
 
             if limit:
-                latest = query.order_by(desc(StockPriceData.date)).limit(limit).all()
+                latest = (
+                    self.db.execute(query.order_by(desc(StockPriceData.date)).limit(limit))
+                    .scalars()
+                    .all()
+                )
                 return list(reversed(latest))
 
-            return query.order_by(asc(StockPriceData.date)).all()
+            return self.db.execute(query.order_by(asc(StockPriceData.date))).scalars().all()
 
         except Exception as e:
             logger.error(f'Error retrieving historical prices: {e}')
@@ -341,9 +345,12 @@ class HistoricalPriceService:
         """
         try:
             return (
-                self.db.query(StockPriceData)
-                .filter(StockPriceData.stock_id == stock_id)
-                .order_by(desc(StockPriceData.date))
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(StockPriceData.stock_id == stock_id)
+                    .order_by(desc(StockPriceData.date))
+                )
+                .scalars()
                 .first()
             )
 
@@ -364,13 +371,15 @@ class HistoricalPriceService:
         """
         try:
             return (
-                self.db.query(StockPriceData)
-                .filter(
-                    and_(
-                        StockPriceData.stock_id == stock_id,
-                        StockPriceData.date == target_date,
+                self.db.execute(
+                    select(StockPriceData).where(
+                        and_(
+                            StockPriceData.stock_id == stock_id,
+                            StockPriceData.date == target_date,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -396,7 +405,7 @@ class HistoricalPriceService:
             Dict with status and count
         """
         try:
-            stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+            stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
             if not stock:
                 return {'success': False, 'error': 'Stock not found', 'count': 0}
 

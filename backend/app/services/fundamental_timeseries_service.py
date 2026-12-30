@@ -3,7 +3,7 @@ from typing import Optional
 
 from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException
-from sqlalchemy import desc
+from sqlalchemy import select, desc
 from sqlalchemy.orm import Session
 
 from backend.app.models import StockPriceData
@@ -101,12 +101,15 @@ class FundamentalTimeseriesService:
                 if not period_end:
                     continue
                 price_rec = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        StockPriceData.stock_id == stock_id,
-                        StockPriceData.date <= period_end,
+                    self.db.execute(
+                        select(StockPriceData)
+                        .where(
+                            StockPriceData.stock_id == stock_id,
+                            StockPriceData.date <= period_end,
+                        )
+                        .order_by(desc(StockPriceData.date))
                     )
-                    .order_by(desc(StockPriceData.date))
+                    .scalars()
                     .first()
                 )
                 price = (

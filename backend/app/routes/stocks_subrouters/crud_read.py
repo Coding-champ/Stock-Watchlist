@@ -1,6 +1,6 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from sqlalchemy import select, desc, asc
 from sqlalchemy.orm import Session
-from sqlalchemy import desc, asc
 from typing import List, Optional
 from backend.app.config import settings
 from backend.app.routes.stocks_subrouters.common import (
@@ -96,7 +96,7 @@ def get_stocks(
         return paged_stocks
     else:
         # Get all stocks (no watchlist filter)
-        query = db.query(StockModel).filter(StockModel.is_active.is_(True))
+        query = select(StockModel).where(StockModel.is_active.is_(True))
 
         # Apply sorting
         if sort_by:
@@ -104,15 +104,19 @@ def get_stocks(
             if hasattr(StockModel, sort_by):
                 query = query.order_by(order_func(getattr(StockModel, sort_by)))
 
-        stocks = query.offset(skip).limit(limit).all()
+        stocks = db.execute(query.offset(skip).limit(limit)).scalars().all()
         stock_ids = [s.id for s in stocks]
 
         # Batch-fetch cache entries once for both latest_data (PE) and ir_website
         cache_by_stock = {}
         if stock_ids:
             cache_entries = (
-                db.query(ExtendedStockDataCacheModel)
-                .filter(ExtendedStockDataCacheModel.stock_id.in_(stock_ids))
+                db.execute(
+                    select(ExtendedStockDataCacheModel).where(
+                        ExtendedStockDataCacheModel.stock_id.in_(stock_ids)
+                    )
+                )
+                .scalars()
                 .all()
             )
             cache_by_stock = {c.stock_id: c for c in cache_entries if c is not None}
@@ -150,11 +154,13 @@ def get_stock(
     # If watchlist_id provided, get watchlist context
     if watchlist_id:
         watchlist_entry = (
-            db.query(StockInWatchlistModel)
-            .filter(
-                StockInWatchlistModel.watchlist_id == watchlist_id,
-                StockInWatchlistModel.stock_id == stock_id,
+            db.execute(
+                select(StockInWatchlistModel).where(
+                    StockInWatchlistModel.watchlist_id == watchlist_id,
+                    StockInWatchlistModel.stock_id == stock_id,
+                )
             )
+            .scalars()
             .first()
         )
 
@@ -174,8 +180,12 @@ def get_stock(
     # Try to attach investor-relations / website link from extended cache if present
     try:
         cache_entry = (
-            db.query(ExtendedStockDataCacheModel)
-            .filter(ExtendedStockDataCacheModel.stock_id == stock_id)
+            db.execute(
+                select(ExtendedStockDataCacheModel).where(
+                    ExtendedStockDataCacheModel.stock_id == stock_id
+                )
+            )
+            .scalars()
             .first()
         )
         if cache_entry and cache_entry.extended_data:
@@ -216,8 +226,8 @@ def search_stocks_in_database(
 
     # Search across multiple fields using OR conditions
     query = (
-        db.query(StockModel)
-        .filter(
+        select(StockModel)
+        .where(
             StockModel.is_active.is_(True),
             (StockModel.name.ilike(search_term))
             | (StockModel.ticker_symbol.ilike(search_term))
@@ -227,16 +237,19 @@ def search_stocks_in_database(
         .limit(limit)
     )
 
-    stocks = query.all()
+    stocks = db.execute(query).scalars().all()
     stock_ids = [stock.id for stock in stocks]
     latest_data_map = _get_latest_stock_data_batch(db, stock_ids)
 
     watchlist_entry_map = {}
     if stock_ids:
         entries = (
-            db.query(StockInWatchlistModel)
-            .filter(StockInWatchlistModel.stock_id.in_(stock_ids))
-            .order_by(StockInWatchlistModel.id.asc())
+            db.execute(
+                select(StockInWatchlistModel)
+                .where(StockInWatchlistModel.stock_id.in_(stock_ids))
+                .order_by(StockInWatchlistModel.id.asc())
+            )
+            .scalars()
             .all()
         )
         for entry in entries:

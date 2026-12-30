@@ -1,14 +1,12 @@
-from sqlalchemy import (
-    Column,
-    String,
-    DateTime,
-)
-from datetime import datetime
+from datetime import datetime, timezone
+from enum import Enum
+
+from sqlalchemy import String, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
 from backend.app.database import Base
-import enum
 
 
-class AssetType(enum.Enum):
+class AssetType(Enum):
     """Asset type enumeration for asset_price_data"""
 
     STOCK = 'stock'
@@ -23,6 +21,10 @@ class ApplicationSetting(Base):
 
     __tablename__ = 'application_settings'
 
-    key = Column(String, primary_key=True)
-    value = Column(String, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(String, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )

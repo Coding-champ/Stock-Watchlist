@@ -1,5 +1,5 @@
+from datetime import date, datetime, timezone
 from sqlalchemy import (
-    Column,
     Integer,
     String,
     Float,
@@ -14,8 +14,7 @@ from sqlalchemy import (
     Index,
     desc,
 )
-from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.database import Base
 
 
@@ -24,18 +23,26 @@ class Stock(Base):
 
     __tablename__ = 'stocks'
 
-    id = Column(Integer, primary_key=True, index=True)
-    isin = Column(String, nullable=True, index=True)
-    wkn = Column(String, nullable=True, index=True)
-    ticker_symbol = Column(String, nullable=False, index=True, unique=True)
-    name = Column(String, nullable=False)
-    country = Column(String, nullable=True)
-    industry = Column(String, nullable=True)
-    sector = Column(String, nullable=True)
-    business_summary = Column(Text, nullable=True)
-    is_active = Column(Boolean, nullable=False, default=True, server_default='true', index=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    isin: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    wkn: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    ticker_symbol: Mapped[str] = mapped_column(String, nullable=False, index=True, unique=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    country: Mapped[str | None] = mapped_column(String, nullable=True)
+    industry: Mapped[str | None] = mapped_column(String, nullable=True)
+    sector: Mapped[str | None] = mapped_column(String, nullable=True)
+    business_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default='true', index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     watchlists = relationship(
@@ -75,21 +82,29 @@ class StockPriceData(Base):
         Index('idx_stock_date_desc', 'stock_id', desc('date')),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False)
-    date = Column(Date, nullable=False, index=True)
-    open = Column(Float, nullable=True)
-    high = Column(Float, nullable=True)
-    low = Column(Float, nullable=True)
-    close = Column(Float, nullable=False)
-    volume = Column(BigInteger, nullable=True)
-    adjusted_close = Column(Float, nullable=True)
-    dividends = Column(Float, nullable=True, default=0.0)  # Dividend amount on ex-div date
-    stock_splits = Column(Float, nullable=True)  # Split ratio (e.g., 2.0 for 2:1 split)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False
+    )
+    date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    open: Mapped[float | None] = mapped_column(Float, nullable=True)
+    high: Mapped[float | None] = mapped_column(Float, nullable=True)
+    low: Mapped[float | None] = mapped_column(Float, nullable=True)
+    close: Mapped[float] = mapped_column(Float, nullable=False)
+    volume: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    adjusted_close: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dividends: Mapped[float] = mapped_column(
+        Float, nullable=True, default=0.0
+    )  # Dividend amount on ex-div date
+    stock_splits: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )  # Split ratio (e.g., 2.0 for 2:1 split)
     # Exchange and currency for price rows (nullable to support legacy rows)
-    exchange = Column(String, nullable=True)  # e.g., "XETRA", "NASDAQ"
-    currency = Column(String, nullable=True)  # e.g., "EUR", "USD"
-    created_at = Column(DateTime, default=datetime.utcnow)
+    exchange: Mapped[str | None] = mapped_column(String, nullable=True)  # e.g., "XETRA", "NASDAQ"
+    currency: Mapped[str | None] = mapped_column(String, nullable=True)  # e.g., "EUR", "USD"
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
 
     # Relationships
     stock = relationship('Stock', back_populates='price_data')
@@ -104,43 +119,51 @@ class StockFundamentalData(Base):
         Index('idx_stock_period', 'stock_id', 'period'),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False)
-    period = Column(String, nullable=False, index=True)  # e.g., "FY2025Q3"
-    period_end_date = Column(Date, nullable=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False
+    )
+    period: Mapped[str] = mapped_column(String, nullable=False, index=True)  # e.g., "FY2025Q3"
+    period_end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     # Income Statement
-    revenue = Column(Float, nullable=True)
-    earnings = Column(Float, nullable=True)  # Net Income
-    eps_basic = Column(Float, nullable=True)
-    eps_diluted = Column(Float, nullable=True)
-    shares_outstanding = Column(Float, nullable=True)
-    operating_income = Column(Float, nullable=True)
-    gross_profit = Column(Float, nullable=True)
-    ebitda = Column(Float, nullable=True)
+    revenue: Mapped[float | None] = mapped_column(Float, nullable=True)
+    earnings: Mapped[float | None] = mapped_column(Float, nullable=True)  # Net Income
+    eps_basic: Mapped[float | None] = mapped_column(Float, nullable=True)
+    eps_diluted: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shares_outstanding: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_income: Mapped[float | None] = mapped_column(Float, nullable=True)
+    gross_profit: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ebitda: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Balance Sheet
-    total_assets = Column(Float, nullable=True)
-    total_liabilities = Column(Float, nullable=True)
-    shareholders_equity = Column(Float, nullable=True)
-    total_debt = Column(Float, nullable=True)
-    total_cash = Column(Float, nullable=True)
+    total_assets: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_liabilities: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shareholders_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_debt: Mapped[float | None] = mapped_column(Float, nullable=True)
+    total_cash: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Cash Flow
-    operating_cashflow = Column(Float, nullable=True)
-    free_cashflow = Column(Float, nullable=True)
+    operating_cashflow: Mapped[float | None] = mapped_column(Float, nullable=True)
+    free_cashflow: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Ratios (can be calculated or stored)
-    profit_margin = Column(Float, nullable=True)
-    operating_margin = Column(Float, nullable=True)
-    return_on_equity = Column(Float, nullable=True)
-    return_on_assets = Column(Float, nullable=True)
-    debt_to_equity = Column(Float, nullable=True)
-    current_ratio = Column(Float, nullable=True)
-    quick_ratio = Column(Float, nullable=True)
+    profit_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
+    operating_margin: Mapped[float | None] = mapped_column(Float, nullable=True)
+    return_on_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    return_on_assets: Mapped[float | None] = mapped_column(Float, nullable=True)
+    debt_to_equity: Mapped[float | None] = mapped_column(Float, nullable=True)
+    current_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quick_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     stock = relationship('Stock', back_populates='fundamental_data')
@@ -151,15 +174,17 @@ class StockData(Base):
 
     __tablename__ = 'stock_data'
 
-    id = Column(Integer, primary_key=True, index=True)
-    stock_id = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stock_id: Mapped[int] = mapped_column(
         Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False, index=True
     )
-    current_price = Column(Float, nullable=True)
-    pe_ratio = Column(Float, nullable=True)
-    rsi = Column(Float, nullable=True)
-    volatility = Column(Float, nullable=True)
-    timestamp = Column(DateTime, default=datetime.utcnow, nullable=False)
+    current_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pe_ratio: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rsi: Mapped[float | None] = mapped_column(Float, nullable=True)
+    volatility: Mapped[float | None] = mapped_column(Float, nullable=True)
+    timestamp: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
 
     stock = relationship('Stock', back_populates='stock_data')
 
@@ -169,25 +194,49 @@ class ExtendedStockDataCache(Base):
 
     __tablename__ = 'extended_stock_data_cache'
 
-    id = Column(Integer, primary_key=True, index=True)
-    stock_id = Column(Integer, ForeignKey('stocks.id'), nullable=False, unique=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id'), nullable=False, unique=True
+    )
 
     # Cached data as JSON
-    extended_data = Column(JSON, nullable=True)  # Complete extended data from yfinance
-    dividends_splits_data = Column(JSON, nullable=True)  # Historical dividends and splits
-    calendar_data = Column(JSON, nullable=True)  # Earnings calendar data
-    analyst_data = Column(JSON, nullable=True)  # Analyst recommendations and estimates
-    holders_data = Column(JSON, nullable=True)  # Institutional and mutual fund holders
+    extended_data: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )  # Complete extended data from yfinance
+    dividends_splits_data: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )  # Historical dividends and splits
+    calendar_data: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )  # Earnings calendar data
+    analyst_data: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )  # Analyst recommendations and estimates
+    holders_data: Mapped[dict | None] = mapped_column(
+        JSON, nullable=True
+    )  # Institutional and mutual fund holders
 
     # Cache metadata
-    cache_type = Column(String, default='extended')  # Type of cached data
-    last_updated = Column(DateTime, default=datetime.utcnow)
-    expires_at = Column(DateTime, nullable=False)  # When cache expires
-    fetch_success = Column(Boolean, default=True)  # Whether last fetch was successful
-    error_message = Column(Text, nullable=True)  # Error message if fetch failed
+    cache_type: Mapped[str] = mapped_column(String, default='extended')  # Type of cached data
+    last_updated: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)  # When cache expires
+    fetch_success: Mapped[bool] = mapped_column(
+        Boolean, default=True
+    )  # Whether last fetch was successful
+    error_message: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )  # Error message if fetch failed
 
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     stock = relationship('Stock', back_populates='extended_cache')

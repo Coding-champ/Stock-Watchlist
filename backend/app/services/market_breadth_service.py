@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Dict, Any, List, Optional
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, desc
+from sqlalchemy import select, and_, desc
 import logging
 import pandas as pd
 
@@ -35,10 +35,13 @@ class MarketBreadthService:
 
     def _get_recent_closes(self, stock_id: int, limit: int) -> List[StockPriceData]:
         return (
-            self.db.query(StockPriceData)
-            .filter(StockPriceData.stock_id == stock_id)
-            .order_by(desc(StockPriceData.date))
-            .limit(limit)
+            self.db.execute(
+                select(StockPriceData)
+                .where(StockPriceData.stock_id == stock_id)
+                .order_by(desc(StockPriceData.date))
+                .limit(limit)
+            )
+            .scalars()
             .all()
         )
 
@@ -46,10 +49,13 @@ class MarketBreadthService:
         self, stock_id: int, end_date: date, limit: int
     ) -> List[StockPriceData]:
         return (
-            self.db.query(StockPriceData)
-            .filter(and_(StockPriceData.stock_id == stock_id, StockPriceData.date <= end_date))
-            .order_by(desc(StockPriceData.date))
-            .limit(limit)
+            self.db.execute(
+                select(StockPriceData)
+                .where(and_(StockPriceData.stock_id == stock_id, StockPriceData.date <= end_date))
+                .order_by(desc(StockPriceData.date))
+                .limit(limit)
+            )
+            .scalars()
             .all()
         )
 
@@ -93,28 +99,34 @@ class MarketBreadthService:
             else:
                 # SMA200 breadth: compare latest close to SMA200 (using available closes up to latest date)
                 latest = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        and_(
-                            StockPriceData.stock_id == sid,
-                            StockPriceData.date <= target_date,
+                    self.db.execute(
+                        select(StockPriceData)
+                        .where(
+                            and_(
+                                StockPriceData.stock_id == sid,
+                                StockPriceData.date <= target_date,
+                            )
                         )
+                        .order_by(desc(StockPriceData.date))
                     )
-                    .order_by(desc(StockPriceData.date))
+                    .scalars()
                     .first()
                 )
                 if not latest:
                     continue
                 closes = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        and_(
-                            StockPriceData.stock_id == sid,
-                            StockPriceData.date <= latest.date,
+                    self.db.execute(
+                        select(StockPriceData)
+                        .where(
+                            and_(
+                                StockPriceData.stock_id == sid,
+                                StockPriceData.date <= latest.date,
+                            )
                         )
+                        .order_by(desc(StockPriceData.date))
+                        .limit(200)
                     )
-                    .order_by(desc(StockPriceData.date))
-                    .limit(200)
+                    .scalars()
                     .all()
                 )
                 if len(closes) < 5:
@@ -162,29 +174,35 @@ class MarketBreadthService:
         considered = 0
         for sid in stock_ids:
             latest = (
-                self.db.query(StockPriceData)
-                .filter(
-                    and_(
-                        StockPriceData.stock_id == sid,
-                        StockPriceData.date <= target_date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        and_(
+                            StockPriceData.stock_id == sid,
+                            StockPriceData.date <= target_date,
+                        )
                     )
+                    .order_by(desc(StockPriceData.date))
                 )
-                .order_by(desc(StockPriceData.date))
+                .scalars()
                 .first()
             )
             if not latest:
                 continue
             # Last ~252 trading days for 52w range
             window = (
-                self.db.query(StockPriceData)
-                .filter(
-                    and_(
-                        StockPriceData.stock_id == sid,
-                        StockPriceData.date <= latest.date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        and_(
+                            StockPriceData.stock_id == sid,
+                            StockPriceData.date <= latest.date,
+                        )
                     )
+                    .order_by(desc(StockPriceData.date))
+                    .limit(252)
                 )
-                .order_by(desc(StockPriceData.date))
-                .limit(252)
+                .scalars()
                 .all()
             )
             if len(window) < 30:  # need minimum data
@@ -235,15 +253,18 @@ class MarketBreadthService:
         series_map: Dict[int, pd.DataFrame] = {}
         for sid in stock_ids:
             rows = (
-                self.db.query(StockPriceData)
-                .filter(
-                    and_(
-                        StockPriceData.stock_id == sid,
-                        StockPriceData.date >= start_date,
-                        StockPriceData.date <= end_date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        and_(
+                            StockPriceData.stock_id == sid,
+                            StockPriceData.date >= start_date,
+                            StockPriceData.date <= end_date,
+                        )
                     )
+                    .order_by(StockPriceData.date)
                 )
-                .order_by(StockPriceData.date)
+                .scalars()
                 .all()
             )
             if mode == 'classic':

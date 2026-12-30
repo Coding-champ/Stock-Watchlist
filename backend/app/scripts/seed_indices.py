@@ -15,6 +15,7 @@ from backend.app.services.market_data.orchestrator import get_market_data_orches
 project_root = Path(__file__).parent.parent.parent.parent
 sys.path.insert(0, str(project_root))
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.app.database import SessionLocal
 from backend.app.services.index_service import IndexService
@@ -319,7 +320,7 @@ def create_missing_stocks(db: Session, csv_mappings: dict):
     # Check which stocks already exist
     existing_tickers = set()
     for ticker in all_tickers:
-        stock = db.query(Stock).filter(Stock.ticker_symbol == ticker).first()
+        stock = db.execute(select(Stock).where(Stock.ticker_symbol == ticker)).scalars().first()
         if stock:
             existing_tickers.add(ticker)
 

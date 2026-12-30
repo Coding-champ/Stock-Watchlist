@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -47,11 +47,11 @@ def test_updating_fundamental_record_preserves_values_missing_from_provider():
 
 def test_needs_refresh_when_latest_income_metrics_are_missing():
     latest = SimpleNamespace(
-        updated_at=datetime.utcnow(),
+        updated_at=datetime.now(timezone.utc),
         revenue=None,
         ebitda=None,
     )
     db = Mock()
-    db.query.return_value.filter.return_value.order_by.return_value.first.return_value = latest
+    db.execute.return_value.scalars.return_value.first.return_value = latest
 
     assert FundamentalDataService(db).needs_refresh(stock_id=1) is True

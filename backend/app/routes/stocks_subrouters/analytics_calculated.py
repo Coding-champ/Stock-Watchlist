@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional, Dict, Any
 from backend.app.routes.stocks_subrouters.common import (
@@ -96,7 +97,7 @@ def get_stock_with_calculated_metrics(
     """
     from backend.app.services import calculated_metrics_service
 
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 
@@ -105,18 +106,22 @@ def get_stock_with_calculated_metrics(
     if watchlist_id:
         # Use provided watchlist_id
         watchlist_entry = (
-            db.query(StockInWatchlistModel)
-            .filter(
-                StockInWatchlistModel.watchlist_id == watchlist_id,
-                StockInWatchlistModel.stock_id == stock_id,
+            db.execute(
+                select(StockInWatchlistModel).where(
+                    StockInWatchlistModel.watchlist_id == watchlist_id,
+                    StockInWatchlistModel.stock_id == stock_id,
+                )
             )
+            .scalars()
             .first()
         )
     else:
         # Fallback: use first watchlist where stock is present
         watchlist_entry = (
-            db.query(StockInWatchlistModel)
-            .filter(StockInWatchlistModel.stock_id == stock_id)
+            db.execute(
+                select(StockInWatchlistModel).where(StockInWatchlistModel.stock_id == stock_id)
+            )
+            .scalars()
             .first()
         )
 
@@ -241,8 +246,12 @@ def get_stock_with_calculated_metrics(
         if not ir_website:
             try:
                 cache_entry = (
-                    db.query(ExtendedStockDataCacheModel)
-                    .filter(ExtendedStockDataCacheModel.stock_id == stock_id)
+                    db.execute(
+                        select(ExtendedStockDataCacheModel).where(
+                            ExtendedStockDataCacheModel.stock_id == stock_id
+                        )
+                    )
+                    .scalars()
                     .first()
                 )
                 if cache_entry and cache_entry.extended_data:

@@ -1,5 +1,5 @@
+from datetime import date, datetime, timezone
 from sqlalchemy import (
-    Column,
     Integer,
     String,
     Float,
@@ -9,8 +9,7 @@ from sqlalchemy import (
     Date,
     Index,
 )
-from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.database import Base
 
 
@@ -19,22 +18,32 @@ class MarketIndex(Base):
 
     __tablename__ = 'market_indices'
 
-    id = Column(Integer, primary_key=True, index=True)
-    ticker_symbol = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    ticker_symbol: Mapped[str] = mapped_column(
         String, nullable=False, unique=True, index=True
     )  # e.g., "^GSPC", "^DJI", "^GDAXI"
-    name = Column(String, nullable=False)  # e.g., "S&P 500", "DAX 40"
-    region = Column(String, nullable=True)  # e.g., "US", "Germany", "Global"
-    index_type = Column(String, nullable=True)  # e.g., "broad_market", "sector", "style"
-    calculation_method = Column(
+    name: Mapped[str] = mapped_column(String, nullable=False)  # e.g., "S&P 500", "DAX 40"
+    region: Mapped[str | None] = mapped_column(
+        String, nullable=True
+    )  # e.g., "US", "Germany", "Global"
+    index_type: Mapped[str | None] = mapped_column(
+        String, nullable=True
+    )  # e.g., "broad_market", "sector", "style"
+    calculation_method: Mapped[str | None] = mapped_column(
         String, nullable=True
     )  # e.g., "market_cap_weighted", "price_weighted"
-    benchmark_index = Column(
+    benchmark_index: Mapped[str | None] = mapped_column(
         String, nullable=True
     )  # Parent index (e.g., "^GSPC" for sector indices)
-    description = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     constituents = relationship(
@@ -51,15 +60,29 @@ class IndexConstituent(Base):
         Index('idx_index_date_added', 'index_id', 'date_added'),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    index_id = Column(Integer, ForeignKey('market_indices.id', ondelete='CASCADE'), nullable=False)
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False)
-    weight = Column(Float, nullable=True)  # Percentage weight in index (if applicable)
-    status = Column(String, nullable=False, default='active')  # 'active', 'inactive'
-    date_added = Column(Date, nullable=False)
-    date_removed = Column(Date, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    index_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('market_indices.id', ondelete='CASCADE'), nullable=False
+    )
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False
+    )
+    weight: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )  # Percentage weight in index (if applicable)
+    status: Mapped[str] = mapped_column(
+        String, nullable=False, default='active'
+    )  # 'active', 'inactive'
+    date_added: Mapped[date] = mapped_column(Date, nullable=False)
+    date_removed: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     index = relationship('MarketIndex', back_populates='constituents')

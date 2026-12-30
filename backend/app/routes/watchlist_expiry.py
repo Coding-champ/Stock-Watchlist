@@ -3,6 +3,7 @@ from typing import List, Optional, Dict, Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.database import get_db
@@ -24,22 +25,26 @@ class ExpiryResolution(BaseModel):
 def _materialize_due_notifications(db: Session) -> None:
     now = datetime.now(timezone.utc)
     watchlists = (
-        db.query(Watchlist)
-        .filter(
-            Watchlist.expiry_enabled.is_(True),
-            Watchlist.expiry_date.isnot(None),
-            Watchlist.expiry_date <= now,
+        db.execute(
+            select(Watchlist).where(
+                Watchlist.expiry_enabled.is_(True),
+                Watchlist.expiry_date.isnot(None),
+                Watchlist.expiry_date <= now,
+            )
         )
+        .scalars()
         .all()
     )
     for watchlist in watchlists:
         exists = (
-            db.query(WatchlistExpiryNotification)
-            .filter(
-                WatchlistExpiryNotification.target_type == 'watchlist',
-                WatchlistExpiryNotification.watchlist_id == watchlist.id,
-                WatchlistExpiryNotification.status == 'pending',
+            db.execute(
+                select(WatchlistExpiryNotification).where(
+                    WatchlistExpiryNotification.target_type == 'watchlist',
+                    WatchlistExpiryNotification.watchlist_id == watchlist.id,
+                    WatchlistExpiryNotification.status == 'pending',
+                )
             )
+            .scalars()
             .first()
         )
         if not exists:
@@ -52,22 +57,26 @@ def _materialize_due_notifications(db: Session) -> None:
             )
 
     entries = (
-        db.query(StockInWatchlist)
-        .filter(
-            StockInWatchlist.expiry_enabled.is_(True),
-            StockInWatchlist.expiry_date.isnot(None),
-            StockInWatchlist.expiry_date <= now,
+        db.execute(
+            select(StockInWatchlist).where(
+                StockInWatchlist.expiry_enabled.is_(True),
+                StockInWatchlist.expiry_date.isnot(None),
+                StockInWatchlist.expiry_date <= now,
+            )
         )
+        .scalars()
         .all()
     )
     for entry in entries:
         exists = (
-            db.query(WatchlistExpiryNotification)
-            .filter(
-                WatchlistExpiryNotification.target_type == 'stock',
-                WatchlistExpiryNotification.stock_watchlist_id == entry.id,
-                WatchlistExpiryNotification.status == 'pending',
+            db.execute(
+                select(WatchlistExpiryNotification).where(
+                    WatchlistExpiryNotification.target_type == 'stock',
+                    WatchlistExpiryNotification.stock_watchlist_id == entry.id,
+                    WatchlistExpiryNotification.status == 'pending',
+                )
             )
+            .scalars()
             .first()
         )
         if not exists:
@@ -107,13 +116,13 @@ def get_expiry_notifications(
     db: Session = Depends(get_db),
 ):
     _materialize_due_notifications(db)
-    query = db.query(WatchlistExpiryNotification).options(
+    query = select(WatchlistExpiryNotification).options(
         joinedload(WatchlistExpiryNotification.watchlist),
         joinedload(WatchlistExpiryNotification.stock),
     )
     if not include_resolved:
-        query = query.filter(WatchlistExpiryNotification.status == 'pending')
-    notifications = query.order_by(WatchlistExpiryNotification.due_at).all()
+        query = query.where(WatchlistExpiryNotification.status == 'pending')
+    notifications = db.execute(query.order_by(WatchlistExpiryNotification.due_at)).scalars().all()
     return [_notification_payload(item) for item in notifications]
 
 
@@ -127,13 +136,16 @@ def resolve_expiry_notification(
     db: Session = Depends(get_db),
 ):
     notification = (
-        db.query(WatchlistExpiryNotification)
-        .options(
-            joinedload(WatchlistExpiryNotification.watchlist),
-            joinedload(WatchlistExpiryNotification.stock),
-            joinedload(WatchlistExpiryNotification.stock_watchlist),
+        db.execute(
+            select(WatchlistExpiryNotification)
+            .options(
+                joinedload(WatchlistExpiryNotification.watchlist),
+                joinedload(WatchlistExpiryNotification.stock),
+                joinedload(WatchlistExpiryNotification.stock_watchlist),
+            )
+            .where(WatchlistExpiryNotification.id == notification_id)
         )
-        .filter(WatchlistExpiryNotification.id == notification_id)
+        .scalars()
         .first()
     )
     if not notification:

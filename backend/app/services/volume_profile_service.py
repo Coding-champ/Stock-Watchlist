@@ -10,6 +10,7 @@ Calculates volume distribution across price levels to identify:
 import logging
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, date, timedelta
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 import pandas as pd
 import numpy as np
@@ -82,13 +83,16 @@ class VolumeProfileService:
 
         # Get historical price data
         price_data = (
-            self.db.query(StockPriceDataModel)
-            .filter(
-                StockPriceDataModel.stock_id == stock_id,
-                StockPriceDataModel.date >= start_date,
-                StockPriceDataModel.date <= end_date,
+            self.db.execute(
+                select(StockPriceDataModel)
+                .where(
+                    StockPriceDataModel.stock_id == stock_id,
+                    StockPriceDataModel.date >= start_date,
+                    StockPriceDataModel.date <= end_date,
+                )
+                .order_by(StockPriceDataModel.date)
             )
-            .order_by(StockPriceDataModel.date)
+            .scalars()
             .all()
         )
 

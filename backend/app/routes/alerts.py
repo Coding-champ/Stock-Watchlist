@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from backend.app import schemas
@@ -18,22 +19,22 @@ def get_alerts(
     db: Session = Depends(get_db),
 ):
     """Get alerts with optional filtering"""
-    query = db.query(AlertModel)
+    query = select(AlertModel)
 
     if stock_id is not None:
-        query = query.filter(AlertModel.stock_id == stock_id)
+        query = query.where(AlertModel.stock_id == stock_id)
 
     if is_active is not None:
-        query = query.filter(AlertModel.is_active == is_active)
+        query = query.where(AlertModel.is_active == is_active)
 
-    alerts = query.offset(skip).limit(limit).all()
+    alerts = db.execute(query.offset(skip).limit(limit)).scalars().all()
     return alerts
 
 
 @router.get('/{alert_id}', response_model=schemas.Alert)
 def get_alert(alert_id: int, db: Session = Depends(get_db)):
     """Get a specific alert"""
-    alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()
+    alert = db.execute(select(AlertModel).where(AlertModel.id == alert_id)).scalars().first()
     if not alert:
         raise HTTPException(status_code=404, detail='Alert not found')
     return alert
@@ -47,7 +48,11 @@ def create_alert(alert: schemas.AlertCreate, db: Session = Depends(get_db)):
     # Convert stock_symbol to stock_id if needed
     stock_id = alert.stock_id
     if stock_id is None and alert.stock_symbol:
-        stock = db.query(Stock).filter(Stock.ticker_symbol == alert.stock_symbol).first()
+        stock = (
+            db.execute(select(Stock).where(Stock.ticker_symbol == alert.stock_symbol))
+            .scalars()
+            .first()
+        )
         if not stock:
             raise HTTPException(
                 status_code=404,
@@ -90,7 +95,7 @@ def create_alert(alert: schemas.AlertCreate, db: Session = Depends(get_db)):
 @router.put('/{alert_id}', response_model=schemas.Alert)
 def update_alert(alert_id: int, alert: schemas.AlertUpdate, db: Session = Depends(get_db)):
     """Update an alert"""
-    db_alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()
+    db_alert = db.execute(select(AlertModel).where(AlertModel.id == alert_id)).scalars().first()
     if not db_alert:
         raise HTTPException(status_code=404, detail='Alert not found')
 
@@ -106,7 +111,7 @@ def update_alert(alert_id: int, alert: schemas.AlertUpdate, db: Session = Depend
 @router.delete('/{alert_id}', status_code=204)
 def delete_alert(alert_id: int, db: Session = Depends(get_db)):
     """Delete an alert"""
-    db_alert = db.query(AlertModel).filter(AlertModel.id == alert_id).first()
+    db_alert = db.execute(select(AlertModel).where(AlertModel.id == alert_id)).scalars().first()
     if not db_alert:
         raise HTTPException(status_code=404, detail='Alert not found')
 

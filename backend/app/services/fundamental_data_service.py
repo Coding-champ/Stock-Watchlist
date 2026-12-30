@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import datetime, date, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from sqlalchemy.orm import Session
-from sqlalchemy import and_, desc
+from sqlalchemy import select, and_, desc
 import logging
 
 from backend.app.models import StockFundamentalData
@@ -33,9 +33,12 @@ class FundamentalDataService:
     def needs_refresh(self, stock_id: int, max_age: timedelta = timedelta(days=7)) -> bool:
         """Return whether stored fundamentals are missing or older than max_age."""
         latest = (
-            self.db.query(StockFundamentalData)
-            .filter(StockFundamentalData.stock_id == stock_id)
-            .order_by(desc(StockFundamentalData.updated_at))
+            self.db.execute(
+                select(StockFundamentalData)
+                .where(StockFundamentalData.stock_id == stock_id)
+                .order_by(desc(StockFundamentalData.updated_at))
+            )
+            .scalars()
             .first()
         )
         if latest is None or latest.updated_at is None:
@@ -156,13 +159,15 @@ class FundamentalDataService:
 
                     # Check if record already exists
                     existing = (
-                        self.db.query(StockFundamentalData)
-                        .filter(
-                            and_(
-                                StockFundamentalData.stock_id == stock_id,
-                                StockFundamentalData.period == period_str,
+                        self.db.execute(
+                            select(StockFundamentalData).where(
+                                and_(
+                                    StockFundamentalData.stock_id == stock_id,
+                                    StockFundamentalData.period == period_str,
+                                )
                             )
                         )
+                        .scalars()
                         .first()
                     )
 
@@ -353,15 +358,15 @@ class FundamentalDataService:
         """
         try:
             query = (
-                self.db.query(StockFundamentalData)
-                .filter(StockFundamentalData.stock_id == stock_id)
+                select(StockFundamentalData)
+                .where(StockFundamentalData.stock_id == stock_id)
                 .order_by(desc(StockFundamentalData.period_end_date))
             )
 
             if periods:
                 query = query.limit(periods)
 
-            return query.all()
+            return self.db.execute(query).scalars().all()
 
         except Exception as e:
             logger.error(f'Error retrieving fundamental data: {e}')
@@ -379,9 +384,12 @@ class FundamentalDataService:
         """
         try:
             return (
-                self.db.query(StockFundamentalData)
-                .filter(StockFundamentalData.stock_id == stock_id)
-                .order_by(desc(StockFundamentalData.period_end_date))
+                self.db.execute(
+                    select(StockFundamentalData)
+                    .where(StockFundamentalData.stock_id == stock_id)
+                    .order_by(desc(StockFundamentalData.period_end_date))
+                )
+                .scalars()
                 .first()
             )
 

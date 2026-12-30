@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Dict, Optional
 
-from sqlalchemy import desc, or_
+from sqlalchemy import select, desc, or_
 from sqlalchemy.orm import Session, joinedload
 
 from backend.app.models import (
@@ -36,8 +36,12 @@ class PortfolioService:
         if not normalized:
             raise ValueError('Identifier darf nicht leer sein.')
         stock = (
-            self.db.query(Stock)
-            .filter(or_(Stock.ticker_symbol == normalized, Stock.isin == normalized))
+            self.db.execute(
+                select(Stock).where(
+                    or_(Stock.ticker_symbol == normalized, Stock.isin == normalized)
+                )
+            )
+            .scalars()
             .first()
         )
         if stock:
@@ -62,9 +66,12 @@ class PortfolioService:
 
     def _latest_price(self, stock_id: int) -> Optional[StockPriceData]:
         return (
-            self.db.query(StockPriceData)
-            .filter(StockPriceData.stock_id == stock_id)
-            .order_by(desc(StockPriceData.date))
+            self.db.execute(
+                select(StockPriceData)
+                .where(StockPriceData.stock_id == stock_id)
+                .order_by(desc(StockPriceData.date))
+            )
+            .scalars()
             .first()
         )
 
@@ -100,10 +107,13 @@ class PortfolioService:
     def get_portfolio(self) -> Dict:
         portfolio = self.get_default_portfolio()
         holdings = (
-            self.db.query(Holding)
-            .options(joinedload(Holding.stock))
-            .filter(Holding.portfolio_id == portfolio.id)
-            .order_by(Holding.id)
+            self.db.execute(
+                select(Holding)
+                .options(joinedload(Holding.stock))
+                .where(Holding.portfolio_id == portfolio.id)
+                .order_by(Holding.id)
+            )
+            .scalars()
             .all()
         )
         items = [self._holding_dict(holding) for holding in holdings]
@@ -129,8 +139,12 @@ class PortfolioService:
         portfolio = self.get_default_portfolio()
         stock = self._resolve_stock(identifier)
         holding = (
-            self.db.query(Holding)
-            .filter(Holding.portfolio_id == portfolio.id, Holding.stock_id == stock.id)
+            self.db.execute(
+                select(Holding).where(
+                    Holding.portfolio_id == portfolio.id, Holding.stock_id == stock.id
+                )
+            )
+            .scalars()
             .first()
         )
         if holding:
@@ -159,8 +173,12 @@ class PortfolioService:
     ) -> Holding:
         portfolio = self.get_default_portfolio()
         holding = (
-            self.db.query(Holding)
-            .filter(Holding.id == holding_id, Holding.portfolio_id == portfolio.id)
+            self.db.execute(
+                select(Holding).where(
+                    Holding.id == holding_id, Holding.portfolio_id == portfolio.id
+                )
+            )
+            .scalars()
             .first()
         )
         if not holding:
@@ -180,8 +198,12 @@ class PortfolioService:
     def delete_holding(self, holding_id: int) -> None:
         portfolio = self.get_default_portfolio()
         holding = (
-            self.db.query(Holding)
-            .filter(Holding.id == holding_id, Holding.portfolio_id == portfolio.id)
+            self.db.execute(
+                select(Holding).where(
+                    Holding.id == holding_id, Holding.portfolio_id == portfolio.id
+                )
+            )
+            .scalars()
             .first()
         )
         if not holding:

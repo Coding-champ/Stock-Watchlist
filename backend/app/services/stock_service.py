@@ -3,8 +3,8 @@ Stock Service
 Handles CRUD operations for stocks with the new n:m watchlist relationship
 """
 
+from sqlalchemy import select, and_, update, func
 from sqlalchemy.orm import Session, joinedload
-from sqlalchemy import and_
 from typing import Optional, List, Dict, Any
 from datetime import datetime
 import logging
@@ -211,7 +211,11 @@ class StockService:
             Created Stock object
         """
         # Check if stock already exists
-        existing = self.db.query(Stock).filter(Stock.ticker_symbol == ticker_symbol).first()
+        existing = (
+            self.db.execute(select(Stock).where(Stock.ticker_symbol == ticker_symbol))
+            .scalars()
+            .first()
+        )
         if existing:
             logger.warning(f'Stock {ticker_symbol} already exists')
             return existing
@@ -265,12 +269,20 @@ class StockService:
         """
         try:
             # Check if watchlist exists
-            watchlist = self.db.query(Watchlist).filter(Watchlist.id == watchlist_id).first()
+            watchlist = (
+                self.db.execute(select(Watchlist).where(Watchlist.id == watchlist_id))
+                .scalars()
+                .first()
+            )
             if not watchlist:
                 return {'success': False, 'error': 'Watchlist not found'}
 
             # Get or create stock
-            stock = self.db.query(Stock).filter(Stock.ticker_symbol == ticker_symbol).first()
+            stock = (
+                self.db.execute(select(Stock).where(Stock.ticker_symbol == ticker_symbol))
+                .scalars()
+                .first()
+            )
 
             if not stock:
                 # Fetch stock info from yfinance
@@ -322,13 +334,15 @@ class StockService:
 
             # Check if stock is already in this watchlist
             existing_entry = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.stock_id == stock.id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.stock_id == stock.id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -341,11 +355,11 @@ class StockService:
                 }
 
             # Get max position in watchlist
-            max_position = (
-                self.db.query(StockInWatchlist)
-                .filter(StockInWatchlist.watchlist_id == watchlist_id)
-                .count()
-            )
+            max_position = self.db.execute(
+                select(func.count(StockInWatchlist.id)).where(
+                    StockInWatchlist.watchlist_id == watchlist_id
+                )
+            ).scalar()
 
             # Create watchlist entry
             watchlist_entry = StockInWatchlist(
@@ -390,13 +404,16 @@ class StockService:
         try:
             # Query with join
             entries = (
-                self.db.query(StockInWatchlist)
-                .filter(StockInWatchlist.watchlist_id == watchlist_id)
-                .options(
-                    joinedload(StockInWatchlist.stock),
-                    joinedload(StockInWatchlist.watchlist),
+                self.db.execute(
+                    select(StockInWatchlist)
+                    .where(StockInWatchlist.watchlist_id == watchlist_id)
+                    .options(
+                        joinedload(StockInWatchlist.stock),
+                        joinedload(StockInWatchlist.watchlist),
+                    )
+                    .order_by(StockInWatchlist.position)
                 )
-                .order_by(StockInWatchlist.position)
+                .scalars()
                 .all()
             )
 
@@ -450,7 +467,7 @@ class StockService:
             Updated stock or None
         """
         try:
-            stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+            stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
             if not stock:
                 return None
 
@@ -492,13 +509,15 @@ class StockService:
         """
         try:
             entry = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.stock_id == stock_id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.stock_id == stock_id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -539,13 +558,15 @@ class StockService:
         """
         try:
             entry = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.stock_id == stock_id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.stock_id == stock_id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -557,22 +578,30 @@ class StockService:
             # Update positions of other stocks
             if new_position < old_position:
                 # Moving up - shift others down
-                self.db.query(StockInWatchlist).filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.position >= new_position,
-                        StockInWatchlist.position < old_position,
+                self.db.execute(
+                    update(StockInWatchlist)
+                    .where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.position >= new_position,
+                            StockInWatchlist.position < old_position,
+                        )
                     )
-                ).update({StockInWatchlist.position: StockInWatchlist.position + 1})
+                    .values({StockInWatchlist.position: StockInWatchlist.position + 1})
+                )
             elif new_position > old_position:
                 # Moving down - shift others up
-                self.db.query(StockInWatchlist).filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.position > old_position,
-                        StockInWatchlist.position <= new_position,
+                self.db.execute(
+                    update(StockInWatchlist)
+                    .where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.position > old_position,
+                            StockInWatchlist.position <= new_position,
+                        )
                     )
-                ).update({StockInWatchlist.position: StockInWatchlist.position - 1})
+                    .values({StockInWatchlist.position: StockInWatchlist.position - 1})
+                )
 
             # Update target position
             entry.position = new_position
@@ -607,13 +636,15 @@ class StockService:
         try:
             # Get source entry
             source_entry = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == source_watchlist_id,
-                        StockInWatchlist.stock_id == stock_id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == source_watchlist_id,
+                            StockInWatchlist.stock_id == stock_id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -622,13 +653,15 @@ class StockService:
 
             # Check if already in target
             existing = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == target_watchlist_id,
-                        StockInWatchlist.stock_id == stock_id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == target_watchlist_id,
+                            StockInWatchlist.stock_id == stock_id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -640,11 +673,11 @@ class StockService:
 
             # Determine position
             if position is None:
-                position = (
-                    self.db.query(StockInWatchlist)
-                    .filter(StockInWatchlist.watchlist_id == target_watchlist_id)
-                    .count()
-                )
+                position = self.db.execute(
+                    select(func.count(StockInWatchlist.id)).where(
+                        StockInWatchlist.watchlist_id == target_watchlist_id
+                    )
+                ).scalar()
 
             # Create new entry
             new_entry = StockInWatchlist(
@@ -679,13 +712,15 @@ class StockService:
         """
         try:
             entry = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.stock_id == stock_id,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.stock_id == stock_id,
+                        )
                     )
                 )
+                .scalars()
                 .first()
             )
 
@@ -696,13 +731,15 @@ class StockService:
 
             # Re-index remaining stocks
             remaining = (
-                self.db.query(StockInWatchlist)
-                .filter(
-                    and_(
-                        StockInWatchlist.watchlist_id == watchlist_id,
-                        StockInWatchlist.position > entry.position,
+                self.db.execute(
+                    select(StockInWatchlist).where(
+                        and_(
+                            StockInWatchlist.watchlist_id == watchlist_id,
+                            StockInWatchlist.position > entry.position,
+                        )
                     )
                 )
+                .scalars()
                 .all()
             )
 
@@ -729,7 +766,7 @@ class StockService:
             True if successful
         """
         try:
-            stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+            stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
             if not stock:
                 return False
 

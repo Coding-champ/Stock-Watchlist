@@ -1,5 +1,10 @@
 # Change Log
 
+### 2026-12-30 (Backend-Modernisierung: SQLAlchemy 2.0 Stil)
+
+- **SQLAlchemy 2.0 Query-Stil**: `db.query(...)` durch `select()` ersetzt in allen 39 Backend-Dateien (Services, Router, Seed-Skript); `declarative_base()` durch `DeclarativeBase` aus `sqlalchemy.orm` ersetzt; `Column(...)` durch `Mapped[...]`/`mapped_column` in allen 7 Datenmodellen ersetzt.
+- **Zeitzonenbewusste UTC-Timestamps**: Alle `default=datetime.utcnow` / `onupdate=datetime.utcnow` in den Modellen durch `datetime.now(timezone.utc)` ersetzt.
+
 ### 2026-12-28 (Backend-Zuverlässigkeit: N+1, verschluckte Exceptions, Deprecations)
 
 - **N+1-Abfragen beseitigt**: `admin._asset_item`/`list_admin_assets` lädt Preis-Stats in einer aggregierten Batch-Query; `crud_read.get_stocks` und `search_stocks_db` laden letzte Kursdaten, `ExtendedStockDataCache` und Watchlist-Zuordnungen batched

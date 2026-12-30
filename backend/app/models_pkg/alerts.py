@@ -1,5 +1,5 @@
+from datetime import datetime, timezone
 from sqlalchemy import (
-    Column,
     Integer,
     String,
     Float,
@@ -10,8 +10,7 @@ from sqlalchemy import (
     JSON,
     Index,
 )
-from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.database import Base
 
 
@@ -24,28 +23,40 @@ class Alert(Base):
         Index('idx_stock_active', 'stock_id', 'is_active'),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    stock_id = Column(Integer, ForeignKey('stocks.id'), nullable=False, index=True)
-    alert_type = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id'), nullable=False, index=True
+    )
+    alert_type: Mapped[str] = mapped_column(
         String, nullable=False
     )  # 'price', 'pe_ratio', 'rsi', 'volatility', 'price_change_percent', 'ma_cross', 'volume_spike', 'earnings', 'composite'
-    condition = Column(
+    condition: Mapped[str] = mapped_column(
         String, nullable=False
     )  # 'above', 'below', 'equals', 'cross_above', 'cross_below', 'before'
-    threshold_value = Column(Float, nullable=False)
-    timeframe_days = Column(
+    threshold_value: Mapped[float] = mapped_column(Float, nullable=False)
+    timeframe_days: Mapped[int | None] = mapped_column(
         Integer, nullable=True
     )  # For percentage changes (e.g., 1 day, 7 days) or earnings days before
-    composite_conditions = Column(
+    composite_conditions: Mapped[list | None] = mapped_column(
         JSON, nullable=True
     )  # For composite alerts: [{"type": "rsi", "condition": "below", "value": 30}, ...]
-    is_active = Column(Boolean, default=True)
-    last_triggered = Column(DateTime, nullable=True)  # When alert was last triggered
-    trigger_count = Column(Integer, default=0)  # How many times triggered
-    expiry_date = Column(DateTime, nullable=True)  # Optional expiry date for auto-cleanup
-    notes = Column(Text, nullable=True)  # Optional user notes
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    last_triggered: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )  # When alert was last triggered
+    trigger_count: Mapped[int] = mapped_column(Integer, default=0)  # How many times triggered
+    expiry_date: Mapped[datetime | None] = mapped_column(
+        DateTime, nullable=True
+    )  # Optional expiry date for auto-cleanup
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)  # Optional user notes
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     stock = relationship('Stock', back_populates='alerts')

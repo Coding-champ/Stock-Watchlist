@@ -14,7 +14,7 @@ function WatchlistExpiryNotifications({ onResolved }) {
     queryFn: ({ signal }) => apiJson('/watchlist-expiry/notifications', { signal }),
 
     staleTime: 30 * 1000,
-    refetchInterval: 60 * 1000,
+    refetchInterval: 60 * 60 * 1000, // 60 Min
     refetchOnWindowFocus: false,
   });
 

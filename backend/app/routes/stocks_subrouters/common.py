@@ -3,7 +3,7 @@ from typing import Dict, List, Optional
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
@@ -35,21 +35,23 @@ def _get_latest_stock_data_batch(
         return {}
 
     latest_dates_sq = (
-        db.query(
+        select(
             StockPriceData.stock_id,
             func.max(StockPriceData.date).label('max_date'),
         )
-        .filter(StockPriceData.stock_id.in_(unique_ids))
+        .where(StockPriceData.stock_id.in_(unique_ids))
         .group_by(StockPriceData.stock_id)
         .subquery()
     )
     latest_prices = (
-        db.query(StockPriceData)
-        .join(
-            latest_dates_sq,
-            (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
-            & (StockPriceData.date == latest_dates_sq.c.max_date),
+        db.execute(
+            select(StockPriceData).join(
+                latest_dates_sq,
+                (StockPriceData.stock_id == latest_dates_sq.c.stock_id)
+                & (StockPriceData.date == latest_dates_sq.c.max_date),
+            )
         )
+        .scalars()
         .all()
     )
     if not latest_prices:
@@ -58,8 +60,12 @@ def _get_latest_stock_data_batch(
     if cache_map is None:
         price_stock_ids = [price.stock_id for price in latest_prices]
         cache_entries = (
-            db.query(ExtendedStockDataCache)
-            .filter(ExtendedStockDataCache.stock_id.in_(price_stock_ids))
+            db.execute(
+                select(ExtendedStockDataCache).where(
+                    ExtendedStockDataCache.stock_id.in_(price_stock_ids)
+                )
+            )
+            .scalars()
             .all()
         )
         cache_map = {entry.stock_id: entry for entry in cache_entries}

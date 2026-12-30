@@ -5,6 +5,7 @@ Implements intelligent caching with configurable expiration times
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any, Tuple
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock as StockModel, ExtendedStockDataCache
@@ -43,7 +44,11 @@ class StockDataCacheService:
         """
         try:
             # Resolve stock and existing cache entry
-            stock = self.db.query(StockModel).filter(StockModel.id == stock_id).first()
+            stock = (
+                self.db.execute(select(StockModel).where(StockModel.id == stock_id))
+                .scalars()
+                .first()
+            )
             if not stock:
                 logger.debug(f'Stock not found (id={stock_id}) when fetching cached extended data')
                 return None, False
@@ -55,8 +60,10 @@ class StockDataCacheService:
 
         # After successfully resolving the stock, continue with cache lookup
         cache_entry = (
-            self.db.query(ExtendedStockDataCache)
-            .filter(ExtendedStockDataCache.stock_id == stock_id)
+            self.db.execute(
+                select(ExtendedStockDataCache).where(ExtendedStockDataCache.stock_id == stock_id)
+            )
+            .scalars()
             .first()
         )
 
@@ -66,8 +73,11 @@ class StockDataCacheService:
         if cache_entry and not force_refresh:
             try:
                 expires_at = cache_entry.expires_at
-                if expires_at and expires_at > now:
-                    logger.debug(f'Cache hit for stock_id={stock_id}')
+                if expires_at:
+                    if expires_at.tzinfo is None:
+                        expires_at = expires_at.replace(tzinfo=timezone.utc)
+                    if expires_at > now:
+                        logger.debug(f'Cache hit for stock_id={stock_id}')
                     # Return a plain dict
                     return {
                         'extended_data': cache_entry.extended_data,

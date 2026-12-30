@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional, Dict, Any
 from backend.app import schemas
@@ -19,7 +20,9 @@ def list_stocks_performance(
     sort: str = Query('desc', description='Sort order by performance: asc|desc'),
     page: int = Query(1, ge=1),
     limit: int = Query(24, ge=1, le=200),
-    includeSignals: bool = Query(True, description='Include latest RSI/MACD signals'),
+    include_signals: bool = Query(
+        True, alias='includeSignals', description='Include latest RSI/MACD signals'
+    ),
     db: Session = Depends(get_db),
 ):
     from backend.app.services.stock_performance_service import StockPerformanceService
@@ -30,7 +33,7 @@ def list_stocks_performance(
         sort=sort,
         page=page,
         limit=limit,
-        include_signals=includeSignals,
+        include_signals=include_signals,
     )
 
 
@@ -61,7 +64,7 @@ def get_stock_data_quality(stock_id: int, db: Session = Depends(get_db)):
     Get data quality report for a stock
     Shows completeness of historical and fundamental data
     """
-    stock = db.query(StockModel).filter(StockModel.id == stock_id).first()
+    stock = db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Stock not found')
 

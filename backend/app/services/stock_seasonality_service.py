@@ -1,5 +1,6 @@
 import logging
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock
@@ -24,7 +25,7 @@ class StockSeasonalityFacade:
         include_series: bool = False,
         debug: bool = False,
     ) -> dict:
-        stock = self.db.query(Stock).filter(Stock.id == stock_id).first()
+        stock = self.db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
         if not stock:
             raise LookupError('Stock not found')
         df = HistoricalPriceService(self.db).get_price_dataframe(stock_id)

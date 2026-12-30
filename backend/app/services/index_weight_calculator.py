@@ -6,6 +6,7 @@ Automatically calculates constituent weights based on market capitalization
 import logging
 from typing import Dict, List, Any
 from datetime import datetime, timezone
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.app.models import MarketIndex, IndexConstituent, AssetType
 from backend.app.services.market_data.orchestrator import get_market_data_orchestrator
@@ -38,17 +39,23 @@ class IndexWeightCalculator:
         """
         try:
             # Get index
-            index = self.db.query(MarketIndex).filter(MarketIndex.id == index_id).first()
+            index = (
+                self.db.execute(select(MarketIndex).where(MarketIndex.id == index_id))
+                .scalars()
+                .first()
+            )
             if not index:
                 return {'success': False, 'error': 'Index not found'}
 
             # Get active constituents
             constituents = (
-                self.db.query(IndexConstituent)
-                .filter(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.status == 'active',
+                self.db.execute(
+                    select(IndexConstituent).where(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
+                .scalars()
                 .all()
             )
 
@@ -111,8 +118,10 @@ class IndexWeightCalculator:
                 weight = (market_cap / total_market_cap) * 100
 
                 constituent = (
-                    self.db.query(IndexConstituent)
-                    .filter(IndexConstituent.id == constituent_id)
+                    self.db.execute(
+                        select(IndexConstituent).where(IndexConstituent.id == constituent_id)
+                    )
+                    .scalars()
                     .first()
                 )
 
@@ -170,17 +179,23 @@ class IndexWeightCalculator:
         """
         try:
             # Get index
-            index = self.db.query(MarketIndex).filter(MarketIndex.id == index_id).first()
+            index = (
+                self.db.execute(select(MarketIndex).where(MarketIndex.id == index_id))
+                .scalars()
+                .first()
+            )
             if not index:
                 return {'success': False, 'error': 'Index not found'}
 
             # Get active constituents
             constituents = (
-                self.db.query(IndexConstituent)
-                .filter(
-                    IndexConstituent.index_id == index_id,
-                    IndexConstituent.status == 'active',
+                self.db.execute(
+                    select(IndexConstituent).where(
+                        IndexConstituent.index_id == index_id,
+                        IndexConstituent.status == 'active',
+                    )
                 )
+                .scalars()
                 .all()
             )
 
@@ -227,7 +242,7 @@ class IndexWeightCalculator:
         results = []
 
         # Get all indices
-        indices = self.db.query(MarketIndex).all()
+        indices = self.db.execute(select(MarketIndex)).scalars().all()
 
         for index in indices:
             logger.info(f'\n{"=" * 60}')

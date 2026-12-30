@@ -2,6 +2,7 @@
 StockQueryService: Centralized stock lookup and 404 handling for services/routes.
 """
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from backend.app.models import Stock as StockModel
 from typing import Optional
@@ -15,13 +16,19 @@ class StockQueryService:
         self.db = db_session
 
     def get_stock_by_id(self, stock_id: int) -> Optional[StockModel]:
-        stock = self.db.query(StockModel).filter(StockModel.id == stock_id).first()
+        stock = (
+            self.db.execute(select(StockModel).where(StockModel.id == stock_id)).scalars().first()
+        )
         if not stock:
             logger.warning(f'Stock with ID {stock_id} not found.')
         return stock
 
     def get_stock_by_ticker(self, ticker: str) -> Optional[StockModel]:
-        stock = self.db.query(StockModel).filter(StockModel.ticker_symbol == ticker).first()
+        stock = (
+            self.db.execute(select(StockModel).where(StockModel.ticker_symbol == ticker))
+            .scalars()
+            .first()
+        )
         if not stock:
             logger.warning(f"Stock with ticker '{ticker}' not found.")
         return stock

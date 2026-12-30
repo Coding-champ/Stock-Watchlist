@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from fastapi import Request
 from backend.app.config import settings
@@ -33,7 +34,9 @@ def add_stock_by_ticker(
     """
     # Check if watchlist exists
     watchlist = (
-        db.query(WatchlistModel).filter(WatchlistModel.id == stock_data.watchlist_id).first()
+        db.execute(select(WatchlistModel).where(WatchlistModel.id == stock_data.watchlist_id))
+        .scalars()
+        .first()
     )
     if not watchlist:
         raise HTTPException(status_code=404, detail='Watchlist not found')

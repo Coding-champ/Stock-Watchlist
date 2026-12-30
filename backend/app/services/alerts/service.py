@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List
 import logging
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.models import Alert as AlertModel
@@ -43,7 +44,9 @@ class AlertService:
         self.data_loader = BatchAlertDataLoader(self.market_data)
 
     def check_all_active_alerts(self) -> Dict[str, Any]:
-        alerts = self.db.query(AlertModel).filter(AlertModel.is_active == True).all()
+        alerts = (
+            self.db.execute(select(AlertModel).where(AlertModel.is_active == True)).scalars().all()
+        )
         if not alerts:
             return {
                 'checked_count': 0,
@@ -157,7 +160,9 @@ class AlertService:
         return self._check_alert_optimized(alert)
 
     def check_single_alert(self, alert_id: int) -> Dict[str, Any]:
-        alert = self.db.query(AlertModel).filter(AlertModel.id == alert_id).first()
+        alert = (
+            self.db.execute(select(AlertModel).where(AlertModel.id == alert_id)).scalars().first()
+        )
         if not alert:
             return {'error': 'Alert not found'}
         try:

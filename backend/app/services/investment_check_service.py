@@ -5,7 +5,7 @@ from typing import Any, Dict, Optional
 import logging
 from time import perf_counter
 
-from sqlalchemy import desc
+from sqlalchemy import select, desc
 from sqlalchemy.orm import Session
 
 from backend.app.models import AssetType, Stock, StockFundamentalData, StockPriceData
@@ -39,7 +39,9 @@ class InvestmentCheckService:
     def _ensure_stock(self, identifier: str) -> Stock:
         stock = self.portfolio_service._resolve_stock(identifier)
         has_price = (
-            self.db.query(StockPriceData).filter(StockPriceData.stock_id == stock.id).first()
+            self.db.execute(select(StockPriceData).where(StockPriceData.stock_id == stock.id))
+            .scalars()
+            .first()
         )
         if not has_price:
             try:
@@ -52,9 +54,12 @@ class InvestmentCheckService:
 
     def _latest_price(self, stock: Stock) -> Optional[StockPriceData]:
         return (
-            self.db.query(StockPriceData)
-            .filter(StockPriceData.stock_id == stock.id)
-            .order_by(desc(StockPriceData.date))
+            self.db.execute(
+                select(StockPriceData)
+                .where(StockPriceData.stock_id == stock.id)
+                .order_by(desc(StockPriceData.date))
+            )
+            .scalars()
             .first()
         )
 
@@ -80,9 +85,12 @@ class InvestmentCheckService:
 
     def _fundamentals(self, stock: Stock) -> Dict[str, Any]:
         row = (
-            self.db.query(StockFundamentalData)
-            .filter(StockFundamentalData.stock_id == stock.id)
-            .order_by(desc(StockFundamentalData.period_end_date))
+            self.db.execute(
+                select(StockFundamentalData)
+                .where(StockFundamentalData.stock_id == stock.id)
+                .order_by(desc(StockFundamentalData.period_end_date))
+            )
+            .scalars()
             .first()
         )
         if not row:
@@ -108,9 +116,12 @@ class InvestmentCheckService:
         # history, stale prices, and calculation failures need distinct API
         # states instead of being represented only by an empty data object.
         rows = (
-            self.db.query(StockPriceData)
-            .filter(StockPriceData.stock_id == stock.id)
-            .order_by(StockPriceData.date)
+            self.db.execute(
+                select(StockPriceData)
+                .where(StockPriceData.stock_id == stock.id)
+                .order_by(StockPriceData.date)
+            )
+            .scalars()
             .all()
         )
         if not rows:
@@ -162,13 +173,16 @@ class InvestmentCheckService:
             return {'benchmark': benchmark, 'peers': [], 'peer_group': None}
 
         peers = (
-            self.db.query(Stock)
-            .filter(
-                getattr(Stock, group_field) == group_value,
-                Stock.id != stock.id,
+            self.db.execute(
+                select(Stock)
+                .where(
+                    getattr(Stock, group_field) == group_value,
+                    Stock.id != stock.id,
+                )
+                .order_by(Stock.ticker_symbol)
+                .limit(10)
             )
-            .order_by(Stock.ticker_symbol)
-            .limit(10)
+            .scalars()
             .all()
         )
         peer_rows = []

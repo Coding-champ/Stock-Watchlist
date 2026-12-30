@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from typing import Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
-from sqlalchemy import func
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from backend.app import schemas
@@ -30,16 +30,15 @@ def _load_asset_price_stats(
     """Lädt letztes Kursdatum und Anzahl Kurszeilen je Aktie in einer Aggregat-Query."""
     if not stock_ids:
         return {}
-    rows = (
-        db.query(
+    rows = db.execute(
+        select(
             StockPriceData.stock_id,
             func.max(StockPriceData.date),
             func.count(StockPriceData.id),
         )
-        .filter(StockPriceData.stock_id.in_(stock_ids))
+        .where(StockPriceData.stock_id.in_(stock_ids))
         .group_by(StockPriceData.stock_id)
-        .all()
-    )
+    ).all()
     return {stock_id: (last_date, int(count)) for stock_id, last_date, count in rows}
 
 
@@ -72,10 +71,10 @@ def list_admin_assets(
     include_archived: bool = Query(False),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Stock)
+    query = select(Stock)
     if not include_archived:
-        query = query.filter(Stock.is_active.is_(True))
-    assets = query.order_by(Stock.name.asc()).all()
+        query = query.where(Stock.is_active.is_(True))
+    assets = db.execute(query.order_by(Stock.name.asc())).scalars().all()
     stats_map = _load_asset_price_stats(db, [stock.id for stock in assets])
     return {
         'items': [_asset_item(db, stock, stats_map.get(stock.id, (None, 0))) for stock in assets],
@@ -89,7 +88,7 @@ def update_admin_asset(
     payload: schemas.AdminAssetUpdate,
     db: Session = Depends(get_db),
 ):
-    stock = db.query(Stock).filter(Stock.id == stock_id).first()
+    stock = db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Asset not found')
     values = payload.model_dump(exclude_unset=True)
@@ -104,7 +103,7 @@ def update_admin_asset(
 
 @router.delete('/assets/{stock_id}', status_code=204)
 def archive_admin_asset(stock_id: int, db: Session = Depends(get_db)):
-    stock = db.query(Stock).filter(Stock.id == stock_id).first()
+    stock = db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Asset not found')
     stock.is_active = False
@@ -113,7 +112,7 @@ def archive_admin_asset(stock_id: int, db: Session = Depends(get_db)):
 
 @router.post('/assets/{stock_id}/restore', response_model=schemas.Stock)
 def restore_admin_asset(stock_id: int, db: Session = Depends(get_db)):
-    stock = db.query(Stock).filter(Stock.id == stock_id).first()
+    stock = db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Asset not found')
     stock.is_active = True
@@ -125,7 +124,7 @@ def restore_admin_asset(stock_id: int, db: Session = Depends(get_db)):
 @router.post('/assets/{stock_id}/reload', response_model=schemas.AdminAssetItem)
 @limiter.limit(settings.rate_limit_market_data)
 def reload_admin_asset(request: Request, stock_id: int, db: Session = Depends(get_db)):
-    stock = db.query(Stock).filter(Stock.id == stock_id).first()
+    stock = db.execute(select(Stock).where(Stock.id == stock_id)).scalars().first()
     if not stock:
         raise HTTPException(status_code=404, detail='Asset not found')
     result = HistoricalPriceService(db).load_and_save_historical_prices(
@@ -139,7 +138,11 @@ def reload_admin_asset(request: Request, stock_id: int, db: Session = Depends(ge
 @router.post('/assets/reload-all', response_model=dict)
 @limiter.limit(settings.rate_limit_market_data)
 def reload_all_admin_assets(request: Request, db: Session = Depends(get_db)):
-    assets = db.query(Stock).filter(Stock.is_active.is_(True)).order_by(Stock.id.asc()).all()
+    assets = (
+        db.execute(select(Stock).where(Stock.is_active.is_(True)).order_by(Stock.id.asc()))
+        .scalars()
+        .all()
+    )
     refreshed = []
     failed = []
     service = HistoricalPriceService(db)
@@ -177,12 +180,15 @@ def reload_selected_admin_assets(
             detail=f'Maximal {settings.max_bulk_identifiers} Aktien pro Batch-Anfrage erlaubt',
         )
     assets = (
-        db.query(Stock)
-        .filter(
-            Stock.id.in_(stock_ids),
-            Stock.is_active.is_(True),
+        db.execute(
+            select(Stock)
+            .where(
+                Stock.id.in_(stock_ids),
+                Stock.is_active.is_(True),
+            )
+            .order_by(Stock.id.asc())
         )
-        .order_by(Stock.id.asc())
+        .scalars()
         .all()
     )
     found_ids = {stock.id for stock in assets}
@@ -223,7 +229,7 @@ def import_admin_asset(
     ticker = payload.ticker_symbol.strip().upper()
     if not ticker:
         raise HTTPException(status_code=400, detail='Ticker symbol is required')
-    stock = db.query(Stock).filter(Stock.ticker_symbol == ticker).first()
+    stock = db.execute(select(Stock).where(Stock.ticker_symbol == ticker)).scalars().first()
     if not stock:
         info = get_stock_info(ticker)
         if not info:

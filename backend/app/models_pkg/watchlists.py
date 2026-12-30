@@ -1,5 +1,5 @@
+from datetime import datetime, timezone
 from sqlalchemy import (
-    Column,
     Integer,
     String,
     DateTime,
@@ -10,8 +10,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Index,
 )
-from sqlalchemy.orm import relationship
-from datetime import datetime
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.database import Base
 
 
@@ -20,13 +19,21 @@ class Watchlist(Base):
 
     __tablename__ = 'watchlists'
 
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, nullable=False)
-    description = Column(String, nullable=True)
-    expiry_enabled = Column(Boolean, nullable=False, default=False, server_default='false')
-    expiry_date = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    description: Mapped[str | None] = mapped_column(String, nullable=True)
+    expiry_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default='false'
+    )
+    expiry_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     stocks = relationship(
@@ -49,18 +56,30 @@ class StockInWatchlist(Base):
         Index('idx_watchlist_position', 'watchlist_id', 'position'),
     )
 
-    id = Column(Integer, primary_key=True, index=True)
-    watchlist_id = Column(Integer, ForeignKey('watchlists.id', ondelete='CASCADE'), nullable=False)
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False)
-    position = Column(Integer, default=0, nullable=False)
-    exchange = Column(String, nullable=True)  # e.g., "XETRA", "NASDAQ"
-    currency = Column(String, nullable=True)  # e.g., "EUR", "USD"
-    observation_reasons = Column(JSON, nullable=False, default=list)
-    observation_notes = Column(Text, nullable=True)
-    expiry_enabled = Column(Boolean, nullable=False, default=False, server_default='false')
-    expiry_date = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    watchlist_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('watchlists.id', ondelete='CASCADE'), nullable=False
+    )
+    stock_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='CASCADE'), nullable=False
+    )
+    position: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    exchange: Mapped[str | None] = mapped_column(String, nullable=True)  # e.g., "XETRA", "NASDAQ"
+    currency: Mapped[str | None] = mapped_column(String, nullable=True)  # e.g., "EUR", "USD"
+    observation_reasons: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    observation_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    expiry_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default='false'
+    )
+    expiry_date: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=lambda: datetime.now(timezone.utc),
+        onupdate=lambda: datetime.now(timezone.utc),
+    )
 
     # Relationships
     watchlist = relationship('Watchlist', back_populates='stock_watchlist_entries')
@@ -73,20 +92,28 @@ class WatchlistExpiryNotification(Base):
     __tablename__ = 'watchlist_expiry_notifications'
     __table_args__ = (Index('idx_expiry_notification_status', 'status'),)
 
-    id = Column(Integer, primary_key=True, index=True)
-    target_type = Column(String, nullable=False)  # stock or watchlist
-    watchlist_id = Column(Integer, ForeignKey('watchlists.id', ondelete='SET NULL'), nullable=True)
-    stock_watchlist_id = Column(
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    target_type: Mapped[str] = mapped_column(String, nullable=False)  # stock or watchlist
+    watchlist_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey('watchlists.id', ondelete='SET NULL'), nullable=True
+    )
+    stock_watchlist_id: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey('stocks_in_watchlist.id', ondelete='SET NULL'),
         nullable=True,
     )
-    stock_id = Column(Integer, ForeignKey('stocks.id', ondelete='SET NULL'), nullable=True)
-    due_at = Column(DateTime, nullable=False)
-    status = Column(String, nullable=False, default='pending', server_default='pending')
-    resolved_action = Column(String, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    resolved_at = Column(DateTime, nullable=True)
+    stock_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey('stocks.id', ondelete='SET NULL'), nullable=True
+    )
+    due_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String, nullable=False, default='pending', server_default='pending'
+    )
+    resolved_action: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc)
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     watchlist = relationship('Watchlist')
     stock_watchlist = relationship('StockInWatchlist')

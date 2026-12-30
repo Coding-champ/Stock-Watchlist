@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pandas as pd
 from dateutil.relativedelta import relativedelta
-from sqlalchemy import asc, desc
+from sqlalchemy import select, asc, desc
 from sqlalchemy.orm import Session
 
 from backend.app.models import Stock, StockPriceData
@@ -36,33 +36,42 @@ class StockPerformanceService:
             start_date = now - relativedelta(months=6)
 
         items = []
-        for stock in self.db.query(Stock).all():
+        for stock in self.db.execute(select(Stock)).scalars().all():
             latest = (
-                self.db.query(StockPriceData)
-                .filter(StockPriceData.stock_id == stock.id)
-                .order_by(desc(StockPriceData.date))
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(StockPriceData.stock_id == stock.id)
+                    .order_by(desc(StockPriceData.date))
+                )
+                .scalars()
                 .first()
             )
             if not latest:
                 continue
 
             start_row = (
-                self.db.query(StockPriceData)
-                .filter(
-                    StockPriceData.stock_id == stock.id,
-                    StockPriceData.date >= start_date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        StockPriceData.stock_id == stock.id,
+                        StockPriceData.date >= start_date,
+                    )
+                    .order_by(asc(StockPriceData.date))
                 )
-                .order_by(asc(StockPriceData.date))
+                .scalars()
                 .first()
             )
             if not start_row:
                 start_row = (
-                    self.db.query(StockPriceData)
-                    .filter(
-                        StockPriceData.stock_id == stock.id,
-                        StockPriceData.date <= start_date,
+                    self.db.execute(
+                        select(StockPriceData)
+                        .where(
+                            StockPriceData.stock_id == stock.id,
+                            StockPriceData.date <= start_date,
+                        )
+                        .order_by(desc(StockPriceData.date))
                     )
-                    .order_by(desc(StockPriceData.date))
+                    .scalars()
                     .first()
                 )
 
@@ -74,13 +83,16 @@ class StockPerformanceService:
                 )
 
             price_rows = (
-                self.db.query(StockPriceData)
-                .filter(
-                    StockPriceData.stock_id == stock.id,
-                    StockPriceData.date >= start_date,
-                    StockPriceData.date <= latest.date,
+                self.db.execute(
+                    select(StockPriceData)
+                    .where(
+                        StockPriceData.stock_id == stock.id,
+                        StockPriceData.date >= start_date,
+                        StockPriceData.date <= latest.date,
+                    )
+                    .order_by(asc(StockPriceData.date))
                 )
-                .order_by(asc(StockPriceData.date))
+                .scalars()
                 .all()
             )
             points_list = [
