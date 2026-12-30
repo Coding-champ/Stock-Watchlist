@@ -2,13 +2,10 @@
 
 ## Backend-Deprecation-Warnungen bereinigen
 
-**Priorität: Mittel** – Der Changelog hält 68 bestandene Backend-Tests in CI und 99 bestandene Unit-Tests lokal fest (Stand 14.12.2026). Die Teststruktur wurde konsolidiert (`tests/unit_tests` in `tests/unit` überführt, manuelle Skripte nach `tools/debug/` ausgelagert, `psutil` deklariert). In einem früheren Lauf wurden außerdem Deprecation-Warnungen ausgegeben; diese sind überwiegend wiederholte Ausgaben derselben Warnungen, keine 231 verschiedenen Fehler.
+**Priorität: Mittel** – In einem früheren Lauf wurden außerdem Deprecation-Warnungen ausgegeben.
 
 - Abhängigkeiten prüfen und kompatibel aktualisieren bzw. Upstream-Lösungen abwarten:
-  - Starlette-TestClient meldet die `httpx`-Integration als veraltet und empfiehlt `httpx2`.
-  - `slowapi` nutzt `asyncio.iscoroutinefunction`, das laut Warnung in Python 3.16 entfernt wird.
-  - Pandas/NumPy meldet eine veraltete generische Einheit für Zeitdeltas.
-- Nach der Bereinigung die Backend-Tests unter Python 3.14 erneut ausführen und die Warnungen prüfen.
+  - `slowapi` nutzt `asyncio.iscoroutinefunction`, das laut Warnung in Python 3.16 entfernt wird. **Upstream-Fix nötig** – slowapi 0.1.10 (aktuellste Version) nutzt noch die veraltete Funktion. Issue/PR im slowapi-Repo verfolgen.
 
 ## Authentifizierung und Mandantentrennung
 

@@ -39,20 +39,32 @@ def calculate_monthly_returns(df: pd.DataFrame, price_col: str = 'Close') -> pd.
                 return pd.Series(dtype=float)
 
     # Resample to month-end prices (last available price in each calendar month)
+    # Use 'ME' frequency string instead of pd.offsets.MonthEnd() to avoid
+    # deprecation warning about 'generic' unit for NumPy timedelta
     try:
-        monthly_prices = df[price_col_actual].resample(pd.offsets.MonthEnd()).last()
+        monthly_prices = df[price_col_actual].resample('ME').last()
     except Exception:
         # If resampling fails for any reason, return an empty series
         return pd.Series(dtype=float)
 
     # If the most recent month is incomplete (last row date before month end), drop it
     last_row_date = df.index.max()
-    # Compute month end while preserving timezone info
+    # Compute month end at midnight to match original pd.offsets.MonthEnd(0) behavior
+    # Avoid deprecated pd.offsets.MonthEnd by checking if date is already month end
     try:
-        month_end = last_row_date + pd.offsets.MonthEnd(0)
+        # If the day is the last day of the month, it's already month end
+        if last_row_date.day == last_row_date.days_in_month:
+            month_end = last_row_date
+        else:
+            # Get first day of next month, then subtract one day
+            if last_row_date.month == 12:
+                month_end = last_row_date.replace(year=last_row_date.year + 1, month=1, day=1)
+            else:
+                month_end = last_row_date.replace(month=last_row_date.month + 1, day=1)
+            month_end = month_end - pd.Timedelta(days=1)
     except Exception:
-        # Fallback to period-based end_time (may drop tz)
-        month_end = last_row_date.to_period('M').end_time
+        # Fallback
+        month_end = last_row_date
 
     if last_row_date < month_end:
         if (
