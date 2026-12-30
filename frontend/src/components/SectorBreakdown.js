@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ResponsiveContainer, Treemap } from 'recharts';
 import { useIndexSectorBreakdown } from '../hooks/useIndexSectorBreakdown';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatDisplayNumber } from '../contracts/formatting';
 import './SectorBreakdown.css';
 
 const COLORS = [

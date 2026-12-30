@@ -12,12 +12,6 @@ export const PERFORMANCE_SORT_KEYS = {
   WEEK: 'week_performance'
 };
 
-// Observation reason labels (German)
-export const OBSERVATION_REASON_LABELS = {
-  chart_technical: 'Charttechnische Indikatoren',
-  earnings: 'Earnings Berichte',
-  fundamentals: 'Fundamentaldaten',
-  company: 'Unternehmensdaten',
-  industry: 'Branchendaten',
-  economics: 'Wirtschaftsdaten'
-};
+// Observation reason labels (German) - from shared contract
+import { getObservationReasonLabelMap } from '../contracts/observationReasons';
+export const OBSERVATION_REASON_LABELS = getObservationReasonLabelMap();

@@ -16,7 +16,7 @@ import VolumeProfileOverlay from '../VolumeProfileOverlay';
 import { ChartTooltip } from './ChartTooltip';
 import { CandlestickBar } from './CandlestickBar';
 import { EventMarkers } from './EventMarkers';
-import { formatPrice } from '../../utils/currencyUtils';
+import { formatPrice } from '../../contracts/formatting';
 import { CHART_TYPES } from '../../utils/chart/chartConfig';
 
 /**

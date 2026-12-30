@@ -1,4 +1,4 @@
-import { formatPercent, formatSignedCurrency } from '../utils/formatting';
+import { formatPercent, formatSignedCurrency } from '../contracts/formatting';
 
 function PerformanceMetric({ label, data, hint, stock }) {
   const state = data ? data.direction : 'neutral';

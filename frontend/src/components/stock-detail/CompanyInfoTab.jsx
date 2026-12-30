@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatNumber } from '../../utils/currencyUtils';
+import { formatNumber } from '../../contracts/formatting';
 import { formatDetailDate } from './FundamentalsOverviewTab';
 
 export function CompanyInfoTab({ stock, extendedData, irWebsite }) {

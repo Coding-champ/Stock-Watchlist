@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatPrice } from '../../utils/currencyUtils';
+import { formatPrice } from '../../contracts/formatting';
 import styles from './ChartTooltip.module.css';
 
 /**

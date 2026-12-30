@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useBreadthSnapshotWithMode, useBreadthHistoryWithMode } from '../hooks/useMarketBreadth';
 import { AreaChart, Area, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, RadialBarChart, RadialBar, Legend, BarChart, Bar } from 'recharts';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatDisplayNumber } from '../contracts/formatting';
 import styles from './MarketBreadthDashboard.module.css';
 
 function MarketBreadthDashboard({ symbol, days: initialDays = 30 }) {

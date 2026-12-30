@@ -1,6 +1,5 @@
 import React from 'react';
-import { formatPriceWithCurrencyCode } from '../utils/formatting';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatPriceWithCurrencyCode, formatDisplayNumber } from '../contracts/formatting';
 import './IndexCard.css';
 
 function IndexCard({ index, onClick, onRefresh, refreshing = false, refreshDisabled = false }) {

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
-import { formatNumber } from '../../utils/currencyUtils';
+import { formatNumber } from '../../contracts/formatting';
 import { metricLabel } from '../../utils/metricLabels';
 import styles from './FundamentalsTimeSeriesTab.module.css';
 import {

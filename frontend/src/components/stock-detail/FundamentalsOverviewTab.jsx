@@ -1,13 +1,12 @@
 import React from 'react';
-import { formatNumber, formatPrice } from '../../utils/currencyUtils';
+import { formatNumber, formatPrice, formatCompactNumber } from '../../contracts/formatting';
 import { formatFundamentalQuarter } from '../../hooks/useStockDetailData';
-import { formatCompactDisplayNumber } from '../../utils/numberFormatting';
 
 export function formatLargeNumber(value) {
   if (value === null || value === undefined) return '-';
   const numVal = typeof value === 'number' ? value : Number(String(value).replace(/[,\s]/g, ''));
   if (typeof numVal === 'number' && !Number.isNaN(numVal)) {
-    return formatCompactDisplayNumber(numVal);
+    return formatCompactNumber(numVal);
   }
   return '-';
 }

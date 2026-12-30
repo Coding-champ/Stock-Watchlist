@@ -5,7 +5,7 @@ import {
 } from '../../hooks/useInvestmentCheck';
 import {
   formatMetricValue,
-} from '../../utils/numberFormatting';
+} from '../../contracts/formatting';
 import styles from './InvestmentCheckView.module.css';
 
 function statusLabel(status) {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import '../CalculatedMetrics.css';
 import '../../styles/skeletons.css';
 import styles from './CalculatedMetricsTab.module.css';
-import { formatPrice } from '../../utils/currencyUtils';
+import { formatPrice } from '../../contracts/formatting';
 import { useCalculatedMetrics } from '../../hooks/useCalculatedMetrics';
 import { formatTimeAgo } from '../metrics/metricFormatters';
 import { BasicIndicatorsSection } from '../metrics/BasicIndicatorsSection';

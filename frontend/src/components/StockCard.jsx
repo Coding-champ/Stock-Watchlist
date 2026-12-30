@@ -1,5 +1,4 @@
-import { formatPrice } from '../utils/currencyUtils';
-import { formatTime } from '../utils/formatting';
+import { formatPrice, formatTime } from '../contracts/formatting';
 import { getInitials } from '../utils/tableHelpers';
 import { getLocalizedQuoteType } from '../utils/quoteTypeLabel';
 import { OBSERVATION_REASON_LABELS } from '../constants/stockTable';

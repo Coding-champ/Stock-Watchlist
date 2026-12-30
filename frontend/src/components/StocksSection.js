@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import '../styles/skeletons.css';
-import { formatPrice } from '../utils/currencyUtils';
+import { formatPrice } from '../contracts/formatting';
 import { parseCSV, exportCSV } from '../utils/csvUtils';
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';

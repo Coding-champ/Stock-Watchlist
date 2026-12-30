@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import '../styles/skeletons.css';
-import { formatPrice } from '../utils/currencyUtils';
+import { formatPrice } from '../contracts/formatting';
 import ObservationFields from './ObservationFields';
 import { useApi } from '../hooks/useApi';
 import ModalPortal from './ModalPortal';

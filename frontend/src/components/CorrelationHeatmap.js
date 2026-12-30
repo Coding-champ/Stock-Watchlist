@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useCorrelationMatrix } from '../hooks/useCorrelationMatrix';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatDisplayNumber } from '../contracts/formatting';
 import styles from './CorrelationHeatmap.module.css';
 
 // Simple continuous color scale from -1 (red) -> 0 (white) -> +1 (green)

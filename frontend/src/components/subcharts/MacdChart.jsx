@@ -1,7 +1,7 @@
 import React from 'react';
 import { ResponsiveContainer, ComposedChart, CartesianGrid, XAxis, YAxis, Tooltip, Legend, ReferenceLine, Bar, Line } from 'recharts';
 import { SUBCHART_HEIGHT, SUBCHART_LEGEND_HEIGHT, SUBCHART_X_AXIS_HEIGHT } from './chartLayout';
-import { formatDisplayNumber } from '../../utils/numberFormatting';
+import { formatDisplayNumber } from '../../contracts/formatting';
 import styles from '../IndicatorCharts.module.css';
 
 export const MacdChart = ({ data, ticks }) => {

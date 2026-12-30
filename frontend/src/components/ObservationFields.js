@@ -1,13 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getObservationReasonOptions } from '../contracts/observationReasons';
 
-export const OBSERVATION_REASON_OPTIONS = [
-  { value: 'chart_technical', label: 'Charttechnische Indikatoren' },
-  { value: 'earnings', label: 'Earnings Berichte' },
-  { value: 'fundamentals', label: 'Fundamentaldaten' },
-  { value: 'company', label: 'Unternehmensdaten' },
-  { value: 'industry', label: 'Branchendaten' },
-  { value: 'economics', label: 'Wirtschaftsdaten' }
-];
+const OBSERVATION_REASON_OPTIONS = getObservationReasonOptions();
 
 function ObservationFields({
   reasons = [],

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getUnitForAlertType, getAlertTypeLabel, getConditionLabel, formatNumber } from '../../utils/currencyUtils';
+import { getUnitForAlertType, getAlertTypeLabel, getConditionLabel } from '../../contracts/alertTypes';
+import { formatNumber } from '../../contracts/formatting';
 
 export function StockAlertPopover({
   stock,

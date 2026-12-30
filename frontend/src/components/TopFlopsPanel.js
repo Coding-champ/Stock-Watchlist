@@ -1,8 +1,7 @@
 import React from 'react';
 import { useIndexTopFlops } from '../hooks/useIndexTopFlops';
 import { useApi } from '../hooks/useApi';
-import { formatPriceWithCurrencyCode } from '../utils/formatting';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatPriceWithCurrencyCode, formatDisplayNumber } from '../contracts/formatting';
 import styles from './TopFlopsPanel.module.css';
 
 function ArrowPill({ dir }) {

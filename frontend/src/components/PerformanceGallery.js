@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
 import { useUI } from '../context/UIContext';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatDisplayNumber } from '../contracts/formatting';
 
 const PAGE_LIMIT = 60;
 

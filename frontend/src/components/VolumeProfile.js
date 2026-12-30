@@ -4,7 +4,7 @@ import './VolumeProfile.css';
 import '../styles/skeletons.css';
 
 import { useApi } from '../hooks/useApi';
-import { formatPrice } from '../utils/currencyUtils';
+import { formatPrice } from '../contracts/formatting';
 
 /**
  * Volume Profile Component

@@ -12,8 +12,7 @@ import { useStockSelection } from '../hooks/useStockSelection';
 import { useStockSorting } from '../hooks/useStockSorting';
 import { useActionMenu } from '../hooks/useActionMenu';
 import { calculatePerformance } from '../utils/calculations';
-import { formatWatchlistDuration } from '../utils/formatting';
-import { formatPrice } from '../utils/currencyUtils';
+import { formatWatchlistDuration, formatPrice } from '../contracts/formatting';
 import { useUI } from '../context/UIContext';
 
 function StockTable({

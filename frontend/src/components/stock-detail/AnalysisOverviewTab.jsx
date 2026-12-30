@@ -1,7 +1,6 @@
 import React from 'react';
 import CalculatedMetricsTab from './CalculatedMetricsTab';
-import { formatNumber } from '../../utils/currencyUtils';
-import { formatLargeNumber } from './FundamentalsOverviewTab';
+import { formatNumber, formatCompactNumber } from '../../contracts/formatting';
 import styles from '../StockDetailPage.module.css';
 
 export function AnalysisOverviewTab({ stock, extendedData, isActive, chartLatestVwap }) {
@@ -21,15 +20,15 @@ export function AnalysisOverviewTab({ stock, extendedData, isActive, chartLatest
         <div className="detail-grid">
           <div className="detail-item">
             <strong>Tagesvolumen</strong>
-            {formatLargeNumber(extendedData?.volume_data?.volume)}
+                      {formatCompactNumber(extendedData?.volume_data?.volume)}
           </div>
           <div className="detail-item">
             <strong>Durchschnittsvolumen</strong>
-            {formatLargeNumber(extendedData?.volume_data?.average_volume)}
+                      {formatCompactNumber(extendedData?.volume_data?.average_volume)}
           </div>
           <div className="detail-item">
             <strong>10-Tage Durchschnitt</strong>
-            {formatLargeNumber(extendedData?.volume_data?.average_volume_10days)}
+                      {formatCompactNumber(extendedData?.volume_data?.average_volume_10days)}
           </div>
         </div>
       </div>
@@ -47,11 +46,11 @@ export function AnalysisOverviewTab({ stock, extendedData, isActive, chartLatest
           </div>
           <div className="detail-item">
             <strong>Aktien im Umlauf</strong>
-            {formatLargeNumber(riskMetrics?.shares_outstanding)}
+                      {formatCompactNumber(riskMetrics?.shares_outstanding)}
           </div>
           <div className="detail-item">
             <strong>Free Float</strong>
-            {formatLargeNumber(riskMetrics?.float_shares)}
+                      {formatCompactNumber(riskMetrics?.float_shares)}
           </div>
           <div className="detail-item">
             <strong>Insider-Anteil</strong>
@@ -63,7 +62,7 @@ export function AnalysisOverviewTab({ stock, extendedData, isActive, chartLatest
           </div>
           <div className="detail-item" title="Anzahl der leerverkauften Aktien (ungefähr)">
             <strong>Short Interest</strong>
-            {formatLargeNumber(riskMetrics?.short_interest)}
+                      {formatCompactNumber(riskMetrics?.short_interest)}
           </div>
           <div className="detail-item" title="Short Ratio: durchschnittliche Anzahl Tage, um Short-Positionen bei aktuellem Volumen zu decken">
             <strong>Short Ratio</strong>

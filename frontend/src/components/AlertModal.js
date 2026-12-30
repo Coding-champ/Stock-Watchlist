@@ -2,71 +2,26 @@ import React, { useState } from 'react';
 import '../styles/skeletons.css';
 import { useAlerts } from '../hooks/useAlerts';
 import API_BASE from '../config';
-import { getCurrencyForStock } from '../utils/currencyUtils';
 import ModalPortal from './ModalPortal';
 import styles from './AlertModal.module.css';
-
-// Alarm-Typen mit deutschen Bezeichnungen
-const getAlertTypes = (stock) => [
-  { value: 'price', label: 'Preis', unit: getCurrencyForStock(stock), needsTimeframe: false },
-  { value: 'pe_ratio', label: 'KGV (P/E Ratio)', unit: '', needsTimeframe: false },
-  { value: 'rsi', label: 'RSI', unit: '', needsTimeframe: false },
-  { value: 'rsi_falls_below', label: 'RSI fällt unter Wert', unit: '', needsTimeframe: false, specialDescription: 'Alarm wenn RSI unter Schwellenwert fällt' },
-  { value: 'volatility', label: 'Volatilität', unit: '%', needsTimeframe: false },
-  { value: 'price_change_percent', label: 'Prozentuale Preisänderung', unit: '%', needsTimeframe: true },
-  { value: 'ma_cross', label: 'Moving Average Cross (50/200)', unit: '', needsTimeframe: false, specialConditions: true },
-  { value: 'volume_spike', label: 'Volumen-Spike', unit: 'x', needsTimeframe: false },
-  { value: 'earnings', label: 'Earnings-Termin', unit: 'Tage', needsTimeframe: true, earningsAlert: true },
-  { value: 'rsi_bullish_divergence', label: '📈 RSI Bullish Divergence', unit: '', needsTimeframe: false, noDivergenceThreshold: true, specialDescription: 'Erkennt bullish RSI-Divergenzen automatisch' },
-  { value: 'rsi_bearish_divergence', label: '📉 RSI Bearish Divergence', unit: '', needsTimeframe: false, noDivergenceThreshold: true, specialDescription: 'Erkennt bearish RSI-Divergenzen automatisch' },
-  { value: 'macd_bullish_divergence', label: '📈 MACD Bullish Divergence', unit: '', needsTimeframe: false, noDivergenceThreshold: true, specialDescription: 'Erkennt bullish MACD-Divergenzen automatisch' },
-  { value: 'macd_bearish_divergence', label: '📉 MACD Bearish Divergence', unit: '', needsTimeframe: false, noDivergenceThreshold: true, specialDescription: 'Erkennt bearish MACD-Divergenzen automatisch' },
-  { value: 'composite', label: 'Composite (UND-Verknüpfung)', unit: '', needsTimeframe: false, isComposite: true }
-];
-
-// Bedingungen
-const CONDITIONS = [
-  { value: 'above', label: 'über' },
-  { value: 'below', label: 'unter' },
-  { value: 'equals', label: 'gleich' }
-];
-
-// Spezielle Bedingungen für MA Cross
-const MA_CROSS_CONDITIONS = [
-  { value: 'cross_above', label: 'kreuzt nach oben (Golden Cross)' },
-  { value: 'cross_below', label: 'kreuzt nach unten (Death Cross)' }
-];
-
-// Bedingung für Earnings
-const EARNINGS_CONDITIONS = [
-  { value: 'before', label: 'vor Earnings-Termin' }
-];
-
-// Bedingungen für RSI fällt unter
-const RSI_FALLS_BELOW_CONDITIONS = [
-  { value: 'falls_below', label: 'fällt unter' }
-];
-
-// Keine Bedingungen für Divergenz-Alerts (automatisch erkannt)
-const DIVERGENCE_CONDITIONS = [
-  { value: 'detected', label: 'erkannt' }
-];
-
-// Timeframe-Optionen für prozentuale Änderungen
-const TIMEFRAME_OPTIONS = [
-  { value: 1, label: '1 Tag' },
-  { value: 5, label: '5 Tage' },
-  { value: 7, label: '1 Woche' },
-  { value: 30, label: '1 Monat' }
-];
-
-// Timeframe-Optionen für Earnings (Tage vorher)
-const EARNINGS_TIMEFRAME_OPTIONS = [
-  { value: 1, label: '1 Tag vorher' },
-  { value: 3, label: '3 Tage vorher' },
-  { value: 7, label: '1 Woche vorher' },
-  { value: 14, label: '2 Wochen vorher' }
-];
+import {
+  getAlertTypesForStock,
+  getAlertTypeDefinition,
+  getConditionsForAlertType,
+  getDefaultCondition,
+  getDefaultThreshold,
+  alertTypeNeedsTimeframe,
+  alertTypeHasSpecialConditions,
+  alertTypeIsEarnings,
+  alertTypeIsDivergence,
+  alertTypeIsRsiFallsBelow,
+  alertTypeIsComposite,
+  getSpecialDescription,
+  getSpecialInfo,
+  getEarningsInfo,
+  getCompositeInfo,
+  getTimeframeOptions
+} from '../contracts/alertTypes';
 
 function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
   const isEditMode = !!existingAlert;
@@ -94,44 +49,35 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
     return `${year}-${month}-${day}`;
   }
 
-  const ALERT_TYPES = getAlertTypes(stock);
-  const currentAlertType = ALERT_TYPES.find(at => at.value === formData.alert_type);
-  const needsTimeframe = currentAlertType?.needsTimeframe || false;
-  const hasSpecialConditions = currentAlertType?.specialConditions || false;
-  const isEarningsAlert = currentAlertType?.earningsAlert || false;
-  const isComposite = currentAlertType?.isComposite || false;
-  const isDivergenceAlert = currentAlertType?.noDivergenceThreshold || false;
-  const isRsiFallsBelowAlert = formData.alert_type === 'rsi_falls_below';
+  const ALERT_TYPES = getAlertTypesForStock(stock);
+  const currentAlertTypeDef = getAlertTypeDefinition(formData.alert_type);
+  const needsTimeframe = alertTypeNeedsTimeframe(formData.alert_type);
+  const hasSpecialConditions = alertTypeHasSpecialConditions(formData.alert_type);
+  const isEarningsAlert = alertTypeIsEarnings(formData.alert_type);
+  const isComposite = alertTypeIsComposite(formData.alert_type);
+  const isDivergenceAlert = alertTypeIsDivergence(formData.alert_type);
+  const isRsiFallsBelowAlert = alertTypeIsRsiFallsBelow(formData.alert_type);
 
   // Bestimme verfügbare Bedingungen
-  let availableConditions = CONDITIONS;
-  if (hasSpecialConditions) availableConditions = MA_CROSS_CONDITIONS;
-  if (isEarningsAlert) availableConditions = EARNINGS_CONDITIONS;
-  if (isDivergenceAlert) availableConditions = DIVERGENCE_CONDITIONS;
-  if (isRsiFallsBelowAlert) availableConditions = RSI_FALLS_BELOW_CONDITIONS;
+  const availableConditions = getConditionsForAlertType(formData.alert_type);
 
   // Bestimme Timeframe-Optionen
-  const timeframeOptions = isEarningsAlert ? EARNINGS_TIMEFRAME_OPTIONS : TIMEFRAME_OPTIONS;
+  const timeframeOptions = getTimeframeOptions(formData.alert_type);
 
   // Handler für Alarm-Typ-Änderung - setze passende Standardwerte
   const handleAlertTypeChange = (newType) => {
-    const newAlertType = ALERT_TYPES.find(at => at.value === newType);
-    const needsSpecialConditions = newAlertType?.specialConditions || false;
-    const needsEarningsCondition = newAlertType?.earningsAlert || false;
-    const isDivergence = newAlertType?.noDivergenceThreshold || false;
-    const isRsiFalls = newType === 'rsi_falls_below';
-
-    let defaultCondition = 'above';
-    if (needsSpecialConditions) defaultCondition = 'cross_above';
-    if (needsEarningsCondition) defaultCondition = 'before';
-    if (isDivergence) defaultCondition = 'detected';
-    if (isRsiFalls) defaultCondition = 'falls_below';
+    const defaultCondition = getDefaultCondition(newType);
+    const defaultThreshold = getDefaultThreshold(newType);
+    const needsEarningsCondition = alertTypeIsEarnings(newType);
+    const isDivergence = alertTypeIsDivergence(newType);
+    const isRsiFalls = alertTypeIsRsiFallsBelow(newType);
+    const needsSpecialConditions = alertTypeHasSpecialConditions(newType);
 
     setFormData({
       ...formData,
       alert_type: newType,
       condition: defaultCondition,
-      threshold_value: (needsSpecialConditions || isDivergence) ? 0 : (isRsiFalls ? 70 : formData.threshold_value),
+      threshold_value: (needsSpecialConditions || isDivergence) ? 0 : (isRsiFalls ? 70 : (defaultThreshold !== null ? defaultThreshold : formData.threshold_value)),
       timeframe_days: needsEarningsCondition ? 7 : formData.timeframe_days
     });
   };
@@ -139,6 +85,12 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+
+    const hasSpecialConditions = alertTypeHasSpecialConditions(formData.alert_type);
+    const isEarningsAlert = alertTypeIsEarnings(formData.alert_type);
+    const isComposite = alertTypeIsComposite(formData.alert_type);
+    const isDivergenceAlert = alertTypeIsDivergence(formData.alert_type);
+    const needsTimeframe = alertTypeNeedsTimeframe(formData.alert_type);
 
     // Validierung - Schwellenwert nur für bestimmte Alarm-Typen
     if (!hasSpecialConditions && !isEarningsAlert && !isComposite && !isDivergenceAlert) {
@@ -200,8 +152,8 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
     }
   };
 
-  const selectedAlertType = ALERT_TYPES.find(t => t.value === formData.alert_type);
-  const currentUnit = selectedAlertType?.unit || '';
+  // currentAlertTypeDef is already declared above
+  const currentUnit = currentAlertTypeDef ? (typeof currentAlertTypeDef.unit === 'function' ? currentAlertTypeDef.unit(stock) : currentAlertTypeDef.unit) : '';
 
   return (
     <ModalPortal>
@@ -241,16 +193,16 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           </div>
 
           {/* Spezielle Beschreibung für Divergenz-Alerts */}
-          {isDivergenceAlert && currentAlertType?.specialDescription && (
+                    {isDivergenceAlert && getSpecialDescription(formData.alert_type) && (
             <div className={`${styles.infoMessage} ${styles.divergenceInfo}`}>
-              ℹ️ {currentAlertType.specialDescription}
+                        ℹ️ {getSpecialDescription(formData.alert_type)}
             </div>
           )}
 
           {/* Spezielle Beschreibung für RSI fällt unter */}
-          {isRsiFallsBelowAlert && (
+                    {isRsiFallsBelowAlert && getSpecialDescription(formData.alert_type) && (
             <div className={`${styles.infoMessage} ${styles.rsiFallInfo}`}>
-              ℹ️ Dieser Alarm wird ausgelöst, wenn der RSI von einem höheren Wert unter den Schwellenwert fällt (z.B. von über 70 auf unter 70).
+                        ℹ️ {getSpecialDescription(formData.alert_type)}
             </div>
           )}
 
@@ -316,28 +268,28 @@ function AlertModal({ stock, existingAlert = null, onClose, onAlertSaved }) {
           )}
 
           {/* MA Cross braucht keinen Schwellenwert, zeige Info */}
-          {hasSpecialConditions && (
+                    {hasSpecialConditions && getSpecialInfo(formData.alert_type) && (
             <div className="form-group">
               <p className={styles.specialInfo}>
-                ℹ️ <strong>Moving Average Cross:</strong> Der Alarm wird ausgelöst, wenn die 50-Tage-Linie die 200-Tage-Linie kreuzt.
+                          ℹ️ <strong>Moving Average Cross:</strong> {getSpecialInfo(formData.alert_type)}
               </p>
             </div>
           )}
 
           {/* Earnings Info */}
-          {isEarningsAlert && (
+                    {isEarningsAlert && getEarningsInfo(formData.alert_type) && (
             <div className="form-group">
               <p className={styles.earningsInfo}>
-                📅 <strong>Earnings-Alarm:</strong> Sie werden benachrichtigt, wenn der nächste Earnings-Termin im gewählten Zeitraum liegt.
+                          📅 <strong>Earnings-Alarm:</strong> {getEarningsInfo(formData.alert_type)}
               </p>
             </div>
           )}
 
           {/* Composite Info - Vorerst nur Hinweis */}
-          {isComposite && (
+                    {isComposite && getCompositeInfo(formData.alert_type) && (
             <div className="form-group">
               <p className={styles.compositeInfo}>
-                ⚠️ <strong>Composite Alarme:</strong> Diese Funktion ist noch in Entwicklung. Erstellen Sie mehrere einzelne Alarme als Workaround.
+                          ⚠️ <strong>Composite Alarme:</strong> {getCompositeInfo(formData.alert_type)}
               </p>
             </div>
           )}

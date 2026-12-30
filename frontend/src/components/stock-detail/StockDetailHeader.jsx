@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatPrice } from '../../utils/currencyUtils';
+import { formatPrice } from '../../contracts/formatting';
 import { StockAlertPopover } from './StockAlertPopover';
 import styles from '../StockDetailPage.module.css';
 

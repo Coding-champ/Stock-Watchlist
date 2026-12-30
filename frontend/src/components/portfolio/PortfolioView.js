@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';
 import { useUI } from '../../context/UIContext';
-import { DISPLAY_DECIMAL_PLACES, DISPLAY_LOCALE, formatDisplayNumber } from '../../utils/numberFormatting';
+import { formatDisplayNumber, formatPrice } from '../../contracts/formatting';
 import styles from './PortfolioView.module.css';
 
 const createEmptyForm = () => ({
@@ -13,18 +13,8 @@ const createEmptyForm = () => ({
   purchase_date: new Date().toISOString().slice(0, 10),
 });
 
-function formatValue(value, currency) {
-  if (value === null || value === undefined) return '-';
-  try {
-    return new Intl.NumberFormat(DISPLAY_LOCALE, {
-      style: 'currency',
-      currency: currency || 'USD',
-      minimumFractionDigits: DISPLAY_DECIMAL_PLACES,
-      maximumFractionDigits: DISPLAY_DECIMAL_PLACES,
-    }).format(value);
-  } catch {
-    return `${formatDisplayNumber(value)} ${currency || ''}`.trim();
-  }
+function formatValue(value, stock) {
+  return formatPrice(value, stock);
 }
 
 function formatQuantity(value) {
@@ -168,7 +158,7 @@ function PortfolioView({ onOpenStock, onOpenInvestmentCheck }) {
           </div>
           <div className={styles.totalBadge}>
             <span>Gesamtwert</span>
-            <strong>{formatValue(portfolio?.total_value)}</strong>
+                      <strong>{formatValue(portfolio?.total_value, portfolio)}</strong>
           </div>
         </div>
 
@@ -224,11 +214,11 @@ function PortfolioView({ onOpenStock, onOpenInvestmentCheck }) {
                       </button>
                     </td>
                     <td className={styles.numericCell}>{formatQuantity(holding.quantity)}</td>
-                    <td className={styles.numericCell}>{formatValue(holding.purchase_price, holding.currency)}</td>
-                    <td className={styles.numericCell}>{formatValue(holding.current_price, holding.currency)}</td>
-                    <td className={styles.numericCell}>{formatValue(holding.market_value, holding.currency)}</td>
+                    <td className={styles.numericCell}>{formatValue(holding.purchase_price, holding)}</td>
+                                        <td className={styles.numericCell}>{formatValue(holding.current_price, holding)}</td>
+                                        <td className={styles.numericCell}>{formatValue(holding.market_value, holding)}</td>
                     <td className={holding.profit_loss >= 0 ? styles.positive : styles.negative}>
-                      {formatValue(holding.profit_loss, holding.currency)}
+                                          {formatValue(holding.profit_loss, holding)}
                       <small>{holding.profit_loss_percent === null ? '-' : `${formatDisplayNumber(holding.profit_loss_percent)} %`}</small>
                     </td>
                     <td className={styles.actionsCell}>
@@ -253,7 +243,7 @@ function PortfolioView({ onOpenStock, onOpenInvestmentCheck }) {
               <tfoot>
                 <tr>
                   <th colSpan="4">Gesamtwert</th>
-                  <th>{formatValue(portfolio.total_value)}</th>
+                                <th>{formatValue(portfolio.total_value, portfolio)}</th>
                   <th colSpan="2" />
                 </tr>
               </tfoot>

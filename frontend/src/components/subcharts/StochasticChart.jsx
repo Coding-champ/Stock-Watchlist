@@ -11,7 +11,7 @@ import {
   ReferenceLine,
   ReferenceArea
 } from 'recharts';
-import { formatDisplayNumber } from '../../utils/numberFormatting';
+import { formatDisplayNumber } from '../../contracts/formatting';
 import {
   SUBCHART_HEIGHT,
   SUBCHART_LEGEND_HEIGHT,

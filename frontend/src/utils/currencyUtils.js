@@ -1,22 +1,11 @@
 /**
- * Utility-Funktionen für Währungen und Formatierung
+ * Utility-Funktionen für Währungen
+ *
+ * Alert type functions have been moved to contracts/alertTypes.js
+ * Formatting functions have been moved to contracts/formatting.js
  */
-import { DISPLAY_LOCALE, formatDisplayNumber } from './numberFormatting';
 
-/**
- * Format a number with specified decimals
- * @param {number} value - The number to format
- * @param {number} decimals - Number of decimal places (default: 2)
- * @param {string} suffix - Optional suffix to append (e.g., '%')
- * @returns {string} Formatted number or '-' if value is null/undefined
- */
-export const formatNumber = (value, decimals = 2, suffix = '') => {
-  if (value === null || value === undefined) return '-';
-  if (typeof value === 'number') {
-    return formatDisplayNumber(value, decimals) + suffix;
-  }
-  return '-';
-};
+import { DISPLAY_LOCALE, formatDisplayNumber } from './numberFormatting';
 
 // Währungszuordnung nach Land/Region (symbol)
 const CURRENCY_MAP = {
@@ -247,84 +236,10 @@ export function formatPrice(value, stock, decimals = 2) {
   }
 }
 
-/**
- * Gibt das Alarm-Typen-Array mit der richtigen Währung zurück
- * @param {Object} stock - Das Stock-Objekt
- * @returns {Array} Array von Alarm-Typen mit Labels und Einheiten
- */
-export function getAlertTypesForStock(stock) {
-  const ticker = stock && stock.ticker_symbol ? String(stock.ticker_symbol).toUpperCase() : '';
-  const isIndex = ticker.startsWith('^');
-  return [
-    { value: 'price', label: 'Preis', unit: isIndex ? 'Punkte' : getCurrencyForStock(stock) },
-    { value: 'pe_ratio', label: 'KGV (P/E Ratio)', unit: '' },
-    { value: 'rsi', label: 'RSI', unit: '' },
-    { value: 'volatility', label: 'Volatilität', unit: '%' },
-    { value: 'price_change_percent', label: 'Prozentuale Änderung', unit: '%' },
-    { value: 'ma_cross', label: 'MA Cross (50/200)', unit: '' },
-    { value: 'volume_spike', label: 'Volumen-Spike', unit: 'x' }
-  ];
-}
-
-/**
- * Gibt eine menschenlesbare Bezeichnung für einen Alarm-Typ zurück
- * @param {string} alertType - Der Typ des Alarms
- * @returns {string} Die lesbare Bezeichnung
- */
-export function getAlertTypeLabel(alertType) {
-  const labels = {
-    'price': 'Preis',
-    'pe_ratio': 'KGV',
-    'rsi': 'RSI',
-    'volatility': 'Volatilität',
-    'price_change_percent': 'Preis-Änderung %',
-    'ma_cross': 'MA Cross',
-    'volume_spike': 'Volumen-Spike'
-  };
-  return labels[alertType] || alertType;
-}
-
-/**
- * Gibt eine menschenlesbare Bezeichnung für eine Bedingung zurück
- * @param {string} condition - Die Bedingung
- * @returns {string} Die lesbare Bezeichnung
- */
-export function getConditionLabel(condition) {
-  const labels = {
-    'above': 'über',
-    'below': 'unter',
-    'equals': 'gleich',
-    'cross_above': 'kreuzt nach oben',
-    'cross_below': 'kreuzt nach unten',
-    'before': 'vor'
-  };
-  return labels[condition] || condition;
-}
-
-/**
- * Gibt die Einheit für einen bestimmten Alarm-Typ zurück
- * @param {string} alertType - Der Typ des Alarms ('price', 'pe_ratio', etc.)
- * @param {Object} stock - Das Stock-Objekt
- * @returns {string} Die Einheit (z.B. '$', '%', '')
- */
-export function getUnitForAlertType(alertType, stock) {
-  const ticker = stock && stock.ticker_symbol ? String(stock.ticker_symbol).toUpperCase() : '';
-  const isIndex = ticker.startsWith('^');
-  switch (alertType) {
-    case 'price':
-      return isIndex ? 'Punkte' : getCurrencyForStock(stock);
-    case 'volatility':
-    case 'price_change_percent':
-      return '%';
-    case 'volume_spike':
-      return 'x';
-    case 'earnings':
-      return 'Tage';
-    case 'pe_ratio':
-    case 'rsi':
-    case 'ma_cross':
-    case 'composite':
-    default:
-      return '';
-  }
-}
+// Re-export alert type functions from contracts for backward compatibility
+export {
+  getAlertTypesForStock,
+  getAlertTypeLabel,
+  getConditionLabel,
+  getUnitForAlertType
+} from '../contracts/alertTypes';

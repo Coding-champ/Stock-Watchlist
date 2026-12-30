@@ -30,13 +30,12 @@
 
 - TypeScript schrittweise einführen (zunächst API-Verträge und Utils).
 - CSS-Strategie über die bereits migrierten Bereiche hinaus konsolidieren; globale Styles und Inline-Styles schrittweise abbauen.
-- Doppelte Frontend-Konstanten wie Alert-Typen und Beobachtungsgründe sowie überlappende Formatierungs-Utils durch einen stabilen gemeinsamen Vertrag ersetzen.
 - Internationalisierung für derzeit fest im JSX hinterlegte Texte prüfen.
 - Barrierefreiheit systematisch prüfen (Tastaturbedienung, Fokusführung, Labels und Statusmeldungen) und Frontend-Fehlergrenzen je Hauptansicht evaluieren.
 
 ## Frontend-Modularisierung und Datenabruf
 
-**Priorität: Niedrig / nach Restplan** – Der Restplan beschränkt Frontend-Arbeit auf Lazy-Loading und die Earnings-Batch-Anbindung. Die folgenden Review-Reste bleiben ein eigenes Vorhaben.
+**Priorität: Niedrig** – Der Restplan beschränkt Frontend-Arbeit auf Lazy-Loading und die Earnings-Batch-Anbindung. Die folgenden Review-Reste bleiben ein eigenes Vorhaben.
 
 - Verbliebene große UI-Module weiter zerlegen, statt nur per Route nachzuladen: insbesondere `StocksSection.js`, `SeasonalityTab.js`, `App.js`, `StockModal.js` (524 Zeilen, Formular- und Lade-Logik gemischt) und das globale `App.css`.
 - Komponenten nicht weiter flach unter `frontend/src/components/` ansammeln; bestehende lose Dateien analog zu `alerts/`, `chart/` und `stock-detail/` in fachliche Unterordner überführen.

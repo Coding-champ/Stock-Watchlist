@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Area } from 'recharts';
 import { apiJson } from '../hooks/useApiQuery';
 import { queryKeys } from '../utils/queryKeys';
-import { formatDisplayNumber } from '../utils/numberFormatting';
+import { formatDisplayNumber } from '../contracts/formatting';
 import styles from './DrawdownChartTooltip.module.css';
 
 /**

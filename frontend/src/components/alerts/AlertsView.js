@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getAlertTypeLabel, getConditionLabel, getUnitForAlertType, formatNumber } from '../../utils/currencyUtils';
+import { getAlertTypeLabel, getConditionLabel, getUnitForAlertType } from '../../contracts/alertTypes';
+import { formatNumber } from '../../contracts/formatting';
 import { useAlerts } from '../../hooks/useAlerts';
 import { apiJson } from '../../hooks/useApiQuery';
 import { queryKeys } from '../../utils/queryKeys';

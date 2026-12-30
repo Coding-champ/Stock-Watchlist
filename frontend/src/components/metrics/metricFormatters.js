@@ -1,4 +1,4 @@
-import { formatDisplayNumber } from '../../utils/numberFormatting';
+import { formatDisplayNumber } from '../../contracts/formatting';
 
 export function formatMetricNumber(value, decimals = 2, suffix = '') {
   if (value === null || value === undefined) return '-';
